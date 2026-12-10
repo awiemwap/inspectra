@@ -17,6 +17,9 @@ class User extends Authenticatable implements FilamentUser
     protected function casts(): array {
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_super_admin' => 'boolean'];
     }
+    public function tenantMemberships(): \Illuminate\Database\Eloquent\Relations\HasMany {
+        return $this->hasMany(TenantMembership::class);
+    }
     public function canAccessPanel(Panel $panel): bool {
         return $panel->getId() === 'admin' && $this->is_super_admin === true;
     }
