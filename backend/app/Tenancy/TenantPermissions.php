@@ -11,8 +11,8 @@ final class TenantPermissions {
         $m = TenantMembership::query()->with('tenant')->where('tenant_id', $id)->where('user_id', $user->getKey())->first();
         if (!$m || $m->status !== MembershipStatus::Active || $m->tenant?->status !== TenantStatus::Active) return false;
         $roles = match ($permission) {
-            'dashboard.view', 'assets.view' => TenantRole::cases(),
-            'assets.manage', 'schedules.manage', 'inspections.verify' => [TenantRole::Owner, TenantRole::Admin, TenantRole::Supervisor],
+            'dashboard.view', 'assets.view', 'templates.view' => TenantRole::cases(),
+            'assets.manage', 'templates.manage', 'templates.publish', 'templates.assign', 'schedules.manage', 'inspections.verify' => [TenantRole::Owner, TenantRole::Admin, TenantRole::Supervisor],
             'inspections.perform' => [TenantRole::Owner, TenantRole::Admin, TenantRole::Supervisor, TenantRole::Inspector],
             'reports.view' => [TenantRole::Owner, TenantRole::Admin, TenantRole::Supervisor, TenantRole::Viewer],
             'members.manage' => [TenantRole::Owner, TenantRole::Admin],

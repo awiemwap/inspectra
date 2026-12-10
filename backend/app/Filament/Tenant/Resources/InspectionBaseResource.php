@@ -14,9 +14,9 @@ use Filament\Schemas\Components\Utilities\Get;
 abstract class InspectionBaseResource extends Resource {
  protected static bool $isScopedToTenant=false;
  protected static string|\UnitEnum|null $navigationGroup='Inspection Management';
- public static function canViewAny(): bool { return app(TenantPermissions::class)->allows('assets.view'); }
+ public static function canViewAny(): bool { return app(TenantPermissions::class)->allows('templates.view'); }
  public static function canAccess(): bool { return static::canViewAny(); }
- public static function canCreate(): bool { return app(TenantPermissions::class)->allows('assets.manage'); }
+ public static function canCreate(): bool { return app(TenantPermissions::class)->allows('templates.manage'); }
  public static function canView(Model $record): bool { return static::canViewAny() && $record->tenant_id===app(TenantContext::class)->id(); }
  public static function canEdit(Model $record): bool { return static::canCreate() && static::canView($record) && match(true) { $record instanceof InspectionTemplateVersion => $record->status==='draft', $record instanceof InspectionQuestion => $record->version?->status==='draft', default=>true }; }
  public static function canDelete(Model $record): bool { return false; }
@@ -43,7 +43,7 @@ abstract class InspectionBaseResource extends Resource {
  return $table->columns($columns)->recordActions([EditAction::make()]);
  }
  public static function validatedData(array $data,?Model $record=null): array {
- app(TenantPermissions::class)->authorize('assets.manage');
+ app(TenantPermissions::class)->authorize('templates.manage');
  $tenant=app(TenantContext::class)->id();
  if($record) abort_unless(static::canEdit($record),403);
  $model=static::getModel();

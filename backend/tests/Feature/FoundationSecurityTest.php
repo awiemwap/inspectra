@@ -16,7 +16,7 @@ class FoundationSecurityTest extends TestCase {
             'dashboard.view'=> 'OASIV', 'assets.view'=>'OASIV',
             'assets.manage'=>'OAS', 'schedules.manage'=>'OAS', 'inspections.verify'=>'OAS',
             'inspections.perform'=>'OASI', 'reports.view'=>'OASV', 'members.manage'=>'OA',
-            'tenant.settings'=>'O', 'subscription.manage'=>'O', 'unknown'=>'',
+            'tenant.settings'=>'O', 'subscription.manage'=>'O', 'templates.view'=>'OASIV', 'templates.manage'=>'OAS', 'templates.publish'=>'OAS', 'templates.assign'=>'OAS', 'unknown'=>'',
         ];
         foreach (['owner'=>'O','admin'=>'A','supervisor'=>'S','inspector'=>'I','viewer'=>'V'] as $role=>$code) {
             $m=TenantMembership::factory()->create(['role'=>$role]);

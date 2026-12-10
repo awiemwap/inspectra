@@ -11,39 +11,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 class InspectionAssignmentResource extends InspectionBaseResource {
  protected static ?string $model=InspectionAssignment::class;
+ public static function canCreate(): bool { return app(TenantPermissions::class)->allows('templates.assign'); }
  public static function form(Schema $schema): Schema { return $schema->components([
- Select::make('asset_type_id')
-    ->relationship(
-        name: 'assetType',
-        titleAttribute: 'name',
-        modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query) =>
-            $query->where('is_active', true)
-    )
-    ->searchable()
-    ->preload()
-    ->required()
-    ->hiddenOn('edit')
-    ->dehydrated(fn ($operation) => $operation === 'create'),
- Select::make('version_id')
-    ->relationship(
-        name: 'version',
-        titleAttribute: 'title',
-        modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query) =>
-            $query->where('status', 'published')
-    )
-    ->getOptionLabelFromRecordUsing(
-        fn (Model $record): string =>
-            $record->title . ' (v' . $record->version . ')'
-    )
-    ->searchable()
-    ->preload()
-    ->required()
-    ->hiddenOn('edit')
-    ->dehydrated(fn ($operation) => $operation === 'create'),
+ Select::make('asset_type_id')->relationship('assetType','name',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('is_active',true))->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
+ Select::make('version_id')->relationship('version','title',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('status','published'))->getOptionLabelFromRecordUsing(fn(Model $record)=>$record->title.' (v'.$record->version.')')->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
  Toggle::make('is_active')->default(true)]); }
  public static function table(Table $table): Table { return $table->columns([TextColumn::make('assetType.name')->searchable(),TextColumn::make('version.title'),TextColumn::make('version.version')->label('Version'),TextColumn::make('version.status'),IconColumn::make('is_active')->boolean()])->recordActions([EditAction::make()]); }
  public static function validatedData(array $data,?Model $record=null): array {
- app(TenantPermissions::class)->authorize('assets.manage'); $tenant=app(TenantContext::class)->id();
+ app(TenantPermissions::class)->authorize('templates.assign'); $tenant=app(TenantContext::class)->id();
  if($record) { abort_unless(static::canEdit($record),403); return validator($data,['is_active'=>'required|boolean'])->validate(); }
  return validator($data,['asset_type_id'=>['required',Rule::exists('asset_types','id')->where('tenant_id',$tenant)->where('is_active',true)],'version_id'=>['required',Rule::exists('inspection_template_versions','id')->where('tenant_id',$tenant)->where('status','published'),Rule::unique('inspection_assignments','version_id')->where('tenant_id',$tenant)->where('asset_type_id',$data['asset_type_id']??null)],'is_active'=>'required|boolean'])->validate();
  }
