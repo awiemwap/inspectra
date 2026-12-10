@@ -32,12 +32,14 @@ final class InspectionTaskGenerator {
     $links=ScheduleAsset::query()->where('schedule_id',$s->id)->orderBy('asset_id')->lockForUpdate()->get();
     if($links->isEmpty()) return ['stop'=>true,'blocked'=>true];
     $created=0;$existing=0;
+    $default=$s->default_inspector_id;
+    if($default!==null && !app(AutomaticInspectionAssignment::class)->activeInspector((int)$default)) $default=null;
     foreach($links as $link){
      $asset=Asset::query()->lockForUpdate()->findOrFail($link->asset_id);
      if(!$asset->is_active || $asset->asset_type_id!==$a->asset_type_id) continue;
      $key=['schedule_id'=>$s->id,'asset_id'=>$asset->id,'due_at'=>$due->format('Y-m-d H:i:s')];
      if(InspectionTask::query()->where($key)->exists()){ $existing++; continue; }
-     InspectionTask::create($key+['version_id'=>$v->id]); $created++;
+      $task=InspectionTask::create($key+['version_id'=>$v->id]); if($default!==null) app(InspectionTaskAssignment::class)->assign($task->id,(int)$default); $created++;
     }
     if(!$created && !$existing) return ['stop'=>true,'blocked'=>true];
     $next=$engine->next($s,$due->modify('+1 second'));
