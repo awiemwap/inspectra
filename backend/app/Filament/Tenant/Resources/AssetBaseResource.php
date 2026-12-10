@@ -3,7 +3,7 @@ namespace App\Filament\Tenant\Resources;
 use App\Tenancy\{TenantContext, TenantPermissions};
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Forms\Components\{TextInput, Textarea, Select, Toggle};
+use Filament\Forms\Components\{TextInput, Textarea, Select, Toggle, Repeater, DatePicker};
 use Filament\Tables\Table;
 use Filament\Tables\Columns\{TextColumn, IconColumn};
 use Filament\Tables\Filters\TernaryFilter;
@@ -36,8 +36,30 @@ abstract class AssetBaseResource extends Resource {
         ]);
         $fields[] = TextInput::make('name')->required()->maxLength(150);
         if (static::getModel() === \App\Models\Asset::class) {
-            $fields[] = Select::make('asset_type_id')->relationship('type', 'name')->searchable(['name','code'])->preload()->required();
+            $fields[] = Select::make('asset_type_id')->relationship('type', 'name')->searchable(['name','code'])->preload()->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('attributes_data', []))->disabled(fn (?Model $record) => $record !== null)->dehydrated();
             $fields[] = TextInput::make('serial_number')->maxLength(255);
+        }
+        if (static::getModel() === \App\Models\AssetType::class) {
+            $fields[] = Repeater::make('attribute_schema')->defaultItems(0)->maxItems(30)->schema([
+                TextInput::make('key')->required()->maxLength(50), TextInput::make('label')->required()->maxLength(100),
+                Select::make('type')->options(array_combine(['text','number','date','boolean','select','textarea'],['Text','Number','Date','Boolean','Select','Textarea']))->required()->live(),
+                TextInput::make('unit')->maxLength(30), Toggle::make('required')->default(false),
+                Textarea::make('options')->helperText('One option per line')->visible(fn (Get $get) => $get('type') === 'select'),
+            ])->disabled(fn (?Model $record) => $record && \App\Models\Asset::query()->where('asset_type_id',$record->getKey())->exists())->columnSpanFull();
+        }
+        if (static::getModel() === \App\Models\Asset::class) {
+            $fields[] = \Filament\Schemas\Components\Section::make('Specifications')->schema(function (Get $get): array {
+                $type = $get('asset_type_id') ? \App\Models\AssetType::find($get('asset_type_id')) : null;
+                $fields=[];
+                foreach ($type?->attribute_schema ?? [] as $row) {
+                    $key='attributes_data.'.$row['key'];
+                    $field=match($row['type']) {
+                        'number'=>TextInput::make($key)->numeric(), 'date'=>DatePicker::make($key), 'boolean'=>Select::make($key)->options([0=>'No',1=>'Yes']), 'select'=>Select::make($key)->options(\App\Services\AssetAttributes::options($row)), 'textarea'=>Textarea::make($key)->maxLength(5000), default=>TextInput::make($key)->maxLength(255),
+                    };
+                    $fields[]=$field->label($row['label'].(!empty($row['unit'])?' ('.$row['unit'].')':''))->required($row['required']);
+                }
+                return $fields;
+            })->columnSpanFull();
         }
         $fields[] = Textarea::make('description')->maxLength(5000);
         $fields[] = Toggle::make('is_active')->default(true);
@@ -74,6 +96,20 @@ abstract class AssetBaseResource extends Resource {
         }
         if ($record) $unique->ignore($record);
         $rules['code'] = ['required','string','max:50',$unique];
-        return validator($data,$rules)->validate();
+        $validated = validator($data,$rules)->validate();
+        if ($model === \App\Models\AssetType::class && array_key_exists('attribute_schema',$data)) {
+            $schema = \App\Services\AssetAttributes::schema(validator($data,['attribute_schema'=>'array'])->validate()['attribute_schema']);
+            if ($record && \App\Models\Asset::query()->where('asset_type_id',$record->getKey())->exists() && $schema != ($record->attribute_schema ?? [])) throw \Illuminate\Validation\ValidationException::withMessages(['attribute_schema'=>'Schema locked: assets already exist.']);
+            $validated['attribute_schema']=$schema;
+        }
+        if ($model === \App\Models\Asset::class) {
+            if ($record && $record->asset_type_id !== $validated['asset_type_id']) throw \Illuminate\Validation\ValidationException::withMessages(['asset_type_id'=>'Asset type cannot be changed.']);
+            $type=\App\Models\AssetType::findOrFail($validated['asset_type_id']);
+            if ($type->attribute_schema) {
+                $values=validator($data,['attributes_data'=>'sometimes|array'])->validate()['attributes_data'] ?? [];
+                $validated['attributes_data']=\App\Services\AssetAttributes::values($type->attribute_schema,$values);
+            }
+        }
+        return $validated;
     }
 }
