@@ -1,0 +1,37 @@
+<?php
+namespace App\Filament\Tenant\Resources;
+use App\Models\{InspectionSchedule,InspectionAssignment,Asset,ScheduleAsset};
+use App\Tenancy\{TenantContext,TenantPermissions};
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\{Select,TextInput,DatePicker,Toggle};
+use Filament\Schemas\Components\Utilities\{Get,Set};
+use Filament\Tables\Table;
+use Filament\Tables\Columns\{TextColumn,IconColumn};
+use Filament\Actions\EditAction;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\{Rule,ValidationException};
+class InspectionScheduleResource extends InspectionBaseResource {
+ protected static ?string $model=InspectionSchedule::class;
+ public static function canCreate(): bool { return app(TenantPermissions::class)->allows('schedules.manage'); }
+ public static function frequencies(): array { return array_combine($f=['daily','weekly','monthly','quarterly','semiannual','annual','custom'],array_map('ucfirst',$f)); }
+ public static function form(Schema $schema): Schema { return $schema->components([
+ Select::make('inspection_assignment_id')->options(fn()=>InspectionAssignment::query()->where('is_active',true)->whereHas('assetType',fn($q)=>$q->where('is_active',true))->whereHas('version',fn($q)=>$q->where('status','published'))->with(['assetType','version'])->get()->mapWithKeys(fn($a)=>[$a->id=>$a->assetType->name.' — '.$a->version->title.' (v'.$a->version->version.')'])->all())->searchable()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create')->live()->afterStateUpdated(fn(Set $set)=>$set('asset_ids',[])),
+ TextInput::make('code')->required()->maxLength(50),TextInput::make('name')->required()->maxLength(150),
+ Select::make('frequency')->options(static::frequencies())->required()->default('monthly'),TextInput::make('interval')->integer()->minValue(1)->maxValue(365)->required()->default(1),
+ TextInput::make('timezone')->required()->default(fn()=>\App\Models\Tenant::findOrFail(app(TenantContext::class)->id())->timezone),DatePicker::make('start_date')->required(),DatePicker::make('end_date'),Toggle::make('is_active')->default(true),
+ Select::make('asset_ids')->label('Initial assets')->multiple()->searchable()->options(function(Get $get){ $a=InspectionAssignment::query()->find($get('inspection_assignment_id')); return $a ? Asset::query()->where('asset_type_id',$a->asset_type_id)->where('is_active',true)->orderBy('code')->get()->mapWithKeys(fn($asset)=>[$asset->id=>$asset->code.' — '.$asset->name])->all():[]; })->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create')->helperText('Optional. Manage additional assets in Schedule Assets.')]); }
+ public static function table(Table $table): Table { return $table->columns([TextColumn::make('code')->searchable(),TextColumn::make('name')->searchable(),TextColumn::make('frequency'),TextColumn::make('interval'),TextColumn::make('start_date')->date(),TextColumn::make('end_date')->date(),IconColumn::make('is_active')->boolean()])->recordActions([EditAction::make()]); }
+ public static function persist(array $data,?InspectionSchedule $record=null): InspectionSchedule {
+ app(TenantPermissions::class)->authorize('schedules.manage'); $tenant=app(TenantContext::class)->id();
+ return DB::transaction(function() use($data,$record,$tenant){
+ if($record){ abort_unless(static::canEdit($record),403); $record=InspectionSchedule::query()->lockForUpdate()->findOrFail($record->id); }
+ $unique=Rule::unique('inspection_schedules','code')->where('tenant_id',$tenant); if($record)$unique->ignore($record->id);
+ $rules=['code'=>['required','string','max:50',$unique],'name'=>'required|string|max:150','frequency'=>['required',Rule::in(array_keys(static::frequencies()))],'interval'=>'required|integer|min:1|max:365','timezone'=>'required|timezone','start_date'=>'required|date_format:Y-m-d','end_date'=>'nullable|date_format:Y-m-d|after_or_equal:start_date','is_active'=>'required|boolean'];
+ if(!$record){ $rules['inspection_assignment_id']=['required',Rule::exists('inspection_assignments','id')->where('tenant_id',$tenant)]; $rules['asset_ids']='sometimes|array|max:500'; $rules['asset_ids.*']=['required','distinct',Rule::exists('assets','id')->where('tenant_id',$tenant)]; }
+ $valid=validator($data,$rules)->validate(); $ids=$valid['asset_ids']??[]; unset($valid['asset_ids']);
+ if(!$record){ $a=InspectionAssignment::query()->with(['assetType','version'])->findOrFail($valid['inspection_assignment_id']); if(!$a->is_active||!$a->assetType?->is_active||$a->version?->status!=='published')throw ValidationException::withMessages(['inspection_assignment_id'=>'Select an active published assignment.']); if($ids && (!$valid['is_active']||Asset::query()->whereIn('id',$ids)->where('asset_type_id',$a->asset_type_id)->where('is_active',true)->count()!==count($ids)))throw ValidationException::withMessages(['asset_ids'=>'Select active matching assets for an active schedule.']); }
+ $record??=new InspectionSchedule(); $record->fill($valid)->saveOrFail(); foreach($ids as $id) ScheduleAsset::create(['schedule_id'=>$record->id,'asset_id'=>$id]); return $record;
+ }); }
+ public static function getPages(): array { return ['index'=>InspectionScheduleResource\Pages\ListInspectionSchedules::route('/'),'create'=>InspectionScheduleResource\Pages\CreateInspectionSchedule::route('/create'),'edit'=>InspectionScheduleResource\Pages\EditInspectionSchedule::route('/{record}/edit')]; }
+}
