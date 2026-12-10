@@ -1,0 +1,2 @@
+# Roadmap
+30-day MVP target (aggressive): week 1 foundation/tenancy/RBAC/location; week 2 assets/QR/versioned inspections; week 3 mobile/APAR/findings; week 4 patrol/hydrant/sprinkler/reporting/basic tests. 90-day target: hardened offline sync, work orders, additional fire safety, subscription, security, deployment and pilot. Gate each phase on tests. Defer optional features rather than weakening security.

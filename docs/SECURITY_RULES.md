@@ -1,0 +1,2 @@
+# Security
+Private uploads with authorized download, size/type validation and safe filenames. Sanctum tokens revocable; TLS production; rate limits and CSRF for web. Password hashing via framework. No secrets in Git or chat. APP_DEBUG=false production. Separate dev/test databases and least privilege accounts. Never run destructive migration on production. Audit sensitive changes; avoid logging credentials. Backup and restore verification. Offline data minimized and protected. Test IDOR, privilege escalation, upload abuse, mass assignment and tenant leakage before release.

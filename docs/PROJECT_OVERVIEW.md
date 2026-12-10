@@ -1,0 +1,2 @@
+# Project overview
+INSPECTRA targets offices, factories, hotels, hospitals and warehouses. One Android app for multiple customers. Core: tenants, memberships, roles, sites, locations, assets, inspections, findings and work orders. Modules: APAR, hydrant, sprinkler, fire alarm, safety patrol, maintenance, incidents and life safety. Commercial subscriptions and entitlements follow MVP. UI Indonesian; timezone per tenant; timestamps stored UTC. No real customer data during development.

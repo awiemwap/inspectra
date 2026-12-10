@@ -1,0 +1,2 @@
+# Next task
+00.03: extract documentation into C:/Projects/inspectra, initialize Git if needed, commit docs. Run php -v, composer --version, node -v, npm -v, git --version, composer diagnose. Confirm database engine/version and Apache configuration. Next 01.01: select compatible Laravel/Filament versions and install backend. Do not install until versions checked. Send terminal output without secrets.
