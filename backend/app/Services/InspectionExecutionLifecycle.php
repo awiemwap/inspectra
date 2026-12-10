@@ -10,13 +10,15 @@ final class InspectionExecutionLifecycle {
   if (!app(TenantPermissions::class)->allows('inspections.perform') || !auth()->id()) return false;
   return $task->tenant_id===app(TenantContext::class)->id() && (int)$task->assigned_user_id===(int)auth()->id() && in_array($task->status,['pending','in_progress'],true) && TenantMembership::query()->where('tenant_id',$task->tenant_id)->where('user_id',auth()->id())->where('role',TenantRole::Inspector->value)->where('status',MembershipStatus::Active->value)->exists();
  }
- public function start(string $id): InspectionExecution {
+ public function start(string $id, array $sample = []): InspectionExecution {
   app(TenantPermissions::class)->authorize('inspections.perform');
-  return DB::transaction(function() use($id) {
+   $result = DB::transaction(function() use($id,$sample) {
    $tenant=app(TenantContext::class)->id();
    $task=InspectionTask::query()->lockForUpdate()->findOrFail($id);
    abort_unless($this->canOpen($task),403);
    abort_unless(TenantMembership::query()->where('tenant_id',$tenant)->where('user_id',auth()->id())->where('role',TenantRole::Inspector->value)->where('status',MembershipStatus::Active->value)->lockForUpdate()->first(),403);
+   $event=app(InspectionLocationValidation::class)->record($id,$task->status==='pending'?'start':'resume',$sample);
+   if ($event->validation_result !== 'allowed') return $event;
    $existing=InspectionExecution::query()->where('task_id',$id)->first();
    if ($task->status==='in_progress') { abort_unless($existing && $existing->status==='in_progress' && (int)$existing->inspector_id===(int)auth()->id() && $existing->version_id===$task->version_id,409); return $existing; }
    abort_if($existing,409);
@@ -30,5 +32,7 @@ final class InspectionExecutionLifecycle {
    abort_unless(DB::table('inspection_tasks')->where('tenant_id',$tenant)->where('id',$id)->where('status','pending')->where('assigned_user_id',auth()->id())->update(['status'=>'in_progress','updated_at'=>$now])===1,409);
    return InspectionExecution::query()->findOrFail($executionId);
   },3);
+  if ($result instanceof \App\Models\InspectionLocationEvent) throw \Illuminate\Validation\ValidationException::withMessages(['location'=>$result->rejection_reason]);
+  return $result;
  }
 }

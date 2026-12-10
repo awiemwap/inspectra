@@ -1,0 +1,5 @@
+<x-dynamic-component :component="$getFieldWrapperView()" :field="$field">
+<div x-data="{state: $wire.$entangle(@js($getStatePath())), message:'Acquire a fresh location before continuing.', busy:false, locate(){this.state=null; if(!navigator.geolocation){this.message='Geolocation unavailable. Use HTTPS.';return;} this.busy=true; navigator.geolocation.getCurrentPosition(p=>{this.state=JSON.stringify({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy_meters:p.coords.accuracy,captured_at:new Date(p.timestamp).toISOString()});this.message='Location captured. Accuracy: '+Math.round(p.coords.accuracy)+' m. Server will verify on submit.';this.busy=false;},e=>{this.message='Location unavailable: '+e.message;this.busy=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}}">
+<button type="button" x-on:click="locate()" x-bind:disabled="busy" class="fi-btn">Acquire current location</button>
+<p role="status" x-text="message"></p><p>Location is recorded for inspection verification. No continuous tracking.</p>
+</div></x-dynamic-component>
