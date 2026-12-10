@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AssetQrIdentity extends Model {
     use HasUlids, BelongsToTenant;
     protected $guarded = ['*'];
+    protected $casts = ['revoked_at'=>'datetime'];
     protected $hidden = ['token'];
     public function asset(): BelongsTo { return $this->belongsTo(Asset::class); }
 }

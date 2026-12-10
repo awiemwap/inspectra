@@ -14,7 +14,7 @@ final class AssetQrRenderer {
         if ((string)$asset->tenant_id !== app(TenantContext::class)->id()) throw new AuthorizationException('Cross-tenant QR access denied.');
         $fresh = Asset::query()->findOrFail($asset->getKey());
         if (!$fresh->is_active) throw new AuthorizationException('Inactive asset.');
-        return AssetQrIdentity::query()->where('asset_id',$fresh->id)->first();
+        return AssetQrIdentity::query()->where('asset_id',$fresh->id)->whereNull('revoked_at')->first();
     }
     public function render(Asset $asset, string $format = 'svg'): string {
         $identity = $this->identity($asset);

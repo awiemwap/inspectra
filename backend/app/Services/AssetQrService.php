@@ -14,12 +14,39 @@ final class AssetQrService {
             app(TenantPermissions::class)->authorize('assets.manage');
             if (!$fresh->is_active) throw new AuthorizationException('Inactive asset.');
             $existing = AssetQrIdentity::query()->where('asset_id',$fresh->id)->first();
-            if ($existing) return $existing;
+            if ($existing) {
+                if ($existing->revoked_at) throw new AuthorizationException('QR revoked; regenerate explicitly.');
+                return $existing;
+            }
             $identity = new AssetQrIdentity();
             $identity->asset_id = $fresh->id;
             $identity->token = bin2hex(random_bytes(32));
             $identity->saveOrFail();
             return $identity;
         }, 3);
+    }
+    public function resolve(string $payload): Asset {
+        app(TenantPermissions::class)->authorize('assets.view');
+        abort_unless(preg_match('/\Ainspectra:v1:([a-f0-9]{64})\z/', $payload, $matches),404);
+        $identity = AssetQrIdentity::query()->where('token',$matches[1])->whereNull('revoked_at')->firstOrFail();
+        return Asset::query()->where('is_active',true)->findOrFail($identity->asset_id);
+    }
+    public function revoke(Asset $asset): AssetQrIdentity { return $this->change($asset,false); }
+    public function regenerate(Asset $asset): AssetQrIdentity { return $this->change($asset,true); }
+    private function change(Asset $asset, bool $rotate): AssetQrIdentity {
+        app(TenantPermissions::class)->authorize('assets.manage');
+        $tenant = app(TenantContext::class)->id();
+        abort_unless((string)$asset->tenant_id === $tenant,403);
+        return DB::transaction(function () use ($asset,$rotate,$tenant) {
+            $fresh = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+            app(TenantPermissions::class)->authorize('assets.manage');
+            if ($rotate && !$fresh->is_active) throw new AuthorizationException('Inactive asset.');
+            $q = AssetQrIdentity::query()->where('asset_id',$fresh->id)->lockForUpdate()->firstOrFail();
+            if (!$rotate && $q->revoked_at) return $q;
+            DB::table('asset_qr_events')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$tenant,'asset_id'=>$fresh->id,'user_id'=>auth()->id(),'event'=>$rotate?'regenerated':'revoked','previous_token_hash'=>hash('sha256',$q->token),'created_at'=>now()]);
+            if ($rotate) { $q->token=bin2hex(random_bytes(32)); $q->revoked_at=null; }
+            else $q->revoked_at=now();
+            $q->saveOrFail(); return $q;
+        },3);
     }
 }
