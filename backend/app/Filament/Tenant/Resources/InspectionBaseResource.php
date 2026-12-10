@@ -21,13 +21,21 @@ abstract class InspectionBaseResource extends Resource {
  public static function canEdit(Model $record): bool { return static::canCreate() && static::canView($record) && match(true) { $record instanceof InspectionTemplateVersion => $record->status==='draft', $record instanceof InspectionQuestion => $record->version?->status==='draft', default=>true }; }
  public static function canDelete(Model $record): bool { return false; }
  public static function canDeleteAny(): bool { return false; }
- public static function types(): array { return ['pass_fail_na'=>'Pass / Fail / N/A','boolean'=>'Yes / No','number'=>'Number','text'=>'Text','textarea'=>'Textarea','date'=>'Date']; }
+ public static function types(): array { return ['pass_fail_na'=>'Pass / Fail / N/A','boolean'=>'Yes / No','number'=>'Number','text'=>'Text','textarea'=>'Textarea','date'=>'Date','single_select'=>'Single Select','multiple_select'=>'Multiple Select','photo'=>'Photo','signature'=>'Signature','severity'=>'Severity']; }
  public static function form(Schema $schema): Schema {
  $model=static::getModel();
  $fields=match($model) {
  InspectionTemplate::class=>[TextInput::make('code')->required()->maxLength(50),TextInput::make('name')->required()->maxLength(150),Textarea::make('description')->maxLength(5000)],
  InspectionTemplateVersion::class=>[Select::make('template_id')->relationship('template','name')->searchable()->preload()->required()->disabledOn('edit')->dehydrated(),TextInput::make('version')->integer()->minValue(1)->required()->disabledOn('edit')->dehydrated(),TextInput::make('title')->required()->maxLength(150),Textarea::make('instructions')->maxLength(5000)],
- default=>[Select::make('version_id')->relationship('version','title',fn ($query)=>$query->where('status','draft'))->getOptionLabelFromRecordUsing(fn (Model $record)=>$record->title.' (v'.$record->version.')')->searchable()->preload()->required()->disabledOn('edit')->dehydrated(),TextInput::make('key')->required()->maxLength(50)->regex('/^[a-z][a-z0-9_]*$/')->helperText('Lowercase letters, numbers and underscores; start with a letter.'),TextInput::make('label')->required()->maxLength(255),Select::make('type')->options(static::types())->required(),TextInput::make('position')->integer()->minValue(1)->required(),Toggle::make('is_required')->default(true)]};
+ default=>[Select::make('version_id')->relationship('version','title',fn ($query)=>$query->where('status','draft'))->getOptionLabelFromRecordUsing(fn (Model $record)=>$record->title.' (v'.$record->version.')')->searchable()->preload()->required()->disabledOn('edit')->dehydrated(),TextInput::make('key')->required()->maxLength(50)->regex('/^[a-z][a-z0-9_]*$/')->helperText('Lowercase letters, numbers and underscores; start with a letter.'),TextInput::make('label')->required()->maxLength(255),Select::make('type')->options(static::types())->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set)=>$set('config', [])),TextInput::make('position')->integer()->minValue(1)->required(),Toggle::make('is_required')->default(true)]};
+ if ($model===InspectionQuestion::class) {
+ $fields[] = Toggle::make('config.allow_na')->default(true)->visible(fn(Get $get)=>$get('type')==='pass_fail_na');
+ $fields[] = Select::make('config.expected')->options(['yes'=>'Yes','no'=>'No'])->visible(fn(Get $get)=>$get('type')==='boolean');
+ foreach (['unit','min','max'] as $key) $fields[]=TextInput::make('config.'.$key)->maxLength(30)->visible(fn(Get $get)=>$get('type')==='number');
+ $fields[]=TextInput::make('config.max_length')->integer()->minValue(1)->maxValue(5000)->visible(fn(Get $get)=>in_array($get('type'),['text','textarea'],true));
+ foreach (['min_date','max_date'] as $key) $fields[]=\Filament\Forms\Components\DatePicker::make('config.'.$key)->visible(fn(Get $get)=>$get('type')==='date');
+ $fields[]=Textarea::make('config.options')->helperText('One option per line')->visible(fn(Get $get)=>in_array($get('type'),['single_select','multiple_select'],true))->required(fn(Get $get)=>in_array($get('type'),['single_select','multiple_select'],true));
+ }
  return $schema->components($fields);
  }
  public static function table(Table $table): Table {
@@ -49,6 +57,7 @@ abstract class InspectionBaseResource extends Resource {
  }
  $valid=validator($data,$rules)->validate();
  if($record) foreach(['template_id','version','version_id'] as $field) if(array_key_exists($field,$valid) && (string)$valid[$field] !== (string)$record->$field) abort(403);
+ if ($model===InspectionQuestion::class) $valid['config']=\App\Services\InspectionQuestionRules::config($valid['type'], validator($data,['config'=>'sometimes|array'])->validate()['config']??[]);
  return $valid;
  }
 }
