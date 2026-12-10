@@ -14,7 +14,14 @@ final class TenantContext {
         $this->membership = $membership;
     }
     public function id(): string {
-        return $this->membership?->tenant_id ?? throw new AuthorizationException('Tenant context required.');
+        $membership = $this->membership;
+        if (!$membership) throw new AuthorizationException('Tenant context required.');
+        $fresh = TenantMembership::query()->with('tenant')->whereKey($membership->getKey())->first();
+        if (!$fresh || $fresh->tenant_id !== $membership->tenant_id || $fresh->user_id !== $membership->user_id || $fresh->status !== MembershipStatus::Active || $fresh->tenant?->status !== TenantStatus::Active) {
+            $this->clear();
+            throw new AuthorizationException('Tenant access revoked.');
+        }
+        return $fresh->tenant_id;
     }
     public function clear(): void { $this->membership = null; }
 }
