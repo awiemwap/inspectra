@@ -10,5 +10,15 @@ class InspectionQuestion extends Model {
     protected $fillable = ['version_id', 'key', 'label', 'type', 'position', 'is_required', 'config'];
     protected $attributes = ['is_required'=>true];
     protected function casts(): array { return ['position'=>'integer','is_required'=>'boolean','config'=>'array']; }
+    protected static function booted(): void {
+        $guard = function(self $q) {
+            if ($q->exists) abort_unless(!$q->isDirty('version_id'),403);
+            $v = InspectionTemplateVersion::query()->find($q->version_id);
+            // Missing parent is rejected by the composite database FK.
+            if ($v) abort_unless($v->status === 'draft',403);
+        };
+        static::saving($guard);
+        static::deleting($guard);
+    }
     public function version(): BelongsTo { return $this->belongsTo(InspectionTemplateVersion::class, "version_id"); }
 }
