@@ -10,7 +10,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, \Filament\Models\Contracts\HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -21,6 +21,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(TenantMembership::class);
     }
     public function canAccessPanel(Panel $panel): bool {
-        return $panel->getId() === 'admin' && $this->is_super_admin === true;
+        return match ($panel->getId()) {
+            'admin' => $this->is_super_admin === true,
+            'app' => $this->activeTenants()->exists(),
+            default => false,
+        };
+    }
+    public function activeTenants(): \Illuminate\Database\Eloquent\Builder {
+        return Tenant::query()->where('status', 'active')->whereHas('memberships', fn ($q) => $q->where('user_id', $this->getKey())->where('status', 'active'));
+    }
+    public function getTenants(Panel $panel): \Illuminate\Support\Collection {
+        return $panel->getId() === 'app' ? $this->activeTenants()->orderBy('name')->get() : collect();
+    }
+    public function canAccessTenant(\Illuminate\Database\Eloquent\Model $tenant): bool {
+        return $tenant instanceof Tenant && $this->activeTenants()->whereKey($tenant->getKey())->exists();
     }
 }

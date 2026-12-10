@@ -1,0 +1,22 @@
+<?php
+namespace App\Providers\Filament;
+use App\Models\Tenant;
+use App\Http\Middleware\ResolvePanelTenant;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Pages\Dashboard;
+use Filament\Http\Middleware\{Authenticate, AuthenticateSession, DisableBladeIconComponents, DispatchServingFilamentEvent};
+use Illuminate\Cookie\Middleware\{EncryptCookies, AddQueuedCookiesToResponse};
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+class TenantPanelProvider extends PanelProvider {
+    public function panel(Panel $panel): Panel {
+        return $panel->id('app')->path('app')->login()->brandName('INSPECTRA')
+            ->tenant(Tenant::class)->pages([Dashboard::class])
+            ->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, AuthenticateSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class])
+            ->authMiddleware([Authenticate::class], isPersistent: true)
+            ->tenantMiddleware([ResolvePanelTenant::class], isPersistent: true);
+    }
+}
