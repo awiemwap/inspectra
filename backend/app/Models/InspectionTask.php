@@ -13,6 +13,7 @@ class InspectionTask extends Model {
  static::deleting(function(self $task) { abort(403, 'Inspection tasks must be retained.'); });
  static::saving(function(self $task) {
  app(\App\Tenancy\TenantPermissions::class)->authorize('schedules.manage');
+ if ($task->exists) { $fresh=self::query()->findOrFail($task->getKey()); abort_unless($fresh->status==='pending' || ($fresh->status==='cancelled' && !$task->isDirty()),403); }
  validator($task->getAttributes(), ['priority'=>'required|in:low,normal,high,urgent','instructions'=>'nullable|string|max:2000'])->validate();
  if ($task->isDirty('assigned_user_id') && $task->assigned_user_id!==null) {
   abort_unless($task->status==='pending',403);
