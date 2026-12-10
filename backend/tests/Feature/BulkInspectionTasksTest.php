@@ -46,4 +46,15 @@ class BulkInspectionTasksTest extends TestCase {
       $this->assertNull($task->fresh()->assigned_user_id);
     }
     public function test_inspector_cannot_bulk_assign(): void {[$task,$m]=$this->ready();$this->actingAs($m->user);app(TenantContext::class)->activate($m->user,$m->tenant_id);$this->expectException(AuthorizationException::class);app(\App\Services\BulkInspectionTasks::class)->assign([$task->id],$m->user_id);}
+    public function test_bulk_scheduled_recovery_and_duplicate_rollback(): void {
+      [$v,$t,$a,$asset]=$this->fixture(); $s=$this->schedule($a); $this->link($s,$asset);
+      $other=\App\Models\Asset::create(['asset_type_id'=>$t->id,'area_id'=>$asset->area_id,'code'=>'B','name'=>'Other']); $this->link($s,$other);
+      $svc=app(\App\Services\BulkInspectionTasks::class);
+      $data=['schedule_id'=>$s->id,'due_date'=>'2027-01-10','priority'=>'normal'];
+      $this->assertSame(1,$svc->create([$other->id],$data));
+      try { $svc->create([$asset->id,$other->id],$data); $this->fail('Expected duplicate'); } catch (\Illuminate\Validation\ValidationException $e) {}
+      $this->assertSame(1,\App\Models\InspectionTask::query()->count());
+      $this->assertSame(1,$svc->create([$asset->id],$data));
+      $this->assertSame(2,\App\Models\InspectionTask::query()->where('due_at','2027-01-09 17:00:00')->count());
+    }
 }
