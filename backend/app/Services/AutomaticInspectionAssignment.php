@@ -13,7 +13,7 @@ final class AutomaticInspectionAssignment {
  public function distribute(array $ids,array $users,string $strategy): array {
   app(TenantPermissions::class)->authorize('schedules.manage');
   validator(compact('ids','users','strategy'),['ids'=>'required|array|min:1|max:500','ids.*'=>'required|string|size:26|distinct','users'=>'required|array|min:1|max:50','users.*'=>'required|integer|min:1|distinct','strategy'=>'required|in:equal,workload,location'])->validate();
-  $users=array_map('intval',$users); sort($users,SORT_NUMERIC); sort($ids,SORT_STRING);
+  $users=array_map('intval',$users); if(count(array_unique($users))!==count($users)) throw ValidationException::withMessages(['users'=>'Duplicate inspectors.']); sort($users,SORT_NUMERIC); sort($ids,SORT_STRING);
   return DB::transaction(function()use($ids,$users,$strategy){
    foreach($users as $id) if(!$this->activeInspector($id)) throw ValidationException::withMessages(['users'=>'Select active inspectors in this tenant.']);
    $tasks=InspectionTask::query()->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->get();

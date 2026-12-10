@@ -9,7 +9,23 @@ class InspectionTask extends Model {
  protected $fillable=['schedule_id','asset_id','version_id','due_at'];
  protected $attributes=['status'=>'pending','source'=>'automatic','priority'=>'normal'];
  protected function casts(): array { return ['due_at'=>'immutable_datetime']; }
- protected static function booted(): void { static::saving(function(self $task) {
+ protected static function booted(): void {
+ static::deleting(function(self $task) { abort(403, 'Inspection tasks must be retained.'); });
+ static::saving(function(self $task) {
+ app(\App\Tenancy\TenantPermissions::class)->authorize('schedules.manage');
+ validator($task->getAttributes(), ['priority'=>'required|in:low,normal,high,urgent','instructions'=>'nullable|string|max:2000'])->validate();
+ if ($task->isDirty('assigned_user_id') && $task->assigned_user_id!==null) {
+  abort_unless($task->status==='pending',403);
+  if (!app(\App\Services\AutomaticInspectionAssignment::class)->activeInspector((int)$task->assigned_user_id)) throw \Illuminate\Validation\ValidationException::withMessages(['assigned_user_id'=>'Select an active inspector in this tenant.']);
+ }
+ if ($task->exists && $task->getRawOriginal('status')==='cancelled' && $task->isDirty()) abort(403, 'Cancelled tasks are immutable.');
+ if (!$task->exists || $task->isDirty('status')) {
+  if ($task->status==='cancelled') {
+   abort_unless((int)$task->cancelled_by===(int)auth()->id(),403);
+   validator($task->getAttributes(),['cancellation_reason'=>'required|string|max:1000','cancelled_at'=>'required|date'])->validate();
+  } else abort_if($task->cancelled_by!==null || $task->cancelled_at!==null || $task->cancellation_reason!==null,403);
+ } elseif ($task->isDirty(['cancelled_by','cancelled_at','cancellation_reason'])) abort(403);
+
  if ($task->exists) { abort_if($task->isDirty(['schedule_id','asset_id','version_id','due_at','source','created_by']),403); if ($task->isDirty('status')) abort_unless($task->getRawOriginal('status')==='pending' && $task->status==='cancelled' && $task->cancelled_by && $task->cancelled_at && $task->cancellation_reason,403); return; }
  abort_unless($task->status==='pending' && $task->due_at!==null,403);
  if ($task->source==='manual') { app(\App\Tenancy\TenantPermissions::class)->authorize('schedules.manage'); abort_unless($task->created_by===auth()->id(),403); } else { abort_unless($task->source==='automatic' && $task->schedule_id!==null,403); }
