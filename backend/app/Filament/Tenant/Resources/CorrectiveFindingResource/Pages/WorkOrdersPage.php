@@ -14,8 +14,11 @@ final class WorkOrdersPage extends Page {
  #[Locked] public int $revision=0;
  public string $workOrderTitle='', $description='', $notes='';
  public string $pic=''; public bool $confirmed=false,$mine=false;
+ public array $selectedItems=[];
+ public string $itemNotes=''; public bool $itemConfirmed=false;
+ public function updateItems(string $action): void {app(GroupedWorkOrders::class)->updateItems($this->orderId,$this->revision,$this->selectedItems,$action,$this->itemNotes,$this->itemConfirmed);$this->openOrder($this->orderId);Notification::make()->title('Items updated')->success()->send();}
  public function mount(): void {app(TenantPermissions::class)->authorize('inspections.perform');$ids=request()->query('ids','');abort_unless(is_string($ids)&&strlen($ids)<=2700,422);if($ids!=='')$this->rows=app(GroupedWorkOrders::class)->preview(explode(',',$ids));}
- public function openOrder(string $id): void {$d=app(GroupedWorkOrders::class)->detail($id);$this->orderId=$id;$this->revision=(int)$d['order']->revision;$this->pic='';$this->notes='';}
+ public function openOrder(string $id): void {$d=app(GroupedWorkOrders::class)->detail($id);$this->orderId=$id;$this->revision=(int)$d['order']->revision;$this->pic='';$this->notes='';$this->selectedItems=[];$this->itemNotes='';$this->itemConfirmed=false;}
  public function createOrder(): void {$id=app(GroupedWorkOrders::class)->create($this->rows,['title'=>$this->workOrderTitle,'description'=>$this->description,'pic'=>$this->pic,'confirmed'=>$this->confirmed]);$this->rows=[];$this->confirmed=false;$this->openOrder($id);Notification::make()->title('Work order created')->success()->send();}
  public function reassignOrder(): void {abort_unless(ctype_digit($this->pic),422);app(GroupedWorkOrders::class)->reassign($this->orderId,$this->revision,(int)$this->pic,$this->notes);$this->openOrder($this->orderId);}
  public function startOrder(): void {app(GroupedWorkOrders::class)->start($this->orderId,$this->revision);$this->openOrder($this->orderId);}
