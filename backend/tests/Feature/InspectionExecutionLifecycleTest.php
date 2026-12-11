@@ -191,4 +191,22 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_risk_matrix_boundaries(): void {
  foreach([1=>'low',4=>'low',5=>'medium',11=>'medium',12=>'high',19=>'high',20=>'critical',25=>'critical'] as $score=>$severity)$this->assertSame($severity,\App\Services\FindingRiskAssessment::severity($score));
  }
+ public function test_action_plan_revision_and_independent_approval(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->assertSame(0,DB::table('corrective_findings')->count());
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$svc->review($task->id,$svc->reviewData($task->id)['submission']->id,'approve',null);
+  $this->assertSame(1,DB::table('corrective_findings')->count());$f=\App\Models\CorrectiveFinding::firstOrFail();$this->assertSame('open',$f->status);$this->assertSame('unclassified',$f->severity);
+  $this->assertSame(0,app(\App\Services\CorrectiveFindingFoundation::class)->synchronize($task->id));$this->assertSame(1,DB::table('inspection_findings')->count());
+  $risk=app(\App\Services\FindingRiskAssessment::class);$risk->classify($f->id,3,4,'Risk',0);
+  $svc=app(\App\Services\FindingActionPlanning::class);$data=array_fill_keys($svc::FIELDS,'Test plan');$svc->save($f->id,$data,0,1);
+  $this->assertCount(1,$svc->history($f->id));
+  try{$svc->approve($f->id,1,1);$this->fail('Self approval');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $ex){$this->assertSame(403,$ex->getStatusCode());}
+  $other=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Supervisor]);$user=\App\Models\User::findOrFail($other->user_id);$this->actingAs($user);app(TenantContext::class)->activate($user,$task->tenant_id);
+  $svc->approve($f->id,1,1);$this->assertNotNull($svc->history($f->id)[0]->approval);
+  $risk->classify($f->id,4,5,'New risk',1);
+  try{$svc->approve($f->id,1,2);$this->fail('Stale risk');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $ex){$this->assertSame(409,$ex->getStatusCode());}
+  $svc->save($f->id,$data,1,2);$this->assertCount(2,$svc->history($f->id));$this->assertNull($svc->history($f->id)[0]->approval);
+  $this->loginInspector($m);$this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);$svc->save($f->id,$data,2,2);
+ }
 }

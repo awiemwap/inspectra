@@ -9,6 +9,17 @@ final class FindingDetailPage extends Page {
  protected string $view='inspectra.finding-detail';
  #[Locked] public string $findingId;
  #[Locked] public int $riskRevision=0;
+ #[Locked] public int $planRevision=0;
+ public array $planInput=[];
+ public function savePlan(): void {
+  app(\App\Services\FindingActionPlanning::class)->save($this->findingId,$this->planInput,$this->planRevision,$this->riskRevision);
+  $this->planRevision++;
+  \Filament\Notifications\Notification::make()->title('Action plan saved')->success()->send();
+ }
+ public function approvePlan(): void {
+  app(\App\Services\FindingActionPlanning::class)->approve($this->findingId,$this->planRevision,$this->riskRevision);
+  \Filament\Notifications\Notification::make()->title('Action plan approved')->success()->send();
+ }
  public $likelihood=1;
  public $impact=1;
  public $riskNotes='';
@@ -17,6 +28,6 @@ final class FindingDetailPage extends Page {
   $this->riskRevision++;$this->riskNotes='';
   \Filament\Notifications\Notification::make()->title('Risk assessment saved')->success()->send();
  }
- public function mount(string $record): void{$this->findingId=$record;app(CorrectiveFindingRegistry::class)->detail($record);$h=app(\App\Services\FindingRiskAssessment::class)->history($record);$this->riskRevision=(int)($h[0]->revision??0);$this->likelihood=$h[0]->likelihood??1;$this->impact=$h[0]->impact??1;}
- protected function getViewData(): array{return app(CorrectiveFindingRegistry::class)->detail($this->findingId)+['riskHistory'=>app(\App\Services\FindingRiskAssessment::class)->history($this->findingId),'canClassify'=>app(\App\Tenancy\TenantPermissions::class)->allows('inspections.verify')];}
+ public function mount(string $record): void{$this->findingId=$record;app(CorrectiveFindingRegistry::class)->detail($record);$h=app(\App\Services\FindingRiskAssessment::class)->history($record);$this->riskRevision=(int)($h[0]->revision??0);$this->likelihood=$h[0]->likelihood??1;$this->impact=$h[0]->impact??1;$plans=app(\App\Services\FindingActionPlanning::class)->history($record);$this->planRevision=(int)($plans[0]->revision??0);foreach(\App\Services\FindingActionPlanning::FIELDS as $field)$this->planInput[$field]=$plans[0]->$field??'';}
+ protected function getViewData(): array{return app(CorrectiveFindingRegistry::class)->detail($this->findingId)+['planHistory'=>app(\App\Services\FindingActionPlanning::class)->history($this->findingId),'riskHistory'=>app(\App\Services\FindingRiskAssessment::class)->history($this->findingId),'canClassify'=>app(\App\Tenancy\TenantPermissions::class)->allows('inspections.verify')];}
 }

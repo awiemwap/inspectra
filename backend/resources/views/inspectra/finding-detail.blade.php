@@ -24,6 +24,29 @@
  <div class="mt-3 border-t pt-3"><p class="font-medium">Revision {{ $risk->revision }} — {{ ucfirst($risk->severity) }} ({{ $risk->likelihood }} × {{ $risk->impact }} = {{ $risk->score }})</p><p class="break-words">{{ $risk->notes }}</p><p class="text-sm text-gray-500">User {{ $risk->classified_by }} · {{ $risk->classified_at }} UTC</p></div>
  @empty <p>No risk assessment yet.</p> @endforelse
  </x-filament::section>
+ <x-filament::section heading="Corrective action planning">
+ @php($latestPlan=$planHistory[0]??null)
+ @if($canClassify && $finding->status==='open' && count($riskHistory)>0)
+ <form wire:submit="savePlan" class="space-y-3">
+ @foreach(\App\Services\FindingActionPlanning::FIELDS as $field)
+ <label class="block">{{ ucfirst(str_replace('_',' ',$field)) }}<textarea wire:model="planInput.{{ $field }}" required maxlength="2000" class="block w-full rounded border-gray-400 dark:bg-gray-900"></textarea></label>
+ @error($field)<p class="text-danger-600">{{ $message }}</p>@enderror
+ @endforeach
+ <x-filament::button type="submit" wire:loading.attr="disabled">Save new plan revision</x-filament::button>
+ </form>
+ @if($latestPlan && !$latestPlan->approval && (int)$latestPlan->risk_revision===(int)$riskHistory[0]->revision && (int)$latestPlan->created_by!==(int)auth()->id())
+ <x-filament::button wire:click="approvePlan" wire:confirm="Approve this plan revision?" wire:loading.attr="disabled">Approve saved plan</x-filament::button>
+ @endif
+ @endif
+ @forelse($planHistory as $plan)
+ <div class="mt-3 border-t pt-3 space-y-2"><p class="font-medium">Plan revision {{ $plan->revision }} · Risk revision {{ $plan->risk_revision }} · {{ $plan->approval?'Approved':'Pending approval' }}</p>
+ @if($loop->first && (int)$plan->risk_revision!==(int)($riskHistory[0]->revision??0))<p>Risk assessment changed. New plan revision required.</p>@endif
+ @foreach(\App\Services\FindingActionPlanning::FIELDS as $field)<div><p class="font-medium">{{ ucfirst(str_replace('_',' ',$field)) }}</p><p class="break-words whitespace-pre-wrap">{{ $plan->$field }}</p></div>@endforeach
+ <p>User {{ $plan->created_by }} · {{ $plan->created_at }} UTC</p>
+ @if($plan->approval)<p>Approved by {{ $plan->approval->approved_by }} · {{ $plan->approval->approved_at }} UTC</p>@endif
+ </div>
+ @empty <p>No action plan yet. Classify risk before planning.</p> @endforelse
+ </x-filament::section>
  <x-filament::button tag="a" :href="\App\Filament\Tenant\Resources\InspectionTaskResource::getUrl('result',['record'=>$finding->task_id])">Source inspection</x-filament::button>
  <x-filament::button tag="a" color="gray" :href="\App\Filament\Tenant\Resources\CorrectiveFindingResource::getUrl('index')">Back to registry</x-filament::button>
  </div>
