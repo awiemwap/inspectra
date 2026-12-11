@@ -8,6 +8,7 @@ final class BulkFindingApproval {
   $rows=app(BulkFindingPlanning::class)->preview($ids);
   foreach($rows as &$row){
    $p=app(FindingActionPlanning::class)->history($row['id'])[0]??null;
+   abort_unless((int)($p->revision??0)===(int)$row['plan'],409,'Plan changed. Reload preview.');
    $row['eligibility']=!$p?'No plan':((int)$p->risk_revision!==$row['risk']?'Outdated risk':($p->approval?'Already approved':((int)$p->created_by===(int)auth()->id()?'Self approval':'Eligible')));
    $row['content']=$p?array_intersect_key((array)$p,array_flip(FindingActionPlanning::FIELDS)):[];
   } unset($row); return $rows;

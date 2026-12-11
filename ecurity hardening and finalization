@@ -1,0 +1,9 @@
+ backend/app/Services/BulkFindingApproval.php              |  1 [32m+[m
+ backend/app/Services/FindingActionPlanning.php            |  2 [32m++[m
+ backend/app/Services/FindingAnalytics.php                 |  4 [32m++[m[31m--[m
+ backend/app/Services/FindingRiskAssessment.php            |  1 [32m+[m
+ backend/app/Services/GroupedWorkOrders.php                |  4 [32m++[m[31m--[m
+ backend/app/Services/WorkOrderEvidence.php                |  6 [32m+++[m[31m---[m
+ .../tests/Feature/InspectionExecutionLifecycleTest.php    | 15 [32m+++++++++++++++[m
+ docs/releases/v0.8.0-alpha.10.md                          | 13 [32m+++++++++++++[m
+ 8 files changed, 39 insertions(+), 7 deletions(-)

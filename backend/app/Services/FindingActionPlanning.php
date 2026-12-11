@@ -18,6 +18,7 @@ final class FindingActionPlanning {
  $data=Validator::make($data,$rules)->validate();
  DB::transaction(function()use($id,$data,$expectedRevision,$expectedRisk){
  $f=CorrectiveFinding::query()->whereKey($id)->lockForUpdate()->firstOrFail();app(TenantPermissions::class)->authorize('inspections.verify');abort_unless($f->status==='open',409);
+ abort_if(DB::table('work_order_items')->where('tenant_id',$f->tenant_id)->where('finding_id',$f->id)->exists(),409,'Finding already assigned to a work order.');
  $risk=$this->risk($f);$revision=(int)$this->plans($f)->max('revision');abort_unless($risk>0&&$risk===$expectedRisk&&$revision===$expectedRevision,409,'Risk or plan changed. Reload the page.');
  DB::table('finding_action_plans')->insert($data+['id'=>(string)Str::ulid(),'tenant_id'=>$f->tenant_id,'finding_id'=>$f->id,'revision'=>$revision+1,'risk_revision'=>$risk,'created_by'=>auth()->id(),'created_at'=>now('UTC')]);
  },3);
@@ -26,6 +27,7 @@ final class FindingActionPlanning {
  app(TenantPermissions::class)->authorize('inspections.verify');
  DB::transaction(function()use($id,$expectedRevision,$expectedRisk){
  $f=CorrectiveFinding::query()->whereKey($id)->lockForUpdate()->firstOrFail();app(TenantPermissions::class)->authorize('inspections.verify');abort_unless($f->status==='open',409);
+ abort_if(DB::table('work_order_items')->where('tenant_id',$f->tenant_id)->where('finding_id',$f->id)->exists(),409,'Finding already assigned to a work order.');
  $p=$this->plans($f)->orderByDesc('revision')->first();$risk=$this->risk($f);
  abort_unless($p&&(int)$p->revision===$expectedRevision&&(int)$p->risk_revision===$risk&&$risk===$expectedRisk,409,'Plan or risk changed. Reload and revise.');
  abort_if((int)$p->created_by===(int)auth()->id(),403,'Independent approver required.');

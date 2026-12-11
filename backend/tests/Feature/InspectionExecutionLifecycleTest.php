@@ -313,4 +313,19 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_finding_analytics_authorization_and_csv(): void {
  [$id,$items,$m]=$this->reviewFixture();$svc=app(\App\Services\FindingAnalytics::class);$this->assertSame("'=1+1",$svc::csvCell('=1+1'));$this->loginInspector($m);$this->expectException(AuthorizationException::class);$svc->report(now('UTC')->toDateString(),now('UTC')->toDateString());
  }
+ public function test_assigned_finding_risk_and_plan_are_frozen(): void {
+ [$id,$items]=$this->reviewFixture();$finding=DB::table('work_order_items')->where('id',$items[0])->value('finding_id');
+ try {app(\App\Services\FindingRiskAssessment::class)->classify($finding,1,1,'Change',1);$this->fail('Assigned risk changed');} catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
+ $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+ app(\App\Services\FindingActionPlanning::class)->save($finding,array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Change'),1,1);
+ }
+ public function test_verification_corrupt_evidence_rolls_back(): void {
+ [$id,$items]=$this->reviewFixture();DB::table('work_order_evidence')->where('item_id',$items[1])->where('kind','after')->update(['sha256'=>str_repeat('0',64)]);
+ try {app(\App\Services\WorkOrderVerification::class)->review($id,8,$items,'verify','Checked',true);$this->fail('Corrupt evidence accepted');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
+ $this->assertSame(0,DB::table('work_order_reviews')->where('work_order_id',$id)->count());$this->assertSame(2,DB::table('work_order_items')->where('work_order_id',$id)->where('status','remediated')->count());
+ }
+ public function test_csv_extended_formula_prefixes(): void {
+ foreach(["\t=1",'  +1','＠SUM(A1)','＝1',"\u{FEFF}=1"] as $value)$this->assertSame("'".$value,\App\Services\FindingAnalytics::csvCell($value));
+ $this->assertSame('APAR-001',\App\Services\FindingAnalytics::csvCell('APAR-001'));
+ }
 }

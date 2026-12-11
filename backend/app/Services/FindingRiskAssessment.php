@@ -18,6 +18,7 @@ final class FindingRiskAssessment {
  $f=CorrectiveFinding::query()->whereKey($id)->lockForUpdate()->firstOrFail();
  app(TenantPermissions::class)->authorize('inspections.verify');
  abort_unless($f->status==='open',409);
+ abort_if(DB::table('work_order_items')->where('tenant_id',$f->tenant_id)->where('finding_id',$f->id)->exists(),409,'Finding already assigned to a work order.');
  $key=['tenant_id'=>$f->tenant_id,'finding_id'=>$f->id];
  $revision=(int)DB::table('finding_risk_assessments')->where($key)->max('revision');abort_unless($revision===$expectedRevision,409,'Risk assessment changed. Reload the page.');
  $l=(int)$data['likelihood'];$i=(int)$data['impact'];$score=$l*$i;$severity=self::severity($score);$now=now('UTC');
