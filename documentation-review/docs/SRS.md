@@ -1,0 +1,21 @@
+# Software requirements
+| ID | Requirement | Acceptance |
+|---|---|---|
+| FR01 | Tenant onboarding and membership | Two tenants can log in independently; cross-tenant access denied |
+| FR02 | Site/location hierarchy | Nested locations within one site; no cycles or cross-tenant parents |
+| FR03 | Universal assets and QR | Unique opaque QR identifier; lookup authorized by tenant |
+| FR04 | Versioned inspection templates | Published versions immutable; historical results retain version |
+| FR05 | Inspection scheduling and execution | Assigned user submits validated answers and evidence |
+| FR06 | Findings and work orders | Assign, repair, verify and close with audit history |
+| FR07 | Mobile offline | Drafts persist; retries do not duplicate submissions; tenant/user isolation |
+| FR08 | Patrol | Assigned routes/checkpoints, visits and findings |
+| FR09 | Reporting | Tenant-scoped dashboard and exports |
+| FR10 | SaaS entitlements | Backend enforces module access |
+Nonfunctional: least privilege, private evidence, auditability, backups and restore tests, pagination, accessible responsive UI. No automatic safety certification. MVP acceptance requires tenant isolation tests and end-to-end inspection flow.
+
+
+## Implemented baseline (v0.8.0)
+Laravel 13 / Filament 5 modular monolith, separate platform and tenant panels. Tenant-scoped locations, assets, QR, versioned templates, schedules, inspection execution with GPS/QR, drafts, evidence, submission revisions and independent review. Approved inspection findings create operational corrective findings. Risk 1–5 likelihood × impact, append-only action plans and independent approval; bulk planning/approval and templates. Grouped WO with active PIC, item-level partial completion, UTC SLA, before/after JPEG evidence, independent verification, rework attempts and closure. Risk/plan frozen after assignment. Analytics read-only manager report, UTC opened-date cohort, area filter, CSV and audit history.
+
+## Outstanding production risks
+No controlled WO cancellation/replanning or closed finding reopening. Existing stale plans require investigation. No external immutable evidence archive, GPS anti-spoof/replay guarantee, consistent report snapshot, full MySQL concurrency/load/penetration testing or production deployment validation. SLA breach persistence is event-driven, not scheduled; default hours illustrative. REST/mobile/offline/subscription remain planned. Do not run migrate:fresh on inspectra_dev; tests SQLite :memory: only.

@@ -1,2 +1,2 @@
 # Next task
-00.03: extract documentation into C:/Projects/inspectra, initialize Git if needed, commit docs. Run php -v, composer --version, node -v, npm -v, git --version, composer diagnose. Confirm database engine/version and Apache configuration. Next 01.01: select compatible Laravel/Filament versions and install backend. Do not install until versions checked. Send terminal output without secrets.
+Implement v0.9.0-alpha.1 Dashboard Foundation & KPI Engine only. Read docs/INSPECTRA_HANDOFF_v0.8.0.md and docs/ROADMAP_v0.9.0.md. Inspect current source and migrations before coding. Preserve existing functionality; no migration or dependency by default. Baseline 265 tests. Require new tests and UAT before Alpha.2.

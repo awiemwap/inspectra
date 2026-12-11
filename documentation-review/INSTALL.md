@@ -1,0 +1,1 @@
+Review proposed master documents against your local files before copying to repository root. Original starter docs and release packages used; local edits not available. No code, migration, or .env changes. Copy only reviewed Markdown files, not this INSTALL file.
