@@ -30,7 +30,7 @@ final class CorrectiveFindingResource extends Resource {
  TextColumn::make('question')->state(fn(CorrectiveFinding $record)=>json_decode($record->source_detail,true)['label']??'—'),
  TextColumn::make('status')->badge(),TextColumn::make('severity')->badge(),TextColumn::make('opened_at')->dateTime()->timezone('UTC')->label('Opened (UTC)')
  ])->defaultSort('corrective_findings.opened_at','desc')->filters([
- SelectFilter::make('status')->options(['open'=>'Open'])->query(fn(Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$v)=>$q->where('corrective_findings.status',$v))),
+ SelectFilter::make('status')->options(['open'=>'Open','closed'=>'Closed'])->query(fn(Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$v)=>$q->where('corrective_findings.status',$v))),
  SelectFilter::make('severity')->options(['unclassified'=>'Unclassified','low'=>'Low','medium'=>'Medium','high'=>'High','critical'=>'Critical'])->query(fn(Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$v)=>$q->where('corrective_findings.severity',$v)))
  ])->recordActions([Action::make('detail')->label('Finding detail')->url(fn(CorrectiveFinding $record)=>static::getUrl('detail',['record'=>$record->id]))])->toolbarActions([
  BulkAction::make('bulkPlanning')->label('Bulk risk / action planning')->visible(fn()=>app(TenantPermissions::class)->allows('inspections.verify'))->action(function(Collection $records, $livewire){
