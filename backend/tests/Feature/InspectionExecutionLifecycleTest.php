@@ -121,4 +121,16 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_submission_requires_complete_saved_answers(): void {
   [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);$this->expectException(\Illuminate\Validation\ValidationException::class);app(\App\Services\InspectionSubmission::class)->submit($e->id,$this->sample(),$this->qr);
  }
+
+ public function test_history_visibility_and_revision(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  $h=app(\App\Services\InspectionHistory::class);$this->assertSame(0,$h->tasks()->count());
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  $data=$h->detail($task->id);$this->assertCount(1,$data['revisions']);$this->assertFalse($data['audit']);$this->assertCount(1,$data['revisions'][0]['findings']);
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$svc->review($task->id,$svc->reviewData($task->id)['submission']->id,'approve',null);$data=$h->detail($task->id);$this->assertTrue($data['audit']);$this->assertCount(1,$data['trend']);$this->assertSame('approve',$data['revisions'][0]['review']->decision);
+  $other=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$this->loginInspector($other);$this->assertSame(0,$h->tasks()->count());$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$h->detail($task->id);
+ }
+ public function test_history_cross_tenant_denied(): void {
+  [$task,$m]=$this->ready();$this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);app(\App\Services\InspectionHistory::class)->detail($task->id);
+ }
 }
