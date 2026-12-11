@@ -19,6 +19,12 @@ final class InspectionChecklistPage extends Page {
   \Filament\Notifications\Notification::make()->title('Evidence saved')->success()->send();
  }
  public function saveDraft(): void { $this->checklist(); $this->summary=app(\App\Services\InspectionDraft::class)->save($this->executionId,$this->answers); unset($this->summary['values']); \Filament\Notifications\Notification::make()->title('Draft saved')->success()->send(); }
+ public function submitInspection(string $sample,string $qr): void {
+  $this->checklist();$data=json_decode($sample,true);
+  try {app(\App\Services\InspectionSubmission::class)->submit($this->executionId,is_array($data)?$data:[],$qr);}
+  catch(\Illuminate\Validation\ValidationException $e){\Filament\Notifications\Notification::make()->title('Submission rejected')->body($e->getMessage())->danger()->send();return;}
+  \Filament\Notifications\Notification::make()->title('Inspection submitted')->success()->send();$this->redirect(InspectionTaskResource::getUrl('index'));
+ }
  public function checklist(): array {
   $e=InspectionExecution::query()->findOrFail($this->executionId);
   $snapshot=app(InspectionChecklist::class)->snapshot($e);

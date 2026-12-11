@@ -5,8 +5,8 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 final class InspectionQrVerification {
- public function record(InspectionTask $task,string $payload): ?string {
-  return DB::transaction(function() use($task,$payload){
+ public function record(InspectionTask $task,string $payload, bool $submit=false): ?string {
+  return DB::transaction(function() use($task,$payload,$submit){
    $task=InspectionTask::query()->lockForUpdate()->findOrFail($task->id);
    abort_unless(app(InspectionExecutionLifecycle::class)->canOpen($task),403);
    $tenant=app(TenantContext::class)->id();
@@ -21,7 +21,7 @@ final class InspectionQrVerification {
     elseif(!preg_match('/\Ainspectra:v1:([a-f0-9]{64})\z/',$payload,$m)) $reason='invalid_qr';
     elseif(!$identity||$identity->revoked_at||!hash_equals($identity->token,$m[1])) $reason='qr_mismatch_or_revoked';
    }
-   DB::table('inspection_qr_events')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$tenant,'task_id'=>$task->id,'inspector_id'=>auth()->id(),'event_type'=>$task->status==='pending'?'start':'resume','policy'=>$policy,'result'=>$reason?'denied':($payload===''?'skipped':'allowed'),'reason'=>$reason,'received_at'=>now('UTC')]);
+   DB::table('inspection_qr_events')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$tenant,'task_id'=>$task->id,'inspector_id'=>auth()->id(),'event_type'=>$submit?'submit':($task->status==='pending'?'start':'resume'),'policy'=>$policy,'result'=>$reason?'denied':($payload===''?'skipped':'allowed'),'reason'=>$reason,'received_at'=>now('UTC')]);
    return $reason;
   },3);
  }

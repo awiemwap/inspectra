@@ -110,4 +110,15 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $this->assertSame(['unexpected_boolean','below_minimum','above_maximum','before_minimum_date','after_maximum_date'],array_column($r['findings'],'reason'));
   $this->assertSame($r['fail'],count($r['findings']));$this->assertSame(1,$r['missing']);
  }
+
+ public function test_submission_and_review_revision(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);$d=app(\App\Services\InspectionDraft::class);$d->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);$this->assertSame('submitted',$task->fresh()->status);$this->assertSame(1,DB::table('inspection_findings')->count());
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$sid=$svc->reviewData($task->id)['submission']->id;$svc->review($task->id,$sid,'return','Correct answer');$this->assertSame('in_progress',$task->fresh()->status);
+  $this->loginInspector($m);$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);$d->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'pass']);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$sid=$svc->reviewData($task->id)['submission']->id;$svc->review($task->id,$sid,'approve',null);$this->assertSame('completed',$task->fresh()->status);$this->assertSame(2,DB::table('inspection_submissions')->count());$this->assertSame(2,DB::table('inspection_reviews')->count());
+ }
+ public function test_submission_requires_complete_saved_answers(): void {
+  [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);$this->expectException(\Illuminate\Validation\ValidationException::class);app(\App\Services\InspectionSubmission::class)->submit($e->id,$this->sample(),$this->qr);
+ }
 }

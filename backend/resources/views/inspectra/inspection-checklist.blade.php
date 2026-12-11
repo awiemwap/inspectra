@@ -80,6 +80,12 @@
    @endforelse
   </section>
   <x-filament::button wire:click="saveDraft" wire:loading.attr="disabled">Save Draft</x-filament::button>
+  <section class="rounded-xl border p-4 space-y-2" x-data="{sample:'',qr:'',message:'',busy:false, locate(){this.sample='';this.message='Acquiring location…';navigator.geolocation.getCurrentPosition(p=>{this.sample=JSON.stringify({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy_meters:p.coords.accuracy,captured_at:new Date(p.timestamp).toISOString()});this.message='Location acquired';},()=>this.message='Location unavailable',{enableHighAccuracy:true,maximumAge:0,timeout:20000})}}">
+   <h3 class="font-semibold">Final submission</h3><p>Save Draft first. Only saved answers will be submitted. Acquire fresh location and scan the asset QR again.</p>
+   <button type="button" @click="locate()">Acquire submission location</button><p x-text="message"></p>
+   <input type="text" x-model="qr" maxlength="77" placeholder="Asset QR payload" class="w-full rounded border p-2 bg-transparent">
+   <button type="button" :disabled="!sample || busy" @click="if(!confirm('Submit saved answers for review?'))return;busy=true;try{await $wire.submitInspection(sample,qr)}finally{busy=false;sample=''}">Submit saved inspection</button>
+  </section>
   <x-filament::button tag="a" :href="\App\Filament\Tenant\Resources\InspectionTaskResource::getUrl('index')">Back to tasks</x-filament::button>
  </div>
 </x-filament-panels::page>
