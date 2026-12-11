@@ -133,4 +133,19 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_history_cross_tenant_denied(): void {
   [$task,$m]=$this->ready();$this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);app(\App\Services\InspectionHistory::class)->detail($task->id);
  }
+
+ public function test_duplicate_submission_and_locked_draft(): void {
+  [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  $grant=['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800];session()->put('inspectra.checklist.'.$e->id,$grant);$d=app(\App\Services\InspectionDraft::class);$qid=$e->template_snapshot['questions'][0]['id'];$d->save($e->id,[$qid=>'pass']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,$grant);
+  foreach([fn()=>$svc->submit($e->id,$this->sample(),$this->qr),fn()=>$d->save($e->id,[$qid=>'fail'])] as $attempt){try{$attempt();$this->fail('Expected denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $ex){$this->assertContains($ex->getStatusCode(),[403,409]);}}
+  $this->assertSame(1,DB::table('inspection_submissions')->count());$this->assertSame('pass',\App\Models\InspectionAnswer::firstOrFail()->value);
+ }
+ public function test_stale_review_cannot_approve_new_revision(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  $grant=['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800];session()->put('inspectra.checklist.'.$e->id,$grant);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'pass']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$old=$svc->reviewData($task->id)['submission']->id;$svc->review($task->id,$old,'return','Recheck');
+  $this->loginInspector($m);$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,$grant);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);try{$svc->review($task->id,$old,'approve',null);$this->fail('Expected stale revision denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $ex){$this->assertSame(409,$ex->getStatusCode());}$this->assertSame('submitted',$task->fresh()->status);$this->assertSame(1,DB::table('inspection_reviews')->count());
+ }
 }

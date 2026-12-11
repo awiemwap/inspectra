@@ -43,7 +43,20 @@ final class InspectionSubmission {
   $e=InspectionExecution::query()->where('task_id',$taskId)->firstOrFail();abort_if((int)$e->inspector_id===(int)auth()->id(),403);
   abort_unless($task->status==='submitted'&&$e->status==='submitted',409);
   $s=DB::table('inspection_submissions')->where('tenant_id',$e->tenant_id)->where('execution_id',$e->id)->orderByDesc('revision')->first();abort_unless($s,409);
-  return ['submission'=>$s,'summary'=>json_decode($s->summary,true,512,JSON_THROW_ON_ERROR),'answers'=>json_decode($s->answer_manifest,true,512,JSON_THROW_ON_ERROR),'snapshot'=>$e->template_snapshot,'evidence'=>\App\Models\InspectionAnswer::query()->where('execution_id',$e->id)->get()->mapWithKeys(fn($a)=>[$a->question_id=>$a->value])->all(),'findings'=>DB::table('inspection_findings')->where('tenant_id',$e->tenant_id)->where('submission_id',$s->id)->get()->map(fn($f)=>json_decode($f->detail,true,512,JSON_THROW_ON_ERROR))->all()];
+  return ['submission'=>$s,'summary'=>json_decode($s->summary,true,512,JSON_THROW_ON_ERROR),'answers'=>json_decode($s->answer_manifest,true,512,JSON_THROW_ON_ERROR),'snapshot'=>$e->template_snapshot,'evidence'=>$this->verifiedEvidence($e,$s),'findings'=>DB::table('inspection_findings')->where('tenant_id',$e->tenant_id)->where('submission_id',$s->id)->get()->map(fn($f)=>json_decode($f->detail,true,512,JSON_THROW_ON_ERROR))->all()];
+ }
+ private function verifiedEvidence(InspectionExecution $e,object $submission): array {
+  $manifest=json_decode($submission->answer_manifest,true,512,JSON_THROW_ON_ERROR);
+  $current=\App\Models\InspectionAnswer::query()->where('execution_id',$e->id)->get()->keyBy('question_id');$result=[];
+  foreach($e->template_snapshot['questions'] as $q){
+   if(!in_array($q['type'],['photo','signature'],true))continue;
+   $v=$manifest[$q['id']]??null;if($v===null)continue;
+   $c=$current->get($q['id'])?->value;
+   $raw=is_array($c)&&is_string($c['data']??null)?base64_decode($c['data'],true):false;
+   if(!$raw||!is_array($v)||!is_string($v['sha256']??null)||($c['mime']??null)!=='image/jpeg'||($c['kind']??null)!==$q['type']||($c['inspector_id']??null)!==(int)$e->inspector_id||!hash_equals($v['sha256'],hash('sha256',$raw)))$this->invalid('evidence','Submitted evidence integrity check failed.');
+   $result[$q['id']]=$c;
+  }
+  return $result;
  }
  public function review(string $taskId,string $submissionId,string $decision,?string $notes): void {
   app(TenantPermissions::class)->authorize('inspections.verify');$notes=trim($notes??'');
