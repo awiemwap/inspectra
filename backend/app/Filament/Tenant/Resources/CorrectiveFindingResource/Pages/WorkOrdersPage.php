@@ -1,0 +1,23 @@
+<?php
+namespace App\Filament\Tenant\Resources\CorrectiveFindingResource\Pages;
+use App\Filament\Tenant\Resources\CorrectiveFindingResource;
+use App\Services\GroupedWorkOrders;
+use App\Tenancy\TenantPermissions;
+use Filament\Resources\Pages\Page;
+use Filament\Notifications\Notification;
+use Livewire\Attributes\Locked;
+final class WorkOrdersPage extends Page {
+ protected static string $resource=CorrectiveFindingResource::class;
+ protected string $view='inspectra.work-orders';
+ #[Locked] public array $rows=[];
+ #[Locked] public string $orderId='';
+ #[Locked] public int $revision=0;
+ public string $workOrderTitle='', $description='', $notes='';
+ public string $pic=''; public bool $confirmed=false,$mine=false;
+ public function mount(): void {app(TenantPermissions::class)->authorize('inspections.perform');$ids=request()->query('ids','');abort_unless(is_string($ids)&&strlen($ids)<=2700,422);if($ids!=='')$this->rows=app(GroupedWorkOrders::class)->preview(explode(',',$ids));}
+ public function openOrder(string $id): void {$d=app(GroupedWorkOrders::class)->detail($id);$this->orderId=$id;$this->revision=(int)$d['order']->revision;$this->pic='';$this->notes='';}
+ public function createOrder(): void {$id=app(GroupedWorkOrders::class)->create($this->rows,['title'=>$this->workOrderTitle,'description'=>$this->description,'pic'=>$this->pic,'confirmed'=>$this->confirmed]);$this->rows=[];$this->confirmed=false;$this->openOrder($id);Notification::make()->title('Work order created')->success()->send();}
+ public function reassignOrder(): void {abort_unless(ctype_digit($this->pic),422);app(GroupedWorkOrders::class)->reassign($this->orderId,$this->revision,(int)$this->pic,$this->notes);$this->openOrder($this->orderId);}
+ public function startOrder(): void {app(GroupedWorkOrders::class)->start($this->orderId,$this->revision);$this->openOrder($this->orderId);}
+ protected function getViewData(): array {$svc=app(GroupedWorkOrders::class);$manage=app(TenantPermissions::class)->allows('inspections.verify');if($this->rows)$svc->preview(array_column($this->rows,'id'));return ['orders'=>$svc->listing($this->mine),'detail'=>$this->orderId!==''?$svc->detail($this->orderId):null,'candidates'=>$manage?$svc->candidates():[],'manage'=>$manage];}
+}

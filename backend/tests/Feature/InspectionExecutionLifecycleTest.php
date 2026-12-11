@@ -258,4 +258,18 @@ class InspectionExecutionLifecycleTest extends TestCase {
   try{$svc->approve($rows,true);$this->fail('Stale');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
   $this->assertSame(0,DB::table('finding_action_plan_approvals')->count());$this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$svc->preview($ids);
  }
+
+ private function approvedWorkOrderFixture(): array {
+  [$ids,$m]=$this->bulkFixture();$bulk=app(\App\Services\BulkFindingPlanning::class);$bulk->apply($bulk->preview($ids),'risk',['likelihood'=>3,'impact'=>4,'notes'=>'Reviewed','confirmed'=>true]);$bulk->apply($bulk->preview($ids),'plan',array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Plan')+['confirmed'=>true]);
+  $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>\App\Enums\TenantRole::Supervisor]);$user=\App\Models\User::findOrFail($other->user_id);$this->actingAs($user);app(TenantContext::class)->activate($user,$m->tenant_id);$svc=app(\App\Services\BulkFindingApproval::class);$svc->approve($svc->preview($ids),true);return [$ids,$m];
+ }
+ public function test_grouped_work_order_assignment_and_start(): void {
+  [$ids,$m]=$this->approvedWorkOrderFixture();$svc=app(\App\Services\GroupedWorkOrders::class);$rows=$svc->preview($ids);$input=['title'=>'Repair','description'=>'Reviewed','pic'=>$m->user_id,'confirmed'=>true];$id=$svc->create($rows,$input);$this->assertCount(2,$svc->detail($id)['items']);$this->assertSame('high',$svc->detail($id)['order']->priority);
+  try{$svc->create($rows,$input);$this->fail('Duplicate');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
+  $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$svc->reassign($id,1,$other->user_id,'New PIC');$this->loginInspector($m);$this->assertCount(0,$svc->listing());$this->loginInspector($other);$svc->start($id,2);$this->assertSame('in_progress',$svc->detail($id)['order']->status);$this->assertCount(3,$svc->detail($id)['events']);$this->activate();$this->assertCount(0,$svc->listing());
+ }
+ public function test_grouped_work_order_stale_plan_rolls_back(): void {
+  [$ids,$m]=$this->approvedWorkOrderFixture();$svc=app(\App\Services\GroupedWorkOrders::class);$rows=$svc->preview($ids);app(\App\Services\FindingRiskAssessment::class)->classify($ids[1],5,5,'Changed',1);
+  try{$svc->create($rows,['title'=>'Repair','description'=>'Reviewed','pic'=>$m->user_id,'confirmed'=>true]);$this->fail('Stale');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}$this->assertSame(0,DB::table('work_orders')->count());$this->assertSame(0,DB::table('work_order_items')->count());
+ }
 }
