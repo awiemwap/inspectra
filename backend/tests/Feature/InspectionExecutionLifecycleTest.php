@@ -161,4 +161,17 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_corrective_findings_reject_unapproved_task(): void {
   [$task,$m]=$this->ready();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);app(\App\Services\CorrectiveFindingFoundation::class)->synchronize($task->id);
  }
+ public function test_finding_registry_visibility(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->assertSame(0,DB::table('corrective_findings')->count());
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$svc->review($task->id,$svc->reviewData($task->id)['submission']->id,'approve',null);
+  $this->assertSame(1,DB::table('corrective_findings')->count());$f=\App\Models\CorrectiveFinding::firstOrFail();$this->assertSame('open',$f->status);$this->assertSame('unclassified',$f->severity);
+  $this->assertSame(0,app(\App\Services\CorrectiveFindingFoundation::class)->synchronize($task->id));$this->assertSame(1,DB::table('inspection_findings')->count());
+  $registry=app(\App\Services\CorrectiveFindingRegistry::class);
+  $this->assertSame(1,$registry->query()->count());$this->assertSame($task->id,$registry->detail($f->id)['finding']->task_id);
+  $this->loginInspector($m);$this->assertSame(1,$registry->query()->count());
+  $other=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$this->loginInspector($other);$this->assertSame(0,$registry->query()->count());
+  $this->activate();$this->assertSame(0,$registry->query()->count());$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$registry->detail($f->id);
+ }
 }
