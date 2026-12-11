@@ -61,6 +61,24 @@
   @error('answers') <p>{{ $message }}</p> @enderror
   <p>Saved progress: {{ $summary['answered'] ?? 0 }}/{{ $summary['total'] ?? 0 }} · Required missing: {{ $summary['missing'] ?? 0 }}</p>
   <p>Provisional score: {{ $summary['score'] ?? 'Not scored' }} · Pass: {{ $summary['pass'] ?? 0 }} · Fail: {{ $summary['fail'] ?? 0 }} · N/A: {{ $summary['na'] ?? 0 }}</p>
+  <section class="rounded-xl border p-4 space-y-3">
+   <h3 class="font-semibold">Provisional findings ({{ count($summary['findings'] ?? []) }})</h3>
+   <p>Based on saved answers only. Save Draft to refresh. These are not official findings.</p>
+   @forelse($summary['findings'] ?? [] as $finding)
+    <div class="rounded border p-3 space-y-1" wire:key="finding-{{ $finding['question_id'] }}">
+     <p class="font-semibold">{{ $finding['position'] }}. {{ $finding['label'] }}</p>
+     <p>Reason: {{ str_replace('_', ' ', $finding['reason']) }}</p>
+     <p>Actual: {{ $finding['actual'] }} {{ $finding['reference']['unit'] ?? '' }}</p>
+     @foreach($finding['reference'] as $key => $reference)
+      @if($key !== 'unit')<p>{{ str_replace('_', ' ', $key) }}: {{ $reference }}</p>@endif
+     @endforeach
+     <p>Severity: Unclassified — requires review.</p>
+     <p>{{ $finding['recommended_action'] }}</p>
+    </div>
+   @empty
+    <p>No nonconformities detected in saved answers. This does not mean the inspection is complete.</p>
+   @endforelse
+  </section>
   <x-filament::button wire:click="saveDraft" wire:loading.attr="disabled">Save Draft</x-filament::button>
   <x-filament::button tag="a" :href="\App\Filament\Tenant\Resources\InspectionTaskResource::getUrl('index')">Back to tasks</x-filament::button>
  </div>

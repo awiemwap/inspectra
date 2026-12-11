@@ -90,4 +90,24 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $this->activate();$v=$this->version($this->template());$q=$this->question($v);$photo=InspectionQuestion::create(['version_id'=>$v->id,'key'=>'photo','label'=>'Photo','type'=>'photo','position'=>2,'config'=>[]]);$v=$this->service()->publish($v);$t=$this->type();$a=\App\Models\InspectionAssignment::create(['asset_type_id'=>$t->id,'version_id'=>$v->id]);$asset=$this->asset($t);$s=$this->schedule($a);$this->link($s,$asset);$task=$this->task($s,$asset,$v);$m=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);
   $im=imagecreatetruecolor(20,20);ob_start();imagepng($im);$data='data:image/png;base64,'.base64_encode(ob_get_clean());$svc=app(\App\Services\InspectionEvidence::class);$svc->store($e->id,$photo->id,$data);$d=app(\App\Services\InspectionDraft::class);$ev=$d->load($e->id)[$photo->id];$this->assertSame(hash('sha256',base64_decode($ev['data'])),$ev['sha256']);$this->assertSame(2,$d->save($e->id,[$q->id=>'pass',$photo->id=>null])['answered']);$this->assertSame($ev,$d->load($e->id)[$photo->id]);$svc->store($e->id,$photo->id,null);$this->assertNull($d->load($e->id)[$photo->id]);
  }
+ public function test_provisional_findings_follow_saved_draft(): void {
+  [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);
+  $e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);
+  $id=$e->template_snapshot['questions'][0]['id'];$d=app(\App\Services\InspectionDraft::class);
+  $r=$d->save($e->id,[$id=>'fail']);$this->assertCount(1,$r['findings']);$this->assertSame('failed_check',$r['findings'][0]['reason']);
+  $this->assertSame($r['findings'],$d->evaluate($e->template_snapshot,$d->load($e->id))['findings']);
+  $this->assertSame([], $d->save($e->id,[$id=>'pass'])['findings']);
+  $this->assertSame([], $d->save($e->id,[$id=>'na'])['findings']);
+  $this->assertSame('in_progress',$task->fresh()->status);
+ }
+ public function test_finding_detection_reference_rules(): void {
+  $questions=[];$values=[];
+  foreach ([['boolean',['expected'=>'yes'],'no','unexpected_boolean'],['number',['min'=>12,'max'=>18],8,'below_minimum'],['number',['min'=>12,'max'=>18],20,'above_maximum'],['date',['min_date'=>'2026-01-01'],'2025-01-01','before_minimum_date'],['date',['max_date'=>'2026-12-31'],'2027-01-01','after_maximum_date'],['number',['min'=>12],12,null],['pass_fail_na',[],'na',null],['pass_fail_na',[],null,null],['severity',[],'critical',null]] as $i=>$row) {
+   $id='q'.$i;$questions[]=['id'=>$id,'label'=>$id,'position'=>$i+1,'type'=>$row[0],'config'=>$row[1],'is_required'=>true];$values[$id]=$row[2];
+  }
+  $r=app(\App\Services\InspectionDraft::class)->evaluate(['questions'=>$questions],$values);
+  $this->assertSame(['unexpected_boolean','below_minimum','above_maximum','before_minimum_date','after_maximum_date'],array_column($r['findings'],'reason'));
+  $this->assertSame($r['fail'],count($r['findings']));$this->assertSame(1,$r['missing']);
+ }
 }

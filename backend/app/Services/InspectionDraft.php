@@ -31,7 +31,7 @@ final class InspectionDraft {
    $scorable=$type==='pass_fail_na'||($type==='boolean'&&isset($c['expected']))||($type==='number'&&(isset($c['min'])||isset($c['max'])))||($type==='date'&&(isset($c['min_date'])||isset($c['max_date'])));
    if($scorable){if($r['finding'])$fail++;else $pass++;}
   }
-  return ['values'=>$values,'pass'=>$pass,'fail'=>$fail,'na'=>$na,'missing'=>$missing,'answered'=>$answered,'total'=>count($questions),'score'=>$pass+$fail?round(100*$pass/($pass+$fail),2):null];
+  return ['findings'=>app(InspectionFindingDetection::class)->detect($snapshot,$values),'values'=>$values,'pass'=>$pass,'fail'=>$fail,'na'=>$na,'missing'=>$missing,'answered'=>$answered,'total'=>count($questions),'score'=>$pass+$fail?round(100*$pass/($pass+$fail),2):null];
  }
  public function save(string $id,array $answers): array {
   return DB::transaction(function()use($id,$answers){
