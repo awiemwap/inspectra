@@ -307,4 +307,10 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_work_order_return_preserves_evidence_and_requires_new_attempt(): void {
  [$id,$items,$m]=$this->reviewFixture();$svc=app(\App\Services\GroupedWorkOrders::class);$review=app(\App\Services\WorkOrderVerification::class);$review->review($id,8,[$items[0]],'return','Rework required',true);$this->assertSame('in_progress',$svc->detail($id)['order']->status);$this->assertCount(4,app(\App\Services\WorkOrderEvidence::class)->listing($id));$this->loginInspector($m);try{$svc->updateItems($id,9,[$items[0]],'start','',true);$this->fail('Old evidence must not qualify');}catch(\Illuminate\Validation\ValidationException $e){$this->assertArrayHasKey('evidence',$e->errors());}$this->expectException(AuthorizationException::class);$review->review($id,9,[$items[1]],'verify','Denied',true);
  }
+ public function test_finding_analytics_closure_and_history(): void {
+ [$id,$items]=$this->reviewFixture();app(\App\Services\WorkOrderVerification::class)->review($id,8,[$items[0]],'verify','Criteria met',true);$svc=app(\App\Services\FindingAnalytics::class);$r=$svc->report(now('UTC')->subDay()->toDateString(),now('UTC')->addDay()->toDateString());$this->assertSame(2,$r['total']);$this->assertSame(1,$r['closed']);$this->assertEquals(50,$r['closure']);$this->assertCount(1,$svc->history(DB::table('work_order_items')->where('id',$items[0])->value('finding_id'))['work_order_reviews']);
+ }
+ public function test_finding_analytics_authorization_and_csv(): void {
+ [$id,$items,$m]=$this->reviewFixture();$svc=app(\App\Services\FindingAnalytics::class);$this->assertSame("'=1+1",$svc::csvCell('=1+1'));$this->loginInspector($m);$this->expectException(AuthorizationException::class);$svc->report(now('UTC')->toDateString(),now('UTC')->toDateString());
+ }
 }
