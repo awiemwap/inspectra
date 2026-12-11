@@ -1,0 +1,16 @@
+<?php
+namespace App\Services;
+use App\Tenancy\{TenantContext,TenantPermissions};
+use Illuminate\Support\Facades\{DB,Validator};
+use Illuminate\Support\{Carbon,Str};
+final class WorkOrderSla {
+ public const DEFAULTS=['critical'=>4,'high'=>24,'medium'=>72,'low'=>168];
+ private function tenant(): string{return app(TenantContext::class)->id();}
+ private function q(string $table){return DB::table($table)->where('tenant_id',$this->tenant());}
+ private function manage(): void{app(TenantPermissions::class)->authorize('inspections.verify');}
+ public function policy(): array {$this->manage();$p=$this->q('work_order_sla_policies')->first();return $p?array_intersect_key((array)$p,self::DEFAULTS)+['revision'=>(int)$p->revision]:self::DEFAULTS+['revision'=>0];}
+ public function save(array $input,int $revision): void {$this->manage();$v=Validator::make($input,array_fill_keys(array_keys(self::DEFAULTS),'required|integer|min:1|max:8760'))->validate();DB::transaction(function()use($v,$revision){$this->manage();DB::table('tenants')->where('id',$this->tenant())->lockForUpdate()->first();$p=$this->q('work_order_sla_policies')->lockForUpdate()->first();abort_unless((int)($p->revision??0)===$revision,409,'Policy changed. Reload.');DB::table('work_order_sla_policies')->updateOrInsert(['tenant_id'=>$this->tenant()],$v+['revision'=>$revision+1,'updated_by'=>auth()->id(),'updated_at'=>now('UTC')]);},3);}
+ public function initial(string $severity,Carbon $now): array {$this->manage();$p=$this->q('work_order_sla_policies')->first();$hours=(int)($p->$severity??self::DEFAULTS[$severity]);$due=$now->copy()->addHours($hours);return ['sla_hours'=>$hours,'original_due_at'=>$due,'due_at'=>$due];}
+ public static function state(object $i,Carbon $now): string {if(!$i->due_at)return 'unconfigured';$due=Carbon::parse($i->due_at,'UTC');if($i->remediated_at)return Carbon::parse($i->remediated_at,'UTC')->gt($due)?'completed_late':'completed_on_time';return $now->gt($due)?'overdue':'on_track';}
+ public function extend(string $order,string $item,int $revision,mixed $hours,string $reason): void {$this->manage();$v=Validator::make(['hours'=>$hours,'reason'=>trim($reason)],['hours'=>'required|integer|min:1|max:8760','reason'=>'required|string|max:2000'])->validate();DB::transaction(function()use($order,$item,$revision,$v){$this->manage();$o=$this->q('work_orders')->where('id',$order)->lockForUpdate()->first();abort_unless($o&&(int)$o->revision===$revision&&in_array($o->status,['assigned','in_progress'],true),409);$i=$this->q('work_order_items')->where('work_order_id',$order)->where('id',$item)->lockForUpdate()->first();abort_unless($i&&in_array($i->status,['assigned','in_progress'],true)&&$i->due_at,409);$now=now('UTC');$old=Carbon::parse($i->due_at,'UTC');$new=$old->copy()->addHours((int)$v['hours']);$this->q('work_order_items')->where('id',$item)->update(['due_at'=>$new,'sla_breached_at'=>$i->sla_breached_at??($now->gt($old)?$old:null)]);DB::table('work_order_sla_extensions')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$this->tenant(),'work_order_id'=>$order,'item_id'=>$item,'old_due_at'=>$old,'new_due_at'=>$new,'reason'=>$v['reason'],'actor_id'=>auth()->id(),'created_at'=>$now]);$this->q('work_orders')->where('id',$order)->update(['revision'=>$revision+1,'updated_at'=>$now]);},3);}
+}

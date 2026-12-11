@@ -1,5 +1,8 @@
 <x-filament-panels::page>
 <a href="{{ \App\Filament\Tenant\Resources\CorrectiveFindingResource::getUrl('index') }}">Back to registry</a>
+@if($manage)
+<x-filament::section heading="SLA policy (calendar hours)"><form wire:submit="saveSla" class="space-y-3">@foreach(\App\Services\WorkOrderSla::DEFAULTS as $level=>$default)<label>{{ ucfirst($level) }} <input type="number" min="1" max="8760" required wire:model="slaPolicy.{{ $level }}"></label>@endforeach<x-filament::button type="submit">Save SLA policy</x-filament::button><p>Applies to new work orders only. Critical hazards require immediate protective action.</p></form></x-filament::section>
+@endif
 @if($rows && $manage)
 <x-filament::section heading="Create grouped work order">
 @foreach($rows as $row)<div>{{ $row['asset'] }} — {{ $row['question'] }} — {{ $row['severity'] }} — {{ $row['ready'] ? 'Ready' : 'Not eligible' }}</div>@endforeach
@@ -16,16 +19,19 @@
 @if($detail)
 <x-filament::section :heading="$detail['order']->title">
 <p>{{ $detail['order']->number }} · {{ $detail['order']->status }} · PIC #{{ $detail['order']->assigned_user_id }}</p><p>{{ $detail['order']->description }}</p>
+<p>Outstanding deadline: {{ $detail['deadline'] ?? "None" }} UTC</p>
 @php($canUpdate=$detail['order']->status==='in_progress' && (int)$detail['order']->assigned_user_id===(int)auth()->id())
 <p>Remediated {{ $detail['progress'] }} / {{ count($detail['items']) }} · {{ round(100*$detail['progress']/max(1,count($detail['items']))) }}%</p>
 <progress class="w-full" max="{{ max(1,count($detail['items'])) }}" value="{{ $detail['progress'] }}"></progress>
-@foreach($detail['items'] as $i)<div class="border rounded p-3">@if($canUpdate && $i->current && $i->status!=='remediated')<label><input type="checkbox" wire:model="selectedItems" value="{{ $i->id }}"> Select item</label>@endif<p>Finding {{ $i->finding_id }} · {{ $i->status }} · Plan revision {{ $i->plan_revision }}</p>@unless($i->current)<p>Outdated plan — do not proceed.</p>@endunless @foreach(\App\Services\FindingActionPlanning::FIELDS as $f)<p><strong>{{ str_replace('_',' ',$f) }}:</strong> {{ $i->plan->$f }}</p>@endforeach</div>@endforeach
+@foreach($detail['items'] as $i)<div class="border rounded p-3">@if($canUpdate && $i->current && $i->status!=='remediated')<label><input type="checkbox" wire:model="selectedItems" value="{{ $i->id }}"> Select item</label>@endif<p>Finding {{ $i->finding_id }} · {{ $i->status }} · Plan revision {{ $i->plan_revision }}</p><p>Original deadline: {{ $i->original_due_at }} UTC · Current deadline: {{ $i->due_at }} UTC · {{ $i->sla_state }}</p><p>Remaining hours: {{ $i->remediated_at || !$i->due_at ? '—' : round(now('UTC')->diffInHours(\Illuminate\Support\Carbon::parse($i->due_at,'UTC'),false),1) }} · Recorded breach: {{ $i->sla_breached_at ?? '—' }}</p>@unless($i->current)<p>Outdated plan — do not proceed.</p>@endunless @foreach(\App\Services\FindingActionPlanning::FIELDS as $f)<p><strong>{{ str_replace('_',' ',$f) }}:</strong> {{ $i->plan->$f }}</p>@endforeach</div>@endforeach
 @if($canUpdate)
 <div class="space-y-3"><label>Remediation notes <textarea class="w-full rounded border" wire:model="itemNotes" maxlength="2000"></textarea></label>
 <label><input type="checkbox" wire:model="itemConfirmed"> I confirm the selected items and notes.</label>
 <x-filament::button wire:click="updateItems('start')" wire:loading.attr="disabled">Start selected items</x-filament::button>
 <x-filament::button wire:click="updateItems('complete')" wire:loading.attr="disabled">Mark selected remediated</x-filament::button></div>
 @endif
+@if($manage && in_array($detail['order']->status,['assigned','in_progress'],true))<form wire:submit="extendSla" class="space-y-3"><label>Item <select wire:model="extensionItem" required><option value="">Select item</option>@foreach($detail['items'] as $i)@if(in_array($i->status,['assigned','in_progress'],true))<option value="{{ $i->id }}">{{ $i->finding_id }}</option>@endif @endforeach</select></label><label>Additional hours <input type="number" min="1" max="8760" wire:model="extensionHours" required></label><label>Reason <textarea wire:model="extensionReason" required maxlength="2000"></textarea></label><x-filament::button type="submit" wire:confirm="Extend this deadline?">Extend deadline</x-filament::button></form>@endif
+<h3>SLA extension history</h3>@foreach($detail['extensions'] as $e)<p>{{ $e->item_id }} · {{ $e->old_due_at }} → {{ $e->new_due_at }} UTC · actor #{{ $e->actor_id }} · {{ $e->reason }}</p>@endforeach
 <h3>Item history</h3>@foreach($detail['itemEvents'] as $event)<p>{{ $event->created_at }} UTC — Item {{ $event->item_id }} — {{ $event->from_status }} → {{ $event->to_status }} — actor #{{ $event->actor_id }} — {{ $event->notes }}</p>@endforeach
 @if($detail['order']->status==='assigned')
 @if((int)$detail['order']->assigned_user_id===(int)auth()->id())<x-filament::button wire:click="startOrder" wire:confirm="Start this work order?">Start work</x-filament::button>@endif
