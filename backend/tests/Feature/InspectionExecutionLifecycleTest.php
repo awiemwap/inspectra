@@ -82,4 +82,12 @@ class InspectionExecutionLifecycleTest extends TestCase {
   [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->forget('inspectra.checklist.'.$e->id);
   $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);app(\App\Services\InspectionDraft::class)->save($e->id,[]);
  }
+ public function test_evidence_invalid_image_rejected(): void {
+  $this->expectException(\Illuminate\Validation\ValidationException::class);
+  app(\App\Services\InspectionEvidence::class)->encode('data:image/png;base64,AAAA','photo');
+ }
+ public function test_evidence_persistence_and_draft_protection(): void {
+  $this->activate();$v=$this->version($this->template());$q=$this->question($v);$photo=InspectionQuestion::create(['version_id'=>$v->id,'key'=>'photo','label'=>'Photo','type'=>'photo','position'=>2,'config'=>[]]);$v=$this->service()->publish($v);$t=$this->type();$a=\App\Models\InspectionAssignment::create(['asset_type_id'=>$t->id,'version_id'=>$v->id]);$asset=$this->asset($t);$s=$this->schedule($a);$this->link($s,$asset);$task=$this->task($s,$asset,$v);$m=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);
+  $im=imagecreatetruecolor(20,20);ob_start();imagepng($im);$data='data:image/png;base64,'.base64_encode(ob_get_clean());$svc=app(\App\Services\InspectionEvidence::class);$svc->store($e->id,$photo->id,$data);$d=app(\App\Services\InspectionDraft::class);$ev=$d->load($e->id)[$photo->id];$this->assertSame(hash('sha256',base64_decode($ev['data'])),$ev['sha256']);$this->assertSame(2,$d->save($e->id,[$q->id=>'pass',$photo->id=>null])['answered']);$this->assertSame($ev,$d->load($e->id)[$photo->id]);$svc->store($e->id,$photo->id,null);$this->assertNull($d->load($e->id)[$photo->id]);
+ }
 }

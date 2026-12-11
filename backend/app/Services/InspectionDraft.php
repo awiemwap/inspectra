@@ -22,6 +22,7 @@ final class InspectionDraft {
   if(array_diff_key($answers,$questions)) throw ValidationException::withMessages(['answers'=>'Unknown question.']);
   foreach($questions as $id=>$q){
    $c=$q['config']??[];$type=$q['type'];$v=$answers[$id]??null;
+   if(in_array($type,['photo','signature'],true)){ $values[$id]=$v; if(is_array($v)&&isset($v['sha256'], $v['data']))$answered++;elseif($q['is_required'])$missing++;continue; }
    try{$r=InspectionQuestionRules::answer($type,$c,$v,false);}catch(ValidationException $ex){throw ValidationException::withMessages(['answers.'.$id=>$ex->getMessage()]);}
    $values[$id]=$r['value'];
    if($r['value']===null){if($q['is_required'])$missing++;continue;}
@@ -38,9 +39,12 @@ final class InspectionDraft {
    InspectionTask::query()->whereKey($e->task_id)->lockForUpdate()->firstOrFail();
    $e=InspectionExecution::query()->whereKey($id)->lockForUpdate()->firstOrFail();
    $e=$this->authorized($id);
+   $saved=$this->load($id);
+   foreach($e->template_snapshot['questions'] as $q) if(in_array($q['type'],['photo','signature'],true)) $answers[$q['id']]=$saved[$q['id']]??null;
    $result=$this->evaluate($e->template_snapshot,$answers);
    $now=now('UTC');
    foreach($result['values'] as $qid=>$value){
+    if(in_array(array_column($e->template_snapshot['questions'],null,'id')[$qid]['type'],['photo','signature'],true))continue;
     $key=['tenant_id'=>$e->tenant_id,'execution_id'=>$e->id,'question_id'=>$qid,'version_id'=>$e->version_id];
     $query=DB::table('inspection_answers')->where($key);
     $data=['value'=>$value===null?null:json_encode($value,JSON_THROW_ON_ERROR),'updated_at'=>$now];

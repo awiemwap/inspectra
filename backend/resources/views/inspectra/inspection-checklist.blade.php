@@ -35,7 +35,23 @@
       @foreach(explode("\n",$c['options']??'') as $option)<label class="block"><input type="checkbox" wire:model="answers.{{ $q['id'] }}" value="{{ $option }}"> {{ $option }}</label>@endforeach
       @break
      @case('photo') @case('signature')
-      <p>Evidence capture will be available in Alpha.5.</p>
+      @php($ev = $evidence[$q['id']] ?? null)
+      @if(is_array($ev) && isset($ev['data']))
+       <img alt="Saved evidence" style="max-width:100%;max-height:320px" src="data:image/jpeg;base64,{{ $ev['data'] }}">
+       <p>Saved: {{ $ev['received_at'] }} · SHA-256: {{ $ev['sha256'] }}</p>
+       <x-filament::button color="danger" wire:click="saveEvidence('{{ $q['id'] }}', null)" wire:confirm="Remove saved evidence?">Remove evidence</x-filament::button>
+      @endif
+      <div wire:ignore x-data="{ busy:false, message:'', drawing:false, ink:false, async send(data){this.busy=true;this.message='';try{await $wire.saveEvidence('{{ $q['id'] }}',data)}catch(e){this.message='Evidence could not be saved.'}finally{this.busy=false}}, point(e){let c=this.$refs.pad,r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}, start(e){let c=this.$refs.pad,ctx=c.getContext('2d'),p=this.point(e);c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...p);this.drawing=true}, move(e){if(!this.drawing)return;let ctx=this.$refs.pad.getContext('2d');ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(...this.point(e));ctx.stroke();this.ink=true}, clear(){let c=this.$refs.pad;c.getContext('2d').clearRect(0,0,c.width,c.height);this.ink=false} }">
+       @if($q['type']==='photo')
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" :disabled="busy" @change="let f=$event.target.files[0]; if(!f)return; if(f.size>5000000){message='Maximum 5 MB';return} let r=new FileReader();r.onload=()=>send(r.result);r.readAsDataURL(f)">
+       @else
+        <canvas x-ref="pad" width="640" height="240" style="width:100%;max-width:640px;background:white;border:1px solid #999;touch-action:none" @pointerdown="start($event)" @pointermove="move($event)" @pointerup="drawing=false" @pointercancel="drawing=false"></canvas>
+        <button type="button" @click="clear()" :disabled="busy">Clear pad</button>
+        <button type="button" @click="send($refs.pad.toDataURL('image/png'))" :disabled="busy || !ink">Save signature</button>
+       @endif
+       <p x-show="busy">Saving evidence…</p><p x-text="message"></p>
+      </div>
+      @error('evidence') <p>{{ $message }}</p> @enderror
       @break
      @default <p>Unsupported question type.</p>
     @endswitch
