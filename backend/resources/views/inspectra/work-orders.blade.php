@@ -24,6 +24,14 @@
 <p>Remediated {{ $detail['progress'] }} / {{ count($detail['items']) }} · {{ round(100*$detail['progress']/max(1,count($detail['items']))) }}%</p>
 <progress class="w-full" max="{{ max(1,count($detail['items'])) }}" value="{{ $detail['progress'] }}"></progress>
 @foreach($detail['items'] as $i)<div class="border rounded p-3">@if($canUpdate && $i->current && $i->status!=='remediated')<label><input type="checkbox" wire:model="selectedItems" value="{{ $i->id }}"> Select item</label>@endif<p>Finding {{ $i->finding_id }} · {{ $i->status }} · Plan revision {{ $i->plan_revision }}</p><p>Original deadline: {{ $i->original_due_at }} UTC · Current deadline: {{ $i->due_at }} UTC · {{ $i->sla_state }}</p><p>Remaining hours: {{ $i->remediated_at || !$i->due_at ? '—' : round(now('UTC')->diffInHours(\Illuminate\Support\Carbon::parse($i->due_at,'UTC'),false),1) }} · Recorded breach: {{ $i->sla_breached_at ?? '—' }}</p>@unless($i->current)<p>Outdated plan — do not proceed.</p>@endunless @foreach(\App\Services\FindingActionPlanning::FIELDS as $f)<p><strong>{{ str_replace('_',' ',$f) }}:</strong> {{ $i->plan->$f }}</p>@endforeach</div>@endforeach
+<h3>Remediation evidence</h3>
+@foreach($detail['items'] as $item)
+<div class="border rounded p-3"><p>Item {{ $item->id }} · {{ $item->status }}</p>
+@foreach($evidence as $ev) @if($ev->item_id===$item->id)<p>{{ $ev->kind }} · {{ $ev->created_at }} UTC · PIC #{{ $ev->actor_id }} · {{ $ev->bytes }} bytes <button type="button" wire:click="viewEvidence('{{ $ev->id }}')">View photo</button></p>@endif @endforeach
+@if($canUpdate && $item->current && in_array($item->status,['assigned','in_progress'],true))
+<div x-data="{busy:false,error:''}"><label>Upload {{ $item->status==='assigned'?'before':'after' }} photo <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="busy" x-on:change="async e => {const f=e.target.files[0]; if(!f)return; if(f.size>5000000){error='Maximum 5 MB';return;} busy=true;error='';try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)});await $wire.uploadEvidence('{{ $item->id }}','{{ $item->status==='assigned'?'before':'after' }}',data);}catch(err){error='Upload failed. Check photo and reload if needed.';}finally{busy=false;e.target.value='';}}"></label><p x-text="error"></p></div>
+@endif</div>@endforeach
+@if($evidencePreview)<img src="{{ $evidencePreview }}" alt="Remediation evidence" class="max-w-full max-h-96">@endif
 @if($canUpdate)
 <div class="space-y-3"><label>Remediation notes <textarea class="w-full rounded border" wire:model="itemNotes" maxlength="2000"></textarea></label>
 <label><input type="checkbox" wire:model="itemConfirmed"> I confirm the selected items and notes.</label>
