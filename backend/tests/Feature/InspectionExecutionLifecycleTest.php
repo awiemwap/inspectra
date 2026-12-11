@@ -242,4 +242,20 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_action_template_deactivation_and_stale_revision(): void {
  [$ids,$m]=$this->bulkFixture();$svc=app(\App\Services\FindingActionTemplates::class);$data=array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Plan')+['code'=>'TEST','name'=>'Test','is_active'=>true];$id=$svc->save(null,0,$data);$data['is_active']=false;$svc->save($id,1,$data);$this->assertCount(0,$svc->listing());$this->assertCount(1,$svc->listing(false));try{$svc->save($id,1,$data);$this->fail('Expected stale denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}$this->loginInspector($m);$this->expectException(AuthorizationException::class);$svc->listing();
  }
+
+ public function test_bulk_approval_independent_and_grouping(): void {
+  [$ids,$m]=$this->bulkFixture();$bulk=app(\App\Services\BulkFindingPlanning::class);$bulk->apply($bulk->preview($ids),'risk',['likelihood'=>3,'impact'=>4,'notes'=>'Reviewed','confirmed'=>true]);$bulk->apply($bulk->preview($ids),'plan',array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Plan')+['confirmed'=>true]);
+  $svc=app(\App\Services\BulkFindingApproval::class);$rows=$svc->preview($ids);$this->assertSame('Self approval',$rows[0]['eligibility']);
+  try{$svc->approve($rows,true);$this->fail('Self approval');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(403,$e->getStatusCode());}
+  $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>\App\Enums\TenantRole::Supervisor]);$user=\App\Models\User::findOrFail($other->user_id);$this->actingAs($user);app(TenantContext::class)->activate($user,$m->tenant_id);
+  $rows=$svc->preview($ids);$this->assertSame('Eligible',$rows[0]['eligibility']);$this->assertCount(2,$svc->groups($rows,'severity')['high']);$this->assertSame(2,$svc->approve($rows,true));$this->assertSame(2,DB::table('finding_action_plan_approvals')->count());
+  $this->loginInspector($m);$this->expectException(AuthorizationException::class);$svc->approve($rows,true);
+ }
+ public function test_bulk_approval_stale_rolls_back(): void {
+  [$ids,$m]=$this->bulkFixture();$bulk=app(\App\Services\BulkFindingPlanning::class);$bulk->apply($bulk->preview($ids),'risk',['likelihood'=>3,'impact'=>4,'notes'=>'Reviewed','confirmed'=>true]);$bulk->apply($bulk->preview($ids),'plan',array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Plan')+['confirmed'=>true]);
+  $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>\App\Enums\TenantRole::Supervisor]);$user=\App\Models\User::findOrFail($other->user_id);$this->actingAs($user);app(TenantContext::class)->activate($user,$m->tenant_id);
+  $svc=app(\App\Services\BulkFindingApproval::class);$rows=$svc->preview($ids);app(\App\Services\FindingRiskAssessment::class)->classify($ids[1],5,5,'Changed',1);
+  try{$svc->approve($rows,true);$this->fail('Stale');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
+  $this->assertSame(0,DB::table('finding_action_plan_approvals')->count());$this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$svc->preview($ids);
+ }
 }

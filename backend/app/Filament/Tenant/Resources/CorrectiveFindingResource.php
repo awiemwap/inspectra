@@ -36,6 +36,8 @@ final class CorrectiveFindingResource extends Resource {
  BulkAction::make('bulkPlanning')->label('Bulk risk / action planning')->visible(fn()=>app(TenantPermissions::class)->allows('inspections.verify'))->action(function(Collection $records, $livewire){
  $ids=$records->modelKeys(); app(\App\Services\BulkFindingPlanning::class)->preview($ids);
  $livewire->redirect(static::getUrl('bulk',['ids'=>implode(',',$ids)]));
+ }),BulkAction::make('bulkApproval')->label('Bulk approval / grouping')->visible(fn()=>app(TenantPermissions::class)->allows('inspections.verify'))->action(function(Collection $records,$livewire){
+ $ids=$records->modelKeys();app(\App\Services\BulkFindingApproval::class)->preview($ids);$livewire->redirect(static::getUrl('approval',['ids'=>implode(',',$ids)]));
  })]);}
- public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'templates'=>CorrectiveFindingResource\Pages\FindingTemplatePage::route('/templates'),'bulk'=>CorrectiveFindingResource\Pages\BulkFindingPage::route('/bulk-planning'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
+ public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'templates'=>CorrectiveFindingResource\Pages\FindingTemplatePage::route('/templates'),'bulk'=>CorrectiveFindingResource\Pages\BulkFindingPage::route('/bulk-planning'),'approval'=>CorrectiveFindingResource\Pages\BulkApprovalPage::route('/bulk-approval'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
 }
