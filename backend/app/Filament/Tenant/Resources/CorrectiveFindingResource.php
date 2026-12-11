@@ -7,7 +7,8 @@ use Filament\Resources\Resource;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Actions\Action;
+use Filament\Actions\{Action,BulkAction};
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\{Builder,Model};
 final class CorrectiveFindingResource extends Resource {
  protected static ?string $model=CorrectiveFinding::class;
@@ -31,6 +32,10 @@ final class CorrectiveFindingResource extends Resource {
  ])->defaultSort('corrective_findings.opened_at','desc')->filters([
  SelectFilter::make('status')->options(['open'=>'Open'])->query(fn(Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$v)=>$q->where('corrective_findings.status',$v))),
  SelectFilter::make('severity')->options(['unclassified'=>'Unclassified','low'=>'Low','medium'=>'Medium','high'=>'High','critical'=>'Critical'])->query(fn(Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$v)=>$q->where('corrective_findings.severity',$v)))
- ])->recordActions([Action::make('detail')->label('Finding detail')->url(fn(CorrectiveFinding $record)=>static::getUrl('detail',['record'=>$record->id]))]);}
- public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
+ ])->recordActions([Action::make('detail')->label('Finding detail')->url(fn(CorrectiveFinding $record)=>static::getUrl('detail',['record'=>$record->id]))])->toolbarActions([
+ BulkAction::make('bulkPlanning')->label('Bulk risk / action planning')->visible(fn()=>app(TenantPermissions::class)->allows('inspections.verify'))->action(function(Collection $records, $livewire){
+ $ids=$records->modelKeys(); app(\App\Services\BulkFindingPlanning::class)->preview($ids);
+ $livewire->redirect(static::getUrl('bulk',['ids'=>implode(',',$ids)]));
+ })]);}
+ public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'bulk'=>CorrectiveFindingResource\Pages\BulkFindingPage::route('/bulk-planning'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
 }

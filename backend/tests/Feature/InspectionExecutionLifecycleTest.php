@@ -209,4 +209,29 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $svc->save($f->id,$data,1,2);$this->assertCount(2,$svc->history($f->id));$this->assertNull($svc->history($f->id)[0]->approval);
   $this->loginInspector($m);$this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);$svc->save($f->id,$data,2,2);
  }
+
+ private function bulkFixture(): array {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);$second=$this->extra($task,'2027-01-10 00:00:00');
+  foreach([$task,$second] as $t){
+   app(\App\Services\InspectionTaskAssignment::class)->assign($t->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($t->id,$this->sample(),$this->qr);
+   session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+   $this->actingAs($owner);app(TenantContext::class)->activate($owner,$t->tenant_id);$svc->review($t->id,$svc->reviewData($t->id)['submission']->id,'approve',null);
+  }
+  return [\App\Models\CorrectiveFinding::orderBy('id')->pluck('id')->all(),$m];
+ }
+ public function test_bulk_risk_and_plan_preserve_individual_revisions(): void {
+  [$ids,$m]=$this->bulkFixture();$bulk=app(\App\Services\BulkFindingPlanning::class);$this->assertCount(2,$ids);
+  $rows=$bulk->preview($ids);$this->assertSame(2,$bulk->apply($rows,'risk',['likelihood'=>3,'impact'=>4,'notes'=>'Reviewed each','confirmed'=>true]));
+  $this->assertSame(2,DB::table('finding_risk_assessments')->count());
+  $rows=$bulk->preview($ids);$input=array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Reviewed plan')+['confirmed'=>true];
+  $this->assertSame(2,$bulk->apply($rows,'plan',$input));$this->assertSame(2,DB::table('finding_action_plans')->count());$this->assertSame(0,DB::table('finding_action_plan_approvals')->count());
+  $this->loginInspector($m);$this->expectException(AuthorizationException::class);$bulk->apply($rows,'plan',$input);
+ }
+ public function test_bulk_stale_revision_rolls_back_entire_batch(): void {
+  [$ids]=$this->bulkFixture();$bulk=app(\App\Services\BulkFindingPlanning::class);$rows=$bulk->preview($ids);
+  app(\App\Services\FindingRiskAssessment::class)->classify($ids[1],1,1,'Changed',0);
+  try{$bulk->apply($rows,'risk',['likelihood'=>5,'impact'=>5,'notes'=>'Batch','confirmed'=>true]);$this->fail('Expected stale denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}
+  $this->assertSame(1,DB::table('finding_risk_assessments')->count());$this->assertSame('unclassified',\App\Models\CorrectiveFinding::findOrFail($ids[0])->severity);
+  $this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$bulk->preview($ids);
+ }
 }
