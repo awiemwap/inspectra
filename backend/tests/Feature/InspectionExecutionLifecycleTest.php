@@ -54,4 +54,15 @@ class InspectionExecutionLifecycleTest extends TestCase {
  public function test_missing_qr_denied(): void {[$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);try{$this->lifecycle()->start($task->id,$this->sample());$this->fail('Expected denial');}catch(\Illuminate\Validation\ValidationException $e){$this->assertSame('qr_required',$e->errors()['qr'][0]);}$this->assertSame('pending',$task->fresh()->status);$this->assertSame('denied',DB::table('inspection_qr_events')->value('result'));}
  public function test_wrong_qr_denied(): void {[$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$this->expectException(\Illuminate\Validation\ValidationException::class);$this->lifecycle()->start($task->id,$this->sample(),'inspectra:v1:'.str_repeat('0',64));}
  public function test_location_only_policy(): void {[$task,$m]=$this->ready();$this->fence($task);DB::table('tenants')->where('id',$task->tenant_id)->update(['inspection_qr_policy'=>'location_only']);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$this->lifecycle()->start($task->id,$this->sample());$this->assertSame('skipped',DB::table('inspection_qr_events')->value('result'));}
+
+ public function test_checklist_snapshot_available_to_assigned_inspector(): void {
+  [$task,$m]=$this->ready(); $this->fence($task); app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id); $this->loginInspector($m);
+  $e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  $this->assertSame($e->template_snapshot,app(\App\Services\InspectionChecklist::class)->snapshot($e));
+ }
+ public function test_checklist_denied_to_other_inspector(): void {
+  [$task,$m]=$this->ready(); $this->fence($task); $other=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]); app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id); $this->loginInspector($m);
+  $e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr); $this->loginInspector($other);
+  $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class); app(\App\Services\InspectionChecklist::class)->snapshot($e);
+ }
 }
