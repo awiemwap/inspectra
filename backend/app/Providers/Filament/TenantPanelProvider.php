@@ -13,7 +13,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 class TenantPanelProvider extends PanelProvider {
     public function panel(Panel $panel): Panel {
-        return $panel->id('app')->path('app')->login()->brandName('INSPECTRA')
+        return $panel->id('app')->path('app')->login()->brandName('INSPECTRA')->viteTheme('resources/css/filament/inspectra.css')
             ->tenant(Tenant::class)->pages([Dashboard::class])
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\\Filament\\Tenant\\Resources')
             ->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, AuthenticateSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class])

@@ -1,0 +1,12 @@
+/* Opt-in scope only. Not loaded into existing panels in Alpha.1. */
+.inspectra-ui {
+    --inspectra-primary: #1d4ed8;
+    --inspectra-radius: .75rem;
+    --inspectra-spacing: 1rem;
+    --inspectra-font: inherit;
+    font-family: var(--inspectra-font);
+}
+.inspectra-ui[data-theme="minimalist"] { --inspectra-primary: #0f766e; --inspectra-radius: .5rem; }
+.inspectra-ui[data-theme="professional"] { --inspectra-primary: #4338ca; }
+.inspectra-ui[data-theme="compact"] { --inspectra-primary: #334155; --inspectra-radius: .375rem; --inspectra-spacing: .625rem; }
+.inspectra-ui .inspectra-surface { border-radius: var(--inspectra-radius); padding: var(--inspectra-spacing); }

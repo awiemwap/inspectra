@@ -26,7 +26,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('admin')->viteTheme('resources/css/filament/inspectra.css')
             ->login()
             ->colors([
                 'primary' => Color::Amber,

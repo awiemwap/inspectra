@@ -1,0 +1,15 @@
+@import '../../../vendor/filament/filament/resources/css/theme.css';
+@import '../inspectra/design-tokens.css';
+@source '../../../app/Filament/**/*';
+@source '../../../resources/views/**/*';
+
+.inspectra-metric-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--inspectra-spacing, 1rem); }
+@media (min-width: 640px) { .inspectra-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .inspectra-metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.inspectra-metric-label { font-size: .875rem; color: var(--color-gray-600); }
+.dark .inspectra-metric-label { color: var(--color-gray-300); }
+.inspectra-metric-value { font-size: 1.75rem; font-weight: 700; overflow-wrap: anywhere; }
+.inspectra-filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.inspectra-filter-bar label { display: grid; gap: .375rem; font-size: .875rem; }
+.inspectra-filter-bar input, .inspectra-filter-bar select { border: 1px solid var(--color-gray-300); border-radius: .5rem; padding: .5rem .75rem; background: transparent; color: inherit; }
+.dark .inspectra-filter-bar input, .dark .inspectra-filter-bar select { border-color: var(--color-gray-600); color-scheme: dark; }

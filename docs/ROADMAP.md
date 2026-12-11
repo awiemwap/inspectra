@@ -6,6 +6,10 @@
 v0.8.0 development stable based on user-confirmed 90/90 UAT, 265/265 automated tests, 52 lifecycle tests and seven database integrity checks. Git tag/push not independently verified. 8/15 major milestones (53.3% by count, not effort).
 
 Completed: v0.1 tenancy; v0.2 locations; v0.3 assets; v0.4 QR; v0.5 templates; v0.6 scheduling; v0.7 execution; v0.8 corrective action.
-Next: v0.9 dashboard/reporting; v0.10 notifications; v0.11 API; v0.12 Flutter; v0.13 offline sync; v0.14 subscription; v1 production.
+Next: v0.8.1 UI foundation, then v0.9 dashboard/reporting; v0.10 notifications; v0.11 API; v0.12 Flutter; v0.13 offline sync; v0.14 subscription; v1 production.
 
 Detailed next roadmap: [ROADMAP_v0.9.0.md](ROADMAP_v0.9.0.md). Original 30/90-day goals are targets, not verified dates.
+
+
+## v0.8.1 UI architecture amendment
+Approved insertion before v0.9.0. Alpha.1 introduces an opt-in token stylesheet, allowlisted registry, reusable metric and empty-state components and seed en/id catalogs. No global theme or locale switch yet. Preserve service contracts, permission checks, stable codes and Livewire bindings. No executable tenant templates. Baseline 265 user-confirmed tests; Alpha.1 target 268, pending runtime. See docs/ROADMAP_v0.8.1.md.

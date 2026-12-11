@@ -59,3 +59,7 @@ Baseline: v0.8.0 local stable, 265 automated tests and 90/90 final UAT reported 
 - Proposed compliance denominator: non-cancelled due tasks in period; numerator completed by due_at using verified completion timestamp if available; validate actual schema before coding. Do not infer readiness from inspection score alone.
 - Proposed readiness: unknown without approved inspection; risk attention based on open findings, not a certification of physical safety.
 - No new dependency or migration without explicit justification. Test SQLite memory only; separately validate MySQL using safe disposable environment when available.
+
+
+## v0.8.1 UI architecture amendment
+Approved insertion before v0.9.0. Alpha.1 introduces an opt-in token stylesheet, allowlisted registry, reusable metric and empty-state components and seed en/id catalogs. No global theme or locale switch yet. Preserve service contracts, permission checks, stable codes and Livewire bindings. No executable tenant templates. Baseline 265 user-confirmed tests; Alpha.1 target 268, pending runtime. See docs/ROADMAP_v0.8.1.md.

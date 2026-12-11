@@ -2,7 +2,7 @@
 v0.8.0 development stable based on user-confirmed 90/90 UAT, 265/265 automated tests, 52 lifecycle tests and seven database integrity checks. Git tag/push not independently verified. 8/15 major milestones (53.3% by count, not effort).
 
 Completed: v0.1 tenancy; v0.2 locations; v0.3 assets; v0.4 QR; v0.5 templates; v0.6 scheduling; v0.7 execution; v0.8 corrective action.
-Next: v0.9 dashboard/reporting; v0.10 notifications; v0.11 API; v0.12 Flutter; v0.13 offline sync; v0.14 subscription; v1 production.
+Next: v0.8.1 UI foundation, then v0.9 dashboard/reporting; v0.10 notifications; v0.11 API; v0.12 Flutter; v0.13 offline sync; v0.14 subscription; v1 production.
 
 ## Implemented baseline (v0.8.0)
 Laravel 13 / Filament 5 modular monolith, separate platform and tenant panels. Tenant-scoped locations, assets, QR, versioned templates, schedules, inspection execution with GPS/QR, drafts, evidence, submission revisions and independent review. Approved inspection findings create operational corrective findings. Risk 1–5 likelihood × impact, append-only action plans and independent approval; bulk planning/approval and templates. Grouped WO with active PIC, item-level partial completion, UTC SLA, before/after JPEG evidence, independent verification, rework attempts and closure. Risk/plan frozen after assignment. Analytics read-only manager report, UTC opened-date cohort, area filter, CSV and audit history.
@@ -95,3 +95,7 @@ Release candidate, pending local UAT. No migrations or dependencies.
 Expected 52 lifecycle tests, 265 total if previous baseline is 262. Runtime not executed by package author. Run tests with existing SQLite memory guard; never migrate:fresh on development MySQL.
 
 Known limits: no cancellation/replanning, no MySQL concurrency test, no immutable external evidence archive, no consistent report snapshot, no complete production security audit. CSV mitigation is defense in depth, not a guarantee across spreadsheet applications. Evidence phase authorization uses existing detail query and adds overhead. Stable tag only after local verification.
+
+
+## v0.8.1 UI architecture amendment
+Approved insertion before v0.9.0. Alpha.1 introduces an opt-in token stylesheet, allowlisted registry, reusable metric and empty-state components and seed en/id catalogs. No global theme or locale switch yet. Preserve service contracts, permission checks, stable codes and Livewire bindings. No executable tenant templates. Baseline 265 user-confirmed tests; Alpha.1 target 268, pending runtime. See docs/ROADMAP_v0.8.1.md.
