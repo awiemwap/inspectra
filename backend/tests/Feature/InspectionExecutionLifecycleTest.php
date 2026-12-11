@@ -174,4 +174,21 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $other=TenantMembership::factory()->create(['tenant_id'=>$task->tenant_id,'role'=>\App\Enums\TenantRole::Inspector]);$this->loginInspector($other);$this->assertSame(0,$registry->query()->count());
   $this->activate();$this->assertSame(0,$registry->query()->count());$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$registry->detail($f->id);
  }
+ public function test_risk_assessment_revision_and_authorization(): void {
+  [$task,$m]=$this->ready();$owner=auth()->user();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);app(\App\Services\InspectionDraft::class)->save($e->id,[$e->template_snapshot['questions'][0]['id']=>'fail']);$svc=app(\App\Services\InspectionSubmission::class);$svc->submit($e->id,$this->sample(),$this->qr);
+  $this->assertSame(0,DB::table('corrective_findings')->count());
+  $this->actingAs($owner);app(TenantContext::class)->activate($owner,$task->tenant_id);$svc->review($task->id,$svc->reviewData($task->id)['submission']->id,'approve',null);
+  $this->assertSame(1,DB::table('corrective_findings')->count());$f=\App\Models\CorrectiveFinding::firstOrFail();$this->assertSame('open',$f->status);$this->assertSame('unclassified',$f->severity);
+  $this->assertSame(0,app(\App\Services\CorrectiveFindingFoundation::class)->synchronize($task->id));$this->assertSame(1,DB::table('inspection_findings')->count());
+  $risk=app(\App\Services\FindingRiskAssessment::class);
+  $risk->classify($f->id,3,4,'High risk',0);$this->assertSame('high',$f->fresh()->severity);
+  $risk->classify($f->id,5,5,'Reassessment',1);$this->assertSame('critical',$f->fresh()->severity);$this->assertCount(2,$risk->history($f->id));
+  try{$risk->classify($f->id,1,1,'Stale',1);$this->fail('Expected stale denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $ex){$this->assertSame(409,$ex->getStatusCode());}
+  try{$risk->classify($f->id,6,1,'Invalid',2);$this->fail('Expected validation');}catch(\Illuminate\Validation\ValidationException $ex){$this->assertArrayHasKey('likelihood',$ex->errors());}
+  $this->loginInspector($m);$this->assertCount(2,$risk->history($f->id));$this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);$risk->classify($f->id,1,1,'Denied',2);
+ }
+ public function test_risk_matrix_boundaries(): void {
+ foreach([1=>'low',4=>'low',5=>'medium',11=>'medium',12=>'high',19=>'high',20=>'critical',25=>'critical'] as $score=>$severity)$this->assertSame($severity,\App\Services\FindingRiskAssessment::severity($score));
+ }
 }

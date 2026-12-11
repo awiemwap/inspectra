@@ -2,10 +2,27 @@
  <div class="space-y-4">
  <x-filament::section heading="Finding detail">
  <dl class="space-y-2">
- @foreach(['Finding ID'=>$finding->id,'Asset code'=>$finding->asset_code,'Asset name'=>$finding->asset_name,'Area'=>$finding->area_name,'Status'=>$finding->status,'Severity'=>$finding->severity,'Opened (UTC)'=>$finding->opened_at,'Revision'=>$finding->revision,'Question'=>$detail['label']??null,'Reason'=>$detail['reason']??null,'Actual'=>$detail['actual']??null,'Reference'=>$detail['reference']??null,'Unit'=>$detail['unit']??null,'Recommendation'=>$detail['recommendation']??null] as $label=>$value)
+ @foreach(['Finding ID'=>$finding->id,'Asset code'=>$finding->asset_code,'Asset name'=>$finding->asset_name,'Area'=>$finding->area_name,'Status'=>$finding->status,'Severity'=>$finding->severity,'Opened (UTC)'=>$finding->opened_at,'Revision'=>$finding->revision,'Question'=>$detail['label']??null,'Reason'=>$detail['reason']??null,'Actual'=>$detail['actual']??null,'Reference'=>$detail['reference']??null,'Unit'=>$detail['unit']??null,'Recommendation'=>$detail['recommended_action']??$detail['recommendation']??null] as $label=>$value)
  <div><dt class="text-sm font-medium text-gray-500">{{ $label }}</dt><dd class="break-words">{{ is_array($value)||is_bool($value)?json_encode($value,JSON_UNESCAPED_UNICODE):($value??'—') }}</dd></div>
  @endforeach
  </dl>
+ </x-filament::section>
+ <x-filament::section heading="Risk assessment">
+ @if($canClassify && $finding->status==='open')
+ <form wire:submit="classifyRisk" class="space-y-3">
+ <label class="block">Likelihood <select wire:model="likelihood" class="block rounded border-gray-400 dark:bg-gray-900">@foreach([1=>'Rare',2=>'Unlikely',3=>'Possible',4=>'Likely',5=>'Almost certain'] as $n=>$label)<option value="{{ $n }}">{{ $n }} - {{ $label }}</option>@endforeach</select></label>
+ @error('likelihood')<p class="text-danger-600">{{ $message }}</p>@enderror
+ <label class="block">Impact <select wire:model="impact" class="block rounded border-gray-400 dark:bg-gray-900">@foreach([1=>'Minor',2=>'Moderate',3=>'Serious',4=>'Major',5=>'Catastrophic'] as $n=>$label)<option value="{{ $n }}">{{ $n }} - {{ $label }}</option>@endforeach</select></label>
+ @error('impact')<p class="text-danger-600">{{ $message }}</p>@enderror
+ <label class="block">Assessment notes<textarea wire:model="riskNotes" maxlength="2000" required class="block w-full rounded border-gray-400 dark:bg-gray-900"></textarea></label>
+ @error('notes')<p class="text-danger-600">{{ $message }}</p>@enderror
+ <p>Score = likelihood × impact. Low 1–4; Medium 5–11; High 12–19; Critical 20–25.</p>
+ <x-filament::button type="submit" wire:loading.attr="disabled">Save risk assessment</x-filament::button>
+ </form>
+ @endif
+ @forelse($riskHistory as $risk)
+ <div class="mt-3 border-t pt-3"><p class="font-medium">Revision {{ $risk->revision }} — {{ ucfirst($risk->severity) }} ({{ $risk->likelihood }} × {{ $risk->impact }} = {{ $risk->score }})</p><p class="break-words">{{ $risk->notes }}</p><p class="text-sm text-gray-500">User {{ $risk->classified_by }} · {{ $risk->classified_at }} UTC</p></div>
+ @empty <p>No risk assessment yet.</p> @endforelse
  </x-filament::section>
  <x-filament::button tag="a" :href="\App\Filament\Tenant\Resources\InspectionTaskResource::getUrl('result',['record'=>$finding->task_id])">Source inspection</x-filament::button>
  <x-filament::button tag="a" color="gray" :href="\App\Filament\Tenant\Resources\CorrectiveFindingResource::getUrl('index')">Back to registry</x-filament::button>
