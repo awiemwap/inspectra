@@ -11,6 +11,8 @@ final class FindingDetailPage extends Page {
  #[Locked] public int $riskRevision=0;
  #[Locked] public int $planRevision=0;
  public array $planInput=[];
+ public string $templateChoice='';
+ public function loadTemplate(): void { $this->planInput=app(\App\Services\FindingActionTemplates::class)->content($this->templateChoice); }
  public function savePlan(): void {
   app(\App\Services\FindingActionPlanning::class)->save($this->findingId,$this->planInput,$this->planRevision,$this->riskRevision);
   $this->planRevision++;

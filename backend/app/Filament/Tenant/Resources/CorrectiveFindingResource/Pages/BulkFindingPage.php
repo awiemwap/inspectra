@@ -29,6 +29,8 @@ final class BulkFindingPage extends Page
         $this->rows=app(BulkFindingPlanning::class)->preview(explode(',',$ids));
         $this->plan=array_fill_keys(FindingActionPlanning::FIELDS,'');
     }
+ public string $templateChoice='';
+ public function loadTemplate(): void { $this->plan=app(\App\Services\FindingActionTemplates::class)->content($this->templateChoice); $this->confirmed=false; }
     public function applyBatch(): void
     {
         try {

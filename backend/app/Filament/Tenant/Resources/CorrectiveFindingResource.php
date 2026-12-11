@@ -37,5 +37,5 @@ final class CorrectiveFindingResource extends Resource {
  $ids=$records->modelKeys(); app(\App\Services\BulkFindingPlanning::class)->preview($ids);
  $livewire->redirect(static::getUrl('bulk',['ids'=>implode(',',$ids)]));
  })]);}
- public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'bulk'=>CorrectiveFindingResource\Pages\BulkFindingPage::route('/bulk-planning'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
+ public static function getPages(): array{return ['index'=>CorrectiveFindingResource\Pages\ListCorrectiveFindings::route('/'),'templates'=>CorrectiveFindingResource\Pages\FindingTemplatePage::route('/templates'),'bulk'=>CorrectiveFindingResource\Pages\BulkFindingPage::route('/bulk-planning'),'detail'=>CorrectiveFindingResource\Pages\FindingDetailPage::route('/{record}/detail')];}
 }

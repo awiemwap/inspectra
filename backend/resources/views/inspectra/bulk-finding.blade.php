@@ -13,6 +13,7 @@
                 @endforeach
                 <label class="block">Assessment notes <textarea wire:model="notes" maxlength="2000" required class="block w-full rounded-lg border-gray-400 dark:bg-gray-900"></textarea></label>
             @else
+<div class="space-y-2"><label class="block">Action template <select wire:model="templateChoice" class="block w-full rounded border-gray-400 dark:bg-gray-900"><option value="">Select template</option>@foreach(app(\App\Services\FindingActionTemplates::class)->listing() as $template)<option value="{{ $template->id }}">{{ $template->code }} — {{ $template->name }}</option>@endforeach</select></label><x-filament::button type="button" wire:click="loadTemplate" wire:confirm="Replace current plan fields with this template?">Load template</x-filament::button></div>
                 @if(collect($rows)->contains(fn($r)=>$r['risk']===0))<p class="text-danger-600">Some findings have no risk assessment. Assess them first.</p>@endif
                 @foreach(\App\Services\FindingActionPlanning::FIELDS as $field)
                     <label class="block">{{ ucfirst(str_replace('_',' ',$field)) }} <textarea wire:model="plan.{{ $field }}" required maxlength="2000" class="block w-full rounded-lg border-gray-400 dark:bg-gray-900"></textarea></label>

@@ -234,4 +234,12 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $this->assertSame(1,DB::table('finding_risk_assessments')->count());$this->assertSame('unclassified',\App\Models\CorrectiveFinding::findOrFail($ids[0])->severity);
   $this->activate();$this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);$bulk->preview($ids);
  }
+ public function test_action_template_snapshot_and_tenant_isolation(): void {
+ [$ids]=$this->bulkFixture();$svc=app(\App\Services\FindingActionTemplates::class);$data=array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Original')+['code'=>'REFILL','name'=>'Refill','is_active'=>true];$id=$svc->save(null,0,$data);$this->assertCount(1,$svc->listing());
+ $bulk=app(\App\Services\BulkFindingPlanning::class);$bulk->apply($bulk->preview($ids),'risk',['likelihood'=>3,'impact'=>4,'notes'=>'Reviewed','confirmed'=>true]);$bulk->apply($bulk->preview($ids),'plan',$svc->content($id)+['confirmed'=>true]);
+ $data['corrective_action']='Changed';$svc->save($id,1,$data);$this->assertSame('Original',app(\App\Services\FindingActionPlanning::class)->history($ids[0])[0]->corrective_action);$this->assertSame('Changed',$svc->content($id)['corrective_action']);$this->activate();$this->assertCount(0,$svc->listing());$this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$svc->content($id);
+ }
+ public function test_action_template_deactivation_and_stale_revision(): void {
+ [$ids,$m]=$this->bulkFixture();$svc=app(\App\Services\FindingActionTemplates::class);$data=array_fill_keys(\App\Services\FindingActionPlanning::FIELDS,'Plan')+['code'=>'TEST','name'=>'Test','is_active'=>true];$id=$svc->save(null,0,$data);$data['is_active']=false;$svc->save($id,1,$data);$this->assertCount(0,$svc->listing());$this->assertCount(1,$svc->listing(false));try{$svc->save($id,1,$data);$this->fail('Expected stale denial');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(409,$e->getStatusCode());}$this->loginInspector($m);$this->expectException(AuthorizationException::class);$svc->listing();
+ }
 }

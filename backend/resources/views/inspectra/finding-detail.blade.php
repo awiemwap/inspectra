@@ -27,6 +27,7 @@
  <x-filament::section heading="Corrective action planning">
  @php($latestPlan=$planHistory[0]??null)
  @if($canClassify && $finding->status==='open' && count($riskHistory)>0)
+<div class="space-y-2"><label class="block">Action template <select wire:model="templateChoice" class="block w-full rounded border-gray-400 dark:bg-gray-900"><option value="">Select template</option>@foreach(app(\App\Services\FindingActionTemplates::class)->listing() as $template)<option value="{{ $template->id }}">{{ $template->code }} — {{ $template->name }}</option>@endforeach</select></label><x-filament::button type="button" wire:click="loadTemplate" wire:confirm="Replace current plan fields with this template?">Load template</x-filament::button></div>
  <form wire:submit="savePlan" class="space-y-3">
  @foreach(\App\Services\FindingActionPlanning::FIELDS as $field)
  <label class="block">{{ ucfirst(str_replace('_',' ',$field)) }}<textarea wire:model="planInput.{{ $field }}" required maxlength="2000" class="block w-full rounded border-gray-400 dark:bg-gray-900"></textarea></label>
