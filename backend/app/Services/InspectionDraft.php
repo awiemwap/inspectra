@@ -1,0 +1,53 @@
+<?php
+namespace App\Services;
+use App\Models\{InspectionExecution,InspectionTask,InspectionAnswer};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+final class InspectionDraft {
+ public function authorized(string $id): InspectionExecution {
+  $e=InspectionExecution::query()->findOrFail($id);
+  app(InspectionChecklist::class)->snapshot($e);
+  $g=session()->get('inspectra.checklist.'.$id);
+  abort_unless(is_array($g)&&($g['tenant']??null)===$e->tenant_id&&($g['user']??null)===(int)auth()->id()&&($g['expires']??0)>=time(),403);
+  return $e;
+ }
+ public function load(string $id): array {
+  $e=$this->authorized($id);
+  return InspectionAnswer::query()->where('execution_id',$e->id)->get()->mapWithKeys(fn($a)=>[$a->question_id=>$a->value])->all();
+ }
+ public function evaluate(array $snapshot,array $answers): array {
+  $values=[];$pass=0;$fail=0;$na=0;$missing=0;$answered=0;
+  $questions=array_column($snapshot['questions'],null,'id');
+  if(array_diff_key($answers,$questions)) throw ValidationException::withMessages(['answers'=>'Unknown question.']);
+  foreach($questions as $id=>$q){
+   $c=$q['config']??[];$type=$q['type'];$v=$answers[$id]??null;
+   try{$r=InspectionQuestionRules::answer($type,$c,$v,false);}catch(ValidationException $ex){throw ValidationException::withMessages(['answers.'.$id=>$ex->getMessage()]);}
+   $values[$id]=$r['value'];
+   if($r['value']===null){if($q['is_required'])$missing++;continue;}
+   $answered++;
+   if($type==='pass_fail_na'&&$v==='na'){$na++;continue;}
+   $scorable=$type==='pass_fail_na'||($type==='boolean'&&isset($c['expected']))||($type==='number'&&(isset($c['min'])||isset($c['max'])))||($type==='date'&&(isset($c['min_date'])||isset($c['max_date'])));
+   if($scorable){if($r['finding'])$fail++;else $pass++;}
+  }
+  return ['values'=>$values,'pass'=>$pass,'fail'=>$fail,'na'=>$na,'missing'=>$missing,'answered'=>$answered,'total'=>count($questions),'score'=>$pass+$fail?round(100*$pass/($pass+$fail),2):null];
+ }
+ public function save(string $id,array $answers): array {
+  return DB::transaction(function()use($id,$answers){
+   $e=$this->authorized($id);
+   InspectionTask::query()->whereKey($e->task_id)->lockForUpdate()->firstOrFail();
+   $e=InspectionExecution::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+   $e=$this->authorized($id);
+   $result=$this->evaluate($e->template_snapshot,$answers);
+   $now=now('UTC');
+   foreach($result['values'] as $qid=>$value){
+    $key=['tenant_id'=>$e->tenant_id,'execution_id'=>$e->id,'question_id'=>$qid,'version_id'=>$e->version_id];
+    $query=DB::table('inspection_answers')->where($key);
+    $data=['value'=>$value===null?null:json_encode($value,JSON_THROW_ON_ERROR),'updated_at'=>$now];
+    if($query->exists())$query->update($data);
+    elseif($value!==null)DB::table('inspection_answers')->insert($key+$data+['id'=>(string)Str::ulid(),'created_at'=>$now]);
+   }
+   return $result;
+  },3);
+ }
+}

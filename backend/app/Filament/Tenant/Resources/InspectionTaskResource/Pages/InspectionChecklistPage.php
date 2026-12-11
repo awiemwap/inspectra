@@ -9,7 +9,10 @@ final class InspectionChecklistPage extends Page {
  protected static string $resource=InspectionTaskResource::class;
  protected string $view='inspectra.inspection-checklist';
  #[Locked] public string $executionId;
- public function mount(string $record): void { $this->executionId=$record; $this->checklist(); }
+ public array $answers=[];
+ #[Locked] public array $summary=[];
+ public function mount(string $record): void { $this->executionId=$record; $snapshot=$this->checklist(); $draft=app(\App\Services\InspectionDraft::class); $this->answers=$draft->load($record); foreach($snapshot['questions'] as $q) if($q['type']==='multiple_select' && !isset($this->answers[$q['id']])) $this->answers[$q['id']]=[]; $this->summary=$draft->evaluate($snapshot,$this->answers); }
+ public function saveDraft(): void { $this->checklist(); $this->summary=app(\App\Services\InspectionDraft::class)->save($this->executionId,$this->answers); \Filament\Notifications\Notification::make()->title('Draft saved')->success()->send(); }
  public function checklist(): array {
   $e=InspectionExecution::query()->findOrFail($this->executionId);
   $snapshot=app(InspectionChecklist::class)->snapshot($e);

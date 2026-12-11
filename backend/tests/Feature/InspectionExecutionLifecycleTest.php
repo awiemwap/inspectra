@@ -65,4 +65,21 @@ class InspectionExecutionLifecycleTest extends TestCase {
   $e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr); $this->loginInspector($other);
   $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class); app(\App\Services\InspectionChecklist::class)->snapshot($e);
  }
+
+ public function test_draft_persists_and_scores(): void {
+  [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);
+  $e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);
+  session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$m->user_id,'expires'=>time()+1800]);
+  $id=$e->template_snapshot['questions'][0]['id'];$d=app(\App\Services\InspectionDraft::class);
+  $this->assertEquals(0,$d->save($e->id,[$id=>'fail'])['score']);$this->assertSame('fail',$d->load($e->id)[$id]);
+  $this->assertEquals(100,$d->save($e->id,[$id=>'pass'])['score']);$this->assertSame(1,\App\Models\InspectionAnswer::count());
+  $this->assertNull($d->save($e->id,[$id=>'na'])['score']);
+ }
+ public function test_draft_rejects_unknown_question(): void {
+  $this->expectException(\Illuminate\Validation\ValidationException::class);app(\App\Services\InspectionDraft::class)->evaluate(['questions'=>[]],['foreign'=>'pass']);
+ }
+ public function test_draft_requires_grant(): void {
+  [$task,$m]=$this->ready();$this->fence($task);app(\App\Services\InspectionTaskAssignment::class)->assign($task->id,$m->user_id);$this->loginInspector($m);$e=$this->lifecycle()->start($task->id,$this->sample(),$this->qr);session()->forget('inspectra.checklist.'.$e->id);
+  $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);app(\App\Services\InspectionDraft::class)->save($e->id,[]);
+ }
 }
