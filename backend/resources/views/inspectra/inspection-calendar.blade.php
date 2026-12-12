@@ -1,5 +1,6 @@
 <x-filament-panels::page>
  <label>{{ __('inspection-management.month_utc') }} <input type="month" wire:model.live="month" class="rounded border p-2"></label>
+ <p>{{ \App\Support\Ui\LocaleFormat::date($start) }}</p>
  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">
  @foreach(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] as $label)<div>{{ __('inspection-management.'.strtolower($label)) }}</div>@endforeach
  @for($i=1;$i<$start->dayOfWeekIso;$i++)<div></div>@endfor

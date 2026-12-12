@@ -40,7 +40,7 @@ final class BulkFindingPage extends Page
         } catch (HttpException|ModelNotFoundException $e) {
             Notification::make()->title(__('findings.batch_rejected'))->body(__('findings.no_changes_saved_check_permissions_and_reload_the_selection'))->danger()->send(); return;
         }
-        Notification::make()->title("Saved {$count} findings")->success()->send();
+        Notification::make()->title(__('localization.saved_findings', ['count'=>$count]))->success()->send();
         $this->redirect(CorrectiveFindingResource::getUrl('index'));
     }
     protected function getViewData(): array

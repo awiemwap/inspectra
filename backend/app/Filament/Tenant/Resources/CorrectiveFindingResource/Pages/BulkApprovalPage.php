@@ -18,7 +18,7 @@ final class BulkApprovalPage extends Page {
  public function approveBatch(): void {
   try { $rows=array_values(array_filter($this->rows,fn($r)=>in_array($r['id'],$this->selected,true)));abort_unless(count($rows)===count($this->selected),422);$n=app(BulkFindingApproval::class)->approve($rows,$this->confirmed); }
   catch(\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpException|\Illuminate\Database\Eloquent\ModelNotFoundException|\Illuminate\Auth\Access\AuthorizationException $e){Notification::make()->title(__('findings.batch_rejected'))->body(__('findings.no_changes_saved_check_eligibility_and_reload'))->danger()->send();return;}
-  Notification::make()->title("Approved {$n} plans")->success()->send();$this->redirect(CorrectiveFindingResource::getUrl('index'));
+  Notification::make()->title(__('localization.approved_plans', ['count'=>$n]))->success()->send();$this->redirect(CorrectiveFindingResource::getUrl('index'));
  }
  protected function getViewData(): array { $svc=app(BulkFindingApproval::class);$svc->preview(array_column($this->rows,'id'));return ['groups'=>$svc->groups($this->rows,$this->groupBy)]; }
 }
