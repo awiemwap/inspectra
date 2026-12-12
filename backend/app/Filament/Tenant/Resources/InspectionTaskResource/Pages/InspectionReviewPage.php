@@ -6,6 +6,7 @@ use Filament\Resources\Pages\Page;
 use Livewire\Attributes\Locked;
 final class InspectionReviewPage extends Page {
  protected static string $resource=InspectionTaskResource::class;
+ public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable { return __('inspection-execution.inspection_review'); }
  protected string $view='inspectra.inspection-review';
  #[Locked] public string $taskId;
  #[Locked] public string $submissionId;
