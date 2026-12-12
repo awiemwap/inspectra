@@ -13,7 +13,7 @@ final class AppearanceThemes extends Page {
  public static function canAccess(): bool {return PlatformThemeSettings::authorized();}
  public static function getNavigationLabel(): string {return __('inspectra-ui.theme_management');}
  public function getTitle(): string {return __('inspectra-ui.theme_management');}
- public function mount(): void {abort_unless(static::canAccess(),403);$this->revision=app(PlatformThemeSettings::class)->read()['revision'];$this->saved=array_intersect_key(app(ThemeResolver::class)->platform(),PlatformThemeSettings::FIELDS);$this->draft=$this->saved;}
+ public function mount(): void {abort_unless(static::canAccess(),403);$snapshot=app(PlatformThemeSettings::class)->read();$this->revision=$snapshot['revision'];$this->saved=array_intersect_key(app(ThemeResolver::class)->platformFromSettings($snapshot['settings']),PlatformThemeSettings::FIELDS);$this->draft=$this->saved;}
  public function resetDraft(): void {abort_unless(static::canAccess(),403);$this->draft=['theme'=>'corporate','layout'=>'sidebar','appearance'=>'system','density'=>'standard'];}
  public function discard(): void {abort_unless(static::canAccess(),403);$this->draft=$this->saved;}
  public function applyTheme(): void {app(PlatformThemeSettings::class)->save($this->draft,$this->revision);\Filament\Notifications\Notification::make()->title(__('inspectra-ui.theme_saved'))->success()->send();$this->redirect(static::getUrl());}

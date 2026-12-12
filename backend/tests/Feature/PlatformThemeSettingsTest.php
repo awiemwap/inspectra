@@ -16,4 +16,16 @@ final class PlatformThemeSettingsTest extends TestCase {
  public function test_stale_revision_is_rejected(): void {$this->admin();$s=app(PlatformThemeSettings::class);$s->save($this->settings(),0);try{$s->save(array_replace($this->settings(),['theme'=>'corporate']),0);$this->fail('Accepted stale revision');}catch(ValidationException){$this->assertSame('compact',$s->read()['settings']['theme']);$this->assertDatabaseCount('platform_ui_setting_events',1);}}
  public function test_revoked_admin_is_denied(): void {$u=$this->admin();DB::table('users')->where('id',$u->id)->update(['is_super_admin'=>false]);$this->expectException(HttpException::class);app(PlatformThemeSettings::class)->save($this->settings(),0);}
  public function test_config_fallback_before_first_save(): void {config(['inspectra-ui.platform'=>['theme'=>'professional']]);$this->assertSame('professional',app(ThemeResolver::class)->platform()['theme']);}
+ public function test_extra_fields_and_nested_values_are_rejected(): void {
+  $this->admin();$service=app(PlatformThemeSettings::class);
+  foreach([$this->settings()+['css'=>'evil'],array_replace($this->settings(),['theme'=>['compact']])] as $input){
+   try{$service->save($input,0);$this->fail('Accepted invalid input');}catch(ValidationException){$this->assertSame(0,$service->read()['revision']);}
+  }
+  $this->assertDatabaseCount('platform_ui_setting_events',0);
+ }
+ public function test_audit_failure_rolls_back_settings(): void {
+  $this->admin();$service=app(PlatformThemeSettings::class);
+  DB::statement("CREATE TRIGGER reject_theme_event BEFORE INSERT ON platform_ui_setting_events BEGIN SELECT RAISE(ABORT, 'audit failure'); END");
+  try{$service->save($this->settings(),0);$this->fail('Expected audit failure');}catch(\Illuminate\Database\QueryException){$this->assertSame(0,$service->read()['revision']);$this->assertDatabaseCount('platform_ui_setting_events',0);}
+ }
 }

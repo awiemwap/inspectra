@@ -55,3 +55,25 @@ body:has(.inspectra-theme-marker) .inspectra-metric-value { font-variant-numeric
 .inspectra-preview nav,.inspectra-preview article {background:var(--preview-card);padding:var(--preview-space);border-radius:var(--preview-radius);}
 .inspectra-preview main {flex:1;min-width:0;padding:var(--preview-space);}.inspectra-preview article strong {display:block;font-size:1.25rem;}
 .inspectra-preview-device-tablet {max-width:42rem;}.inspectra-preview-device-mobile {max-width:22rem;}
+
+/* Shared navigation chrome: keep popovers on Filament's own surfaces. */
+body:has(.inspectra-theme-marker) { --inspectra-nav-bg: var(--inspectra-primary); --inspectra-nav-fg: #fff; --inspectra-nav-hover: rgb(255 255 255 / .14); --inspectra-nav-active: rgb(0 0 0 / .22); }
+body:has(.inspectra-theme-marker) .fi-topbar { background: var(--inspectra-nav-bg); color: var(--inspectra-nav-fg); border-color: transparent; }
+body:has(.inspectra-theme-marker) .fi-topbar :is(.fi-logo,.fi-topbar-item-label,.fi-topbar-item-btn,.fi-topbar-open-sidebar-btn,.fi-topbar-close-sidebar-btn,.fi-icon-btn,.fi-icon-btn-icon,.fi-topbar-item-icon):not(.fi-dropdown-panel *) { color: var(--inspectra-nav-fg); }
+body:has(.inspectra-theme-marker) .fi-topbar :is(.fi-topbar-item-btn,.fi-icon-btn):not(.fi-dropdown-panel *):hover { background: var(--inspectra-nav-hover); }
+body:has(.inspectra-theme-marker) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn { background: var(--inspectra-nav-active); }
+body:has(.inspectra-theme-marker) .fi-topbar :is(button,a):not(.fi-dropdown-panel *):focus-visible { outline: 2px solid white; outline-offset: 2px; }
+body:has(.inspectra-theme-marker) .fi-topbar .fi-dropdown-panel { color: var(--color-gray-950); background: white; }
+.dark body:has(.inspectra-theme-marker) .fi-topbar .fi-dropdown-panel { color: var(--color-gray-100); background: var(--color-gray-900); }
+body:has(.inspectra-theme-marker) .fi-sidebar-header { border-block-end: 3px solid var(--inspectra-primary); }
+body:has(.inspectra-theme-marker) .fi-sidebar-item.fi-active .fi-sidebar-item-btn { border-inline-start: 3px solid var(--inspectra-primary); }
+body:has(.inspectra-theme-marker) .fi-simple-main { border-block-start: 4px solid var(--inspectra-primary); }
+body:has(.inspectra-theme-marker) .fi-simple-header .fi-logo { color: var(--inspectra-primary); }
+.dark body:has(.inspectra-theme-marker) .fi-simple-header .fi-logo { color: white; }
+.inspectra-preview header { background: var(--preview-primary); color: white; }
+.inspectra-preview nav { border-inline-start: 3px solid var(--preview-primary); overflow-wrap: anywhere; }
+.inspectra-preview-layout-top nav { border-inline-start: 0; background: var(--preview-primary); color: white; }
+.inspectra-preview-device-mobile nav { border-inline-start: 0; }
+@media (forced-colors: active) {
+ body:has(.inspectra-theme-marker) .fi-topbar :is(button,a):focus-visible { outline-color: Highlight; }
+}

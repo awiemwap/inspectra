@@ -32,9 +32,14 @@ final class ThemeResolver
 
     public function platform(bool $persisted = true): array
     {
+        return $this->platformFromSettings($persisted ? app(PlatformThemeSettings::class)->read()['settings'] : []);
+    }
+
+    public function platformFromSettings(array $stored): array
+    {
         $settings = config('inspectra-ui.platform', []);
         $settings = is_array($settings) ? $settings : [];
         $settings['theme'] ??= config('inspectra-ui.default_theme');
-        return $this->resolve($settings, $persisted ? app(PlatformThemeSettings::class)->read()['settings'] : []);
+        return $this->resolve($settings, $stored);
     }
 }

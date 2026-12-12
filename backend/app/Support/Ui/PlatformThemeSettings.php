@@ -25,8 +25,9 @@ final class PlatformThemeSettings {
    $actor=User::query()->whereKey(auth()->id())->lockForUpdate()->first();abort_unless($actor?->is_super_admin===true,403);
    $row=DB::table('platform_ui_settings')->where('id',1)->lockForUpdate()->first();abort_unless($row,503);
    if((int)$row->revision!==$expected)throw ValidationException::withMessages(['draft'=>__('inspectra-ui.theme_conflict')]);
-   $before=json_decode($row->settings??'null',true)??[];
-   if($before===$clean)return;
+   $before=json_decode($row->settings??'null',true);
+   $before=is_array($before)?$before:[];
+   if(count($before)===count($clean) && array_intersect_assoc($clean, array_filter($before, 'is_string'))===$clean)return;
    $revision=$expected+1;$now=now();
    DB::table('platform_ui_settings')->where('id',1)->update(['settings'=>json_encode($clean,JSON_THROW_ON_ERROR),'revision'=>$revision,'updated_at'=>$now]);
    DB::table('platform_ui_setting_events')->insert(['revision'=>$revision,'actor_id'=>$actor->id,'previous_settings'=>json_encode($before,JSON_THROW_ON_ERROR),'new_settings'=>json_encode($clean,JSON_THROW_ON_ERROR),'created_at'=>$now]);
