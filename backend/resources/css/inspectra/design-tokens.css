@@ -36,3 +36,22 @@ body:has(.inspectra-theme-marker) .inspectra-metric-value { font-variant-numeric
 @media (prefers-reduced-motion: reduce) {
     body:has(.inspectra-theme-marker) :is(.fi-btn,.fi-sidebar-item-btn,.fi-topbar-item-btn,.inspectra-surface) { transition-duration: 0s; }
 }
+
+/* Isolated synthetic preview; never changes body theme marker. */
+.inspectra-theme-gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:1rem;margin-block:1rem;}
+.inspectra-theme-choice {border:1px solid currentColor;border-radius:.75rem;padding:.75rem;text-align:start;display:grid;gap:.5rem;}
+.inspectra-theme-choice[aria-pressed=true] {outline:3px solid var(--preview-primary);outline-offset:2px;}
+.inspectra-preview-corporate {--preview-primary:#1d4ed8;--preview-radius:.75rem;}
+.inspectra-preview-minimalist {--preview-primary:#0f766e;--preview-radius:.5rem;}
+.inspectra-preview-professional {--preview-primary:#4338ca;--preview-radius:.75rem;}
+.inspectra-preview-compact {--preview-primary:#334155;--preview-radius:.375rem;}
+.inspectra-theme-thumbnail {display:flex;gap:.3rem;background:#e2e8f0;border-top:1rem solid var(--preview-primary);padding:.5rem;}
+.inspectra-theme-thumbnail i {height:2rem;flex:1;background:white;border-radius:var(--preview-radius);}
+.inspectra-preview {--preview-bg:#f1f5f9;--preview-fg:#0f172a;--preview-card:white;--preview-space:1rem;background:var(--preview-bg);color:var(--preview-fg);border:1px solid #64748b;border-radius:var(--preview-radius);overflow:hidden;margin:1rem auto;}
+.inspectra-preview-mode-dark,.dark .inspectra-preview-mode-system {--preview-bg:#0f172a;--preview-fg:#f8fafc;--preview-card:#1e293b;}
+.inspectra-preview-density-compact {--preview-space:.625rem;}.inspectra-preview-density-comfortable {--preview-space:1.25rem;}
+.inspectra-preview header {background:var(--preview-primary);color:white;padding:var(--preview-space);font-weight:700;}
+.inspectra-preview-body {display:flex;}.inspectra-preview-layout-top .inspectra-preview-body,.inspectra-preview-device-mobile .inspectra-preview-body {flex-direction:column;}
+.inspectra-preview nav,.inspectra-preview article {background:var(--preview-card);padding:var(--preview-space);border-radius:var(--preview-radius);}
+.inspectra-preview main {flex:1;min-width:0;padding:var(--preview-space);}.inspectra-preview article strong {display:block;font-size:1.25rem;}
+.inspectra-preview-device-tablet {max-width:42rem;}.inspectra-preview-device-mobile {max-width:22rem;}

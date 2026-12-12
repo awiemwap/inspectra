@@ -27,7 +27,7 @@ final class LocalizationAudit {
   $dynamic=[
    'core'=>['active','inactive','suspended','owner','admin','supervisor','inspector','viewer','location_management'],
    'inspection-management'=>['daily','weekly','monthly','quarterly','semiannual','annual','custom','site','building','area','asset','mon','tue','wed','thu','fri','sat','sun'],
-   'inspectra-ui'=>['total','open','closed','overdue','closure','compliance','average','rework','firstPass','severity','aging','trend','pic','repeat'],
+   'inspectra-ui'=>['theme_layout','theme_appearance','theme_density','theme_sidebar','theme_top','theme_light','theme_dark','theme_system','theme_comfortable','theme_standard','theme_compact','theme_desktop','theme_tablet','theme_mobile','total','open','closed','overdue','closure','compliance','average','rework','firstPass','severity','aging','trend','pic','repeat'],
    'findings'=>['code','name','root_cause','immediate_action','corrective_action','preventive_action','acceptance_criteria'],
    'inspection-execution'=>['invalid_sample','stale_sample','mock_location','geofence_missing','poor_accuracy','outside_geofence','inactive_asset','qr_required','invalid_qr','qr_mismatch_or_revoked','failed_check','unexpected_boolean','below_minimum','above_maximum','before_minimum_date','after_maximum_date','unclassified'],
   ];
