@@ -1,3 +1,9 @@
+# Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
+
+Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.
+
+---
+
 # Roadmap
 30-day MVP target (aggressive): week 1 foundation/tenancy/RBAC/location; week 2 assets/QR/versioned inspections; week 3 mobile/APAR/findings; week 4 patrol/hydrant/sprinkler/reporting/basic tests. 90-day target: hardened offline sync, work orders, additional fire safety, subscription, security, deployment and pilot. Gate each phase on tests. Defer optional features rather than weakening security.
 

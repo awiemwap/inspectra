@@ -1,3 +1,9 @@
+# Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
+
+Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.
+
+---
+
 # Next task
 Install Alpha.2, run 271 target tests and browser UAT. After passing, Alpha.3 existing module localization.
 
@@ -64,3 +70,7 @@ Baseline Alpha.6.2: user-reported 82/82 UAT and 354/354 tests. Current-read lock
 
 # v0.8.1-alpha.7 — release audit increment
 Baseline: Alpha.6.3 + Hotfix.1; user reported 360 tests and 66 UAT passing. This patch adds three tests (target 363), no migration or dependency. Run `php artisan inspectra:audit-ui-integrity` while settings writes are paused; read-only revision count/range, orphan events, paired branding rows and singleton checks. It does not prove audit content authenticity, file integrity or production concurrency. Scalar branding metadata now falls back to null; oversized policy lists rejected early. No runtime execution in build environment. Production gates: MySQL concurrent writes, actual Livewire tampering, browser storage and accessibility tests, query profiling, backup/restore and deployment security. Development stable only after local regression and review; not production certification.
+
+
+## Active task (supersedes historical tasks)
+v0.9.0-alpha.1 Dashboard Foundation & KPI Engine. Follow detailed contract in ROADMAP_v0.9.0. First inspect current source and run baseline tests; implement only Alpha.1. No production deployment.

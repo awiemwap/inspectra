@@ -1,0 +1,164 @@
+# Source inventory — reconstructed Alpha.7
+
+## Input archives (SHA-256)
+- `INSPECTRA-current-source.zip`: `ce29444ea33babd00eb0d6c54a07c97f86e50f7aaa61770d2559ad591582b9f9`
+- `INSPECTRA-v0.8.1-alpha.3.5.1.zip`: `b648b1d57020ebf7b5947f645dd21599d43d3258e7c1ea09e2db4d18ed942b47`
+- `INSPECTRA-v0.8.1-alpha.3.5.1-hotfix.1.zip`: `9eaaa4e87d2c52fac8965df1c9265f1cd2b798fe3314bfb1cb71931ff91b52c8`
+- `INSPECTRA-v0.8.1-alpha.3.5.2.zip`: `969d9cea2e98dd4059d42a49ccd7cba93bf913e4894e3d70d7075eebd9cb6991`
+- `INSPECTRA-v0.8.1-alpha.3.5.3.zip`: `54cde8e5bb01ca24c9c065d1d2fffbe6b589cf3db7f0a0309d2328504feb11bf`
+- `INSPECTRA-v0.8.1-alpha.4.1.zip`: `c05d4c39d6aa64f7c31686aa78b84f6f9a25a150b0620cda0fc5189c798d25b8`
+- `INSPECTRA-v0.8.1-alpha.4.2.zip`: `efdf1f7bdfaa020e98d45f64a81df9c232a34a2e5f0fec8847acd82ad494430b`
+- `INSPECTRA-v0.8.1-alpha.4.3.zip`: `5dce9a75af7f5d3b4bd094ba8e984b08fe123267e3203d4328204d88b2b9bcae`
+- `INSPECTRA-v0.8.1-alpha.4.4.zip`: `01178cad11150ba75cbfe266677f0e1cfdeb6684353f2b2b05bae7787e013b68`
+- `INSPECTRA-v0.8.1-alpha.5.1.zip`: `fc19a022bbaeb86cbb2681ae6cfab238550171c9978edbd36a0976f1d3d02945`
+- `INSPECTRA-v0.8.1-alpha.5.2.zip`: `f57305efdc82336a9bbe0f3b1af66f113031c5e69829c4a2cbb9ab14f01126a5`
+- `INSPECTRA-v0.8.1-alpha.5.3.zip`: `a9e9f8f46c14231a8e326294420cd53aed880b91f7f005cbefd062e575d54b23`
+- `INSPECTRA-v0.8.1-alpha.5.4.zip`: `ed586fb9569e5c26dcd0fa2c4102acd419323856b124b977db6dfebb65e13f45`
+- `INSPECTRA-v0.8.1-alpha.6.1.zip`: `6c13291163083625492aa794070eba13c44c913caadb6045f76ea7e1b53f4339`
+- `INSPECTRA-v0.8.1-alpha.6.2.zip`: `8e1ba7125b0f24d9cb83b4e20f759ac75da72a4ee95af304e21afacfe764933b`
+- `INSPECTRA-v0.8.1-alpha.6.3.zip`: `d9b315fcdcdc7160256ebd983b1a536e68f0019c2751fb9520bff39d665158bc`
+- `INSPECTRA-v0.8.1-alpha.6.3-hotfix.1.zip`: `8ee348d0ad04a23067785c6c8c5aac95c5ded27f2fb4d017330ed2e5fb42b95c`
+- `INSPECTRA-v0.8.1-alpha.7.zip`: `ebc3d128049963527d02fd82a83f0e628d2bcd774be57d74bfb267ba280c1bad`
+
+## Migrations and table declarations
+- `0001_01_01_000000_create_users_table.php`: users, password_reset_tokens, sessions
+- `0001_01_01_000001_create_cache_table.php`: cache, cache_locks
+- `0001_01_01_000002_create_jobs_table.php`: jobs, job_batches, failed_jobs
+- `2026_12_10_040000_add_is_super_admin_to_users_table.php`: users, users
+- `2026_12_10_050000_create_tenants_table.php`: tenants
+- `2026_12_10_050001_create_tenant_memberships_table.php`: tenant_memberships
+- `2026_12_10_070000_create_sites_table.php`: sites
+- `2026_12_10_070001_create_buildings_table.php`: buildings
+- `2026_12_10_070002_create_floors_table.php`: floors
+- `2026_12_10_070003_create_areas_table.php`: areas
+- `2026_12_10_080000_create_asset_categories_table.php`: asset_categories
+- `2026_12_10_080001_create_asset_types_table.php`: asset_types
+- `2026_12_10_080002_create_assets_table.php`: assets
+- `2026_12_10_090000_create_asset_qr_identities_table.php`: asset_qr_identities
+- `2026_12_10_090001_add_qr_lifecycle.php`: asset_qr_identities, asset_qr_events, asset_qr_identities
+- `2026_12_10_100000_create_inspection_templates_table.php`: inspection_templates
+- `2026_12_10_100001_create_inspection_template_versions_table.php`: inspection_template_versions
+- `2026_12_10_100002_create_inspection_questions_table.php`: inspection_questions
+- `2026_12_10_100003_create_inspection_assignments_table.php`: inspection_assignments
+- `2026_12_10_110000_create_inspection_schedules_table.php`: inspection_schedules
+- `2026_12_10_110001_create_schedule_assets_table.php`: schedule_assets
+- `2026_12_10_110002_create_inspection_tasks_table.php`: inspection_tasks
+- `2026_12_10_110003_add_generation_completed_at.php`: inspection_schedules, inspection_schedules
+- `2026_12_10_110004_add_task_inspector.php`: inspection_tasks, inspection_tasks
+- `2026_12_10_110005_add_manual_task_fields.php`: inspection_tasks
+- `2026_12_10_110006_add_default_inspector.php`: inspection_schedules, inspection_schedules
+- `2026_12_10_120000_create_inspection_executions_table.php`: inspection_executions
+- `2026_12_10_120001_create_inspection_answers_table.php`: inspection_questions, inspection_answers, inspection_questions
+- `2026_12_10_120002_create_location_geofences_table.php`: location_geofences
+- `2026_12_10_120003_create_inspection_location_events_table.php`: inspection_location_events
+- `2026_12_10_120004_add_inspection_qr_policy.php`: tenants, inspection_qr_events, tenants
+- `2026_12_10_120005_create_inspection_submissions_table.php`: inspection_submissions, inspection_findings, inspection_reviews
+- `2026_12_10_130000_create_corrective_findings_table.php`: corrective_findings
+- `2026_12_10_130001_create_finding_risk_assessments_table.php`: finding_risk_assessments
+- `2026_12_10_130002_create_finding_action_plans_table.php`: finding_action_plans, finding_action_plan_approvals
+- `2026_12_10_130003_create_finding_action_templates_table.php`: finding_action_templates
+- `2026_12_10_130004_create_work_orders_table.php`: finding_action_plans, work_orders, work_order_items, work_order_events, finding_action_plans
+- `2026_12_10_130005_create_work_order_item_events_table.php`: work_order_items, work_order_item_events, work_order_items
+- `2026_12_10_130006_add_work_order_sla.php`: work_order_sla_policies, work_order_items, work_order_sla_extensions, work_order_items
+- `2026_12_10_130007_create_work_order_evidence_table.php`: work_order_evidence
+- `2026_12_10_130008_create_work_order_reviews_table.php`: work_order_items, work_order_evidence, work_order_reviews, work_order_evidence, work_order_items
+- `2026_12_10_140000_create_platform_ui_settings.php`: platform_ui_settings, platform_ui_setting_events
+- `2026_12_10_140001_create_tenant_branding.php`: tenant_ui_settings, tenant_branding, tenant_branding_events
+- `2026_12_10_140002_create_tenant_branding_assets.php`: tenant_branding_assets, tenant_branding_asset_events
+- `2026_12_10_140003_create_user_ui_preferences.php`: 
+
+## backend/app/Support/Ui
+- `backend/app/Support/Ui/BrandingImage.php`
+- `backend/app/Support/Ui/CoreLabels.php`
+- `backend/app/Support/Ui/FindingLabels.php`
+- `backend/app/Support/Ui/InspectionExecutionLabels.php`
+- `backend/app/Support/Ui/InspectionManagementLabels.php`
+- `backend/app/Support/Ui/LocaleFormat.php`
+- `backend/app/Support/Ui/LocaleMenu.php`
+- `backend/app/Support/Ui/LocaleRegistry.php`
+- `backend/app/Support/Ui/LocalizationAudit.php`
+- `backend/app/Support/Ui/PanelTheme.php`
+- `backend/app/Support/Ui/PlatformThemeSettings.php`
+- `backend/app/Support/Ui/TenantBrandingAssets.php`
+- `backend/app/Support/Ui/TenantBrandingSettings.php`
+- `backend/app/Support/Ui/TenantPresentation.php`
+- `backend/app/Support/Ui/ThemeAttributes.php`
+- `backend/app/Support/Ui/ThemeRegistry.php`
+- `backend/app/Support/Ui/ThemeResolver.php`
+- `backend/app/Support/Ui/TranslationMonitor.php`
+- `backend/app/Support/Ui/UiStringAudit.php`
+- `backend/app/Support/Ui/UserPreferences.php`
+- `backend/app/Support/Ui/VendorLocalizationAudit.php`
+
+## backend/app/Filament/Tenant/Pages
+- `backend/app/Filament/Tenant/Pages/BrandingAppearance.php`
+- `backend/app/Filament/Tenant/Pages/LanguagePreferences.php`
+- `backend/app/Filament/Tenant/Pages/MyPreferences.php`
+- `backend/app/Filament/Tenant/Pages/PreferencePolicy.php`
+
+## backend/app/Console/Commands
+- `backend/app/Console/Commands/AuditLocalization.php`
+- `backend/app/Console/Commands/AuditUiIntegrity.php`
+- `backend/app/Console/Commands/AuditVendorLocalization.php`
+- `backend/app/Console/Commands/CleanupBrandingAssets.php`
+- `backend/app/Console/Commands/GenerateInspectionTasks.php`
+- `backend/app/Console/Commands/SetSuperAdmin.php`
+- `backend/app/Console/Commands/SyncCorrectiveFindings.php`
+
+## backend/tests/Feature
+- `backend/tests/Feature/AssetAttributesTest.php`
+- `backend/tests/Feature/AssetCrudTest.php`
+- `backend/tests/Feature/AssetFoundationTest.php`
+- `backend/tests/Feature/AssetQrFoundationTest.php`
+- `backend/tests/Feature/AssetQrLabelsTest.php`
+- `backend/tests/Feature/AssetQrLifecycleTest.php`
+- `backend/tests/Feature/AssetQrRendererTest.php`
+- `backend/tests/Feature/AssetSecurityTest.php`
+- `backend/tests/Feature/AutomaticInspectionAssignmentTest.php`
+- `backend/tests/Feature/BrandingAppearanceTest.php`
+- `backend/tests/Feature/BulkInspectionTasksTest.php`
+- `backend/tests/Feature/CoreLocalizationTest.php`
+- `backend/tests/Feature/ExampleTest.php`
+- `backend/tests/Feature/FindingLocalizationTest.php`
+- `backend/tests/Feature/FoundationSecurityTest.php`
+- `backend/tests/Feature/GeofenceManagementTest.php`
+- `backend/tests/Feature/GeofencingFoundationTest.php`
+- `backend/tests/Feature/InspectionAssignmentTest.php`
+- `backend/tests/Feature/InspectionExecutionFoundationTest.php`
+- `backend/tests/Feature/InspectionExecutionLifecycleTest.php`
+- `backend/tests/Feature/InspectionExecutionLocalizationTest.php`
+- `backend/tests/Feature/InspectionHardeningTest.php`
+- `backend/tests/Feature/InspectionManagementLocalizationTest.php`
+- `backend/tests/Feature/InspectionQuestionRulesTest.php`
+- `backend/tests/Feature/InspectionTaskAssignmentTest.php`
+- `backend/tests/Feature/InspectionTaskGeneratorTest.php`
+- `backend/tests/Feature/InspectionTemplateFoundationTest.php`
+- `backend/tests/Feature/InspectionTemplateLifecycleTest.php`
+- `backend/tests/Feature/LocaleDisplayTest.php`
+- `backend/tests/Feature/LocalizationFinalizationTest.php`
+- `backend/tests/Feature/LocalizationFoundationTest.php`
+- `backend/tests/Feature/LocationCrudTest.php`
+- `backend/tests/Feature/LocationFoundationTest.php`
+- `backend/tests/Feature/LocationSecurityTest.php`
+- `backend/tests/Feature/ManualInspectionTasksTest.php`
+- `backend/tests/Feature/PlatformThemeSettingsTest.php`
+- `backend/tests/Feature/PreferenceIntegrationTest.php`
+- `backend/tests/Feature/PreferenceSecurityTest.php`
+- `backend/tests/Feature/SchedulingFoundationTest.php`
+- `backend/tests/Feature/SchedulingHardeningTest.php`
+- `backend/tests/Feature/SuperAdminAccessTest.php`
+- `backend/tests/Feature/TenantBrandingAssetsTest.php`
+- `backend/tests/Feature/TenantBrandingSettingsTest.php`
+- `backend/tests/Feature/TenantIsolationTest.php`
+- `backend/tests/Feature/TenantManagementTest.php`
+- `backend/tests/Feature/TenantMembershipTest.php`
+- `backend/tests/Feature/TenantPanelTest.php`
+- `backend/tests/Feature/TenantPresentationTest.php`
+- `backend/tests/Feature/ThemeIntegrationTest.php`
+- `backend/tests/Feature/ThemeLayoutTest.php`
+- `backend/tests/Feature/ThemeResolutionTest.php`
+- `backend/tests/Feature/TranslationMonitoringTest.php`
+- `backend/tests/Feature/UiFoundationTest.php`
+- `backend/tests/Feature/UiReleaseAuditTest.php`
+- `backend/tests/Feature/UserPreferencesTest.php`
+- `backend/tests/Feature/VendorLocalizationTest.php`
