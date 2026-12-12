@@ -13,7 +13,7 @@ final class TenantBrandingAssets {
   $q=TenantMembership::query()->where('tenant_id',$id)->where('user_id',$user->id)->where('status','active');if($owner)$q->where('role','owner');if($lock)$q->lockForUpdate();abort_unless($q->first(),403);return $id;
  }
  public function allowed(string $kind): bool {$a=config('inspectra-branding.allowed_assets',[]);return is_array($a)&&in_array($kind,['logo','favicon'],true)&&in_array($kind,$a,true);}
- private function snapshot(string $id,string $kind): array {$r=DB::table('tenant_branding_assets')->where('tenant_id',$id)->where('kind',$kind)->first();return ['revision'=>(int)($r->revision??0),'metadata'=>isset($r->metadata)?json_decode($r->metadata,true,512,JSON_THROW_ON_ERROR):null];}
+ private function snapshot(string $id,string $kind): array {$r=DB::table('tenant_branding_assets')->where('tenant_id',$id)->where('kind',$kind)->first();$metadata=isset($r->metadata)?json_decode($r->metadata,true):null;return ['revision'=>(int)($r->revision??0),'metadata'=>is_array($metadata)?$metadata:null];}
  public function read(string $kind): array {return $this->snapshot($this->authorize($kind),$kind);}
  public static function validPath(string $path,string $id,string $kind): bool {return preg_match('~^'.preg_quote(self::ROOT.'/'.$id.'/'.$kind.'s/','~').'[0-9a-hjkmnp-tv-z]{26}\.png$~D',$path)===1;}
  public function upload(string $kind,string $bytes,int $expected): void {

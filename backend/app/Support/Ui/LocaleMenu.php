@@ -13,12 +13,11 @@ final class LocaleMenu {
         $registry = app(LocaleRegistry::class);
         abort_unless($registry->supports($locale), 422);
         $user = Filament::auth()->user();
-        abort_unless($user && request()->hasSession(), 403);
+        abort_unless($user instanceof \App\Models\User && (string) auth()->id() === (string) $user->getKey() && request()->hasSession(), 403);
         abort_unless(config('inspectra-preferences.allow_language') === true, 403);
         $preferences = app(UserPreferences::class);
         $preferences->save('global', ['locale'=>$locale], $preferences->read('global')['revision']);
-        request()->session()->put($registry->sessionKey((string) $user->getAuthIdentifier()), $locale);
-        app()->setLocale($locale);
+        request()->session()->forget($registry->sessionKey((string) $user->getAuthIdentifier()));
         return redirect()->to(Filament::getCurrentPanel()->getUrl(Filament::getTenant()));
     }
 }

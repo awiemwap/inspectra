@@ -20,10 +20,16 @@ class MyPreferences extends Page {
  protected function guard(): void {abort_unless(static::canAccess() && $this->subject===$this->identity(),403);}
  public function mount(): void {abort_unless(static::canAccess(),403);$this->subject=$this->identity();$this->loadPreferences();}
  protected function loadPreferences(): void {$this->guard();$s=app(UserPreferences::class)->read($this->kind());$this->revision=$s['revision'];$this->saved=$s['settings'];$this->restoreDraft();}
- protected function payload(): array {$out=array_filter($this->draft,fn($v)=>$v!=='');ksort($out);return $out;}
+ protected function payload(): array {
+  if(count($this->draft)>4) $this->invalidDraft();
+  foreach($this->draft as $key=>$value) if(!is_string($key)||!is_string($value)||strlen($value)>32) $this->invalidDraft();
+  $out=array_filter($this->draft,fn($v)=>$v!=='');ksort($out);return $out;
+ }
+ protected function invalidDraft(): never {throw \Illuminate\Validation\ValidationException::withMessages(['preferences'=>__('inspectra-preferences.invalid')]);}
+ public function hydrate(): void {$this->guard();}
  protected function restoreDraft(): void {$this->draft=$this->saved;if($this->kind()==='tenant')$this->draft=array_intersect_key($this->draft,array_flip(app(UserPreferences::class)->allowed()));if($this->kind()==='global' && config('inspectra-preferences.allow_language')!==true)$this->draft=[];}
- public function discard(): void {$this->guard();$this->restoreDraft();}
+ public function discard(): void {$this->guard();$this->loadPreferences();}
  public function savePreferences(): void {$this->guard();app(UserPreferences::class)->save($this->kind(),$this->payload(),$this->revision);$this->redirect(static::getUrl(),navigate:false);}
  public function resetPreferences(): void {$this->guard();app(UserPreferences::class)->reset($this->kind(),$this->revision);$this->redirect(static::getUrl(),navigate:false);}
- protected function getViewData(): array {$this->guard();$s=app(UserPreferences::class);$allowed=$s->allowed();$preview=$s->previewTheme($this->payload());return ['fields'=>PlatformThemeSettings::FIELDS,'allowed'=>$allowed,'preview'=>$preview,'brand'=>app(TenantBrandingSettings::class)->resolved()['branding']['brand_name']??'INSPECTRA','events'=>$s->history($this->kind()),'dirty'=>$this->payload()!==$this->saved,'global'=>false];}
+ protected function getViewData(): array {$this->guard();$s=app(UserPreferences::class);$allowed=$s->allowed();$preview=$s->previewTheme(array_intersect_key($this->draft,array_flip($allowed)));return ['fields'=>PlatformThemeSettings::FIELDS,'allowed'=>$allowed,'preview'=>$preview,'brand'=>app(TenantBrandingSettings::class)->resolved()['branding']['brand_name']??'INSPECTRA','events'=>$s->history($this->kind()),'dirty'=>$this->draft!==$this->saved,'global'=>false];}
 }
