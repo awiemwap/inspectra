@@ -8,7 +8,7 @@ final class AuditVendorLocalization extends Command
     protected $description = 'Audit installed Filament and Laravel validation translations';
     public function handle(): int
     {
-        $result = VendorLocalizationAudit::inspect(base_path());
+        $result = VendorLocalizationAudit::inspect(base_path(), null, app('translator')->getLoader()->namespaces());
         foreach ($result['errors'] as $error) $this->error($error);
         foreach ($result['warnings'] as $warning) $this->warn($warning);
         $this->info(sprintf('%d files; %d keys; %d errors; %d warnings', $result['files'],$result['keys'],count($result['errors']),count($result['warnings'])));

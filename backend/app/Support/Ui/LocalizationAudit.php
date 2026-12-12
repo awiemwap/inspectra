@@ -31,6 +31,10 @@ final class LocalizationAudit {
    'findings'=>['code','name','root_cause','immediate_action','corrective_action','preventive_action','acceptance_criteria'],
    'inspection-execution'=>['invalid_sample','stale_sample','mock_location','geofence_missing','poor_accuracy','outside_geofence','inactive_asset','qr_required','invalid_qr','qr_mismatch_or_revoked','failed_check','unexpected_boolean','below_minimum','above_maximum','before_minimum_date','after_maximum_date','unclassified'],
   ];
+  foreach (glob($root.'/app/Enums/*.php') ?: [] as $enumFile) {
+   preg_match_all("~case\\s+\\w+\\s*=\\s*'([a-z_]+)'~", file_get_contents($enumFile), $matches);
+   $dynamic['core']=array_unique([...$dynamic['core'],...$matches[1]]);
+  }
   foreach($dynamic as $group=>$keys)foreach($keys as $key)$check("$group.$key",'dynamic registry');
   $groups=implode('|',array_map(fn($s)=>preg_quote($s,'~'),self::CATALOGS));
   foreach(['app','resources','routes'] as $dir){
@@ -45,6 +49,7 @@ final class LocalizationAudit {
     foreach($m[2] as $candidate)$warnings[]="$source: $candidate";
    }
   }
+  $warnings=array_merge($warnings, UiStringAudit::inspect($root));
   return ['errors'=>array_values(array_unique($errors)),'warnings'=>array_values(array_unique($warnings)),'keys'=>count($references)];
  }
 }

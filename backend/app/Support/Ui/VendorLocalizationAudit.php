@@ -37,7 +37,7 @@ final class VendorLocalizationAudit
         return $errors;
     }
 
-    public static function inspect(string $root, ?string $vendor = null): array
+    public static function inspect(string $root, ?string $vendor = null, ?array $namespaces = null): array
     {
         $vendor ??= $root.'/vendor';
         $errors = []; $warnings = []; $keys = 0; $files = 0;
@@ -50,6 +50,12 @@ final class VendorLocalizationAudit
                 'support' => 'filament',
                 default => 'filament-'.$package,
             };
+            if ($namespaces !== null) {
+                $expected = realpath(dirname($dir));
+                $matches = array_keys(array_filter($namespaces, static fn($path) => $expected !== false && realpath($path) === $expected));
+                if (count($matches) !== 1) { $errors[] = "Missing or ambiguous runtime namespace: $package"; continue; }
+                $namespace = $matches[0];
+            }
             $count = 0;
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
                 if (!$file->isFile() || $file->getExtension() !== 'php') continue;

@@ -11,7 +11,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(\App\Support\Ui\TranslationMonitor::class);
     }
 
     /**
@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if (config('inspectra-localization.monitor', false)) {
+            app('translator')->handleMissingKeysUsing(static function ($key, $replace, $locale, $fallback) {
+                app(\App\Support\Ui\TranslationMonitor::class)->record('missing', (string) $key, (string) $locale);
+                return $key;
+            });
+        }
     }
 }

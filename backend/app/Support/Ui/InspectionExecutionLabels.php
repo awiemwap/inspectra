@@ -4,7 +4,7 @@ final class InspectionExecutionLabels {
  public static function state(mixed $value): string {
   $value=(string)$value;
   $key='inspection-execution.'.$value;
-  return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : InspectionManagementLabels::state($value);
+  return \Illuminate\Support\Facades\Lang::has($key) ? TranslationMonitor::translate($key) : InspectionManagementLabels::state($value);
  }
  public static function message(string $value): string {
   $key=match($value) {
@@ -16,6 +16,6 @@ final class InspectionExecutionLabels {
    'Review the nonconformity and determine corrective action.' => 'inspection-execution.review_the_nonconformity_and_determine_corrective_action',
    default => null,
   };
-  return $key===null ? self::state($value) : __($key);
+  return $key===null ? self::state($value) : TranslationMonitor::translate($key);
  }
 }

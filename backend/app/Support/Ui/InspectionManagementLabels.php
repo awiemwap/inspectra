@@ -5,6 +5,6 @@ final class InspectionManagementLabels {
   if ($state instanceof \BackedEnum) $state=$state->value;
   $value=(string)$state;
   $key='inspection-management.'.$value;
-  return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;
+  return \Illuminate\Support\Facades\Lang::has($key) ? TranslationMonitor::translate($key) : $value;
  }
 }
