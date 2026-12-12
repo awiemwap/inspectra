@@ -6,7 +6,7 @@ class CreateInspectionTemplate extends \Filament\Resources\Pages\CreateRecord {
  protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model { return \App\Models\InspectionTemplate::create($this->validated($data)); }
  private function validated(array $data,?\Illuminate\Database\Eloquent\Model $record=null): array {
  try { return InspectionTemplateResource::validatedData($data,$record); } catch (\Illuminate\Validation\ValidationException $e) {
- \Filament\Notifications\Notification::make()->title('Validation failed')->body(implode(' | ', $e->validator->errors()->all()))->danger()->send();
+ \Filament\Notifications\Notification::make()->title(__('inspection-management.validation_failed'))->body(implode(' | ', $e->validator->errors()->all()))->danger()->send();
  throw \Illuminate\Validation\ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn($messages,$key)=>['data.'.$key=>$messages])->all());
  } }
 }

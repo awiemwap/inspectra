@@ -1,6 +1,7 @@
 <?php
 return [
     'active' => 'Active',
+    'location_management' => 'Location Management',
     'address' => 'Address',
     'admin' => 'Admin',
     'area' => 'Area',

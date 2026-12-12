@@ -13,10 +13,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 class LocationGeofenceResource extends Resource {
+ public static function getModelLabel(): string { return __('inspection-management.geofence'); }
+ public static function getPluralModelLabel(): string { return __('inspection-management.geofences'); }
+
  protected static ?string $model=LocationGeofence::class;
  protected static bool $isScopedToTenant=false;
- protected static string|\UnitEnum|null $navigationGroup='Location Management';
- protected static ?string $navigationLabel='Geofence Management';
+ public static function getNavigationGroup(): string|\UnitEnum|null { return __('core.location_management'); }
+ public static function getNavigationLabel(): string { return __('inspection-management.geofence_management'); }
  public const TARGETS=['site_id'=>Site::class,'building_id'=>Building::class,'area_id'=>Area::class,'asset_id'=>Asset::class];
  public static function canAccess(): bool {return static::canViewAny();}
  public static function canViewAny(): bool {return app(TenantPermissions::class)->allows('assets.manage');}
@@ -26,12 +29,12 @@ class LocationGeofenceResource extends Resource {
  public static function canDelete(Model $record): bool {return false;}
  public static function canDeleteAny(): bool {return false;}
  public static function form(Schema $schema): Schema {
-  $fields=[Select::make('level')->options(['site_id'=>'Site','building_id'=>'Building','area_id'=>'Area','asset_id'=>'Asset'])->required()->live()->disabledOn('edit')->dehydrated(fn(?Model $record)=>!$record)->afterStateUpdated(function(Set $set){foreach(array_keys(self::TARGETS) as $key)$set($key,null);})];
-  foreach(self::TARGETS as $key=>$model) $fields[]=Select::make($key)->label(ucfirst(str_replace('_id','',$key)))->options(fn()=> $model::query()->orderBy('name')->get(['id','code','name'])->mapWithKeys(fn($r)=>[$r->id=>$r->code.' — '.$r->name])->all())->searchable()->visible(fn(Get $get)=>$get('level')===$key)->required(fn(Get $get)=>$get('level')===$key)->disabledOn('edit')->dehydrated(fn(?Model $record)=>!$record);
-  return $schema->components([...$fields,TextInput::make('latitude')->numeric()->minValue(-90)->maxValue(90)->required()->live(onBlur:true),TextInput::make('longitude')->numeric()->minValue(-180)->maxValue(180)->required()->live(onBlur:true),TextInput::make('radius_meters')->integer()->minValue(1)->maxValue(10000)->default(50)->required()->live(onBlur:true),TextInput::make('max_accuracy_meters')->integer()->minValue(1)->maxValue(1000)->default(30)->required(),ViewField::make('map_picker')->view('inspectra.geofence-picker')->dehydrated(false)->columnSpanFull(),Toggle::make('is_active')->default(true)]);
+  $fields=[Select::make('level')->label(__('inspection-management.level'))->options(['site_id'=>__('inspection-management.site'),'building_id'=>__('inspection-management.building'),'area_id'=>__('inspection-management.area'),'asset_id'=>__('inspection-management.asset')])->required()->live()->disabledOn('edit')->dehydrated(fn(?Model $record)=>!$record)->afterStateUpdated(function(Set $set){foreach(array_keys(self::TARGETS) as $key)$set($key,null);})];
+  foreach(self::TARGETS as $key=>$model) $fields[]=Select::make($key)->label(__('inspection-management.'.str_replace('_id','',$key)))->options(fn()=> $model::query()->orderBy('name')->get(['id','code','name'])->mapWithKeys(fn($r)=>[$r->id=>$r->code.' — '.$r->name])->all())->searchable()->visible(fn(Get $get)=>$get('level')===$key)->required(fn(Get $get)=>$get('level')===$key)->disabledOn('edit')->dehydrated(fn(?Model $record)=>!$record);
+  return $schema->components([...$fields,TextInput::make('latitude')->label(__('inspection-management.latitude'))->numeric()->minValue(-90)->maxValue(90)->required()->live(onBlur:true),TextInput::make('longitude')->label(__('inspection-management.longitude'))->numeric()->minValue(-180)->maxValue(180)->required()->live(onBlur:true),TextInput::make('radius_meters')->label(__('inspection-management.radius_meters'))->integer()->minValue(1)->maxValue(10000)->default(50)->required()->live(onBlur:true),TextInput::make('max_accuracy_meters')->label(__('inspection-management.max_accuracy_meters'))->integer()->minValue(1)->maxValue(1000)->default(30)->required(),ViewField::make('map_picker')->view('inspectra.geofence-picker')->dehydrated(false)->columnSpanFull(),Toggle::make('is_active')->label(__('inspection-management.is_active'))->default(true)]);
  }
- public static function targetLabel(Model $record): string {foreach(self::TARGETS as $key=>$model) if($record->$key) { $target=$model::find($record->$key); return ucfirst(str_replace('_id','',$key)).': '.($target?->code??''). ' '.($target?->name??''); } return 'Unknown';}
- public static function table(Table $table): Table {return $table->columns([TextColumn::make('target')->state(fn(Model $record)=>self::targetLabel($record)),TextColumn::make('latitude'),TextColumn::make('longitude'),TextColumn::make('radius_meters')->suffix(' m'),TextColumn::make('max_accuracy_meters')->suffix(' m'),IconColumn::make('is_active')->boolean()])->filters([\Filament\Tables\Filters\TernaryFilter::make('is_active')])->recordActions([EditAction::make()]);}
+ public static function targetLabel(Model $record): string {foreach(self::TARGETS as $key=>$model) if($record->$key) { $target=$model::find($record->$key); return __('inspection-management.'.str_replace('_id','',$key)).': '.($target?->code??''). ' '.($target?->name??''); } return __('inspection-management.unknown');}
+ public static function table(Table $table): Table {return $table->columns([TextColumn::make('target')->label(__('inspection-management.target'))->state(fn(Model $record)=>self::targetLabel($record)),TextColumn::make('latitude')->label(__('inspection-management.latitude')),TextColumn::make('longitude')->label(__('inspection-management.longitude')),TextColumn::make('radius_meters')->label(__('inspection-management.radius_meters'))->suffix(' m'),TextColumn::make('max_accuracy_meters')->label(__('inspection-management.max_accuracy_meters'))->suffix(' m'),IconColumn::make('is_active')->label(__('inspection-management.is_active'))->boolean()])->filters([\Filament\Tables\Filters\TernaryFilter::make('is_active')->label(__('inspection-management.is_active'))])->recordActions([EditAction::make()]);}
  public static function persist(array $data,?Model $record=null): LocationGeofence {
   app(TenantPermissions::class)->authorize('assets.manage'); $tenant=app(TenantContext::class)->id();
   return DB::transaction(function()use($data,$record,$tenant){

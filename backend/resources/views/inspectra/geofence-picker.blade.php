@@ -16,7 +16,7 @@
  locate(){if(!navigator.geolocation){this.message='Geolocation unavailable. Use HTTPS or manual coordinates.';return;}navigator.geolocation.getCurrentPosition(p=>{this.pick(p.coords.latitude,p.coords.longitude);if(this.map)this.map.setView([p.coords.latitude,p.coords.longitude],17);this.message='GPS accuracy: '+Math.round(p.coords.accuracy)+' m';},e=>this.message=e.message,{enableHighAccuracy:true,maximumAge:0,timeout:15000});},
  destroy(){if(this.map)this.map.remove();}
  }">
- <div style="display:flex;gap:12px;margin-bottom:8px"><button type="button" x-on:click="locate()" class="fi-btn">Use current location</button><button type="button" x-on:click="sync();if(marker)map.setView(marker.getLatLng(),17)" class="fi-btn">Center on coordinates</button></div>
+ <div style="display:flex;gap:12px;margin-bottom:8px"><button type="button" x-on:click="locate()" class="fi-btn">{{ __('inspection-management.use_current_location') }}</button><button type="button" x-on:click="sync();if(marker)map.setView(marker.getLatLng(),17)" class="fi-btn">{{ __('inspection-management.center_on_coordinates') }}</button></div>
  <div x-ref="map" style="height:360px;width:100%;z-index:0;background:#e5e7eb"></div>
- <p x-text="message" role="status"></p><p>Click map or drag marker. Coordinates are saved only when the form is saved. Map tiles: OpenStreetMap.</p>
+ <p x-text="message" role="status"></p><p>{{ __('inspection-management.click_map_or_drag_marker_coordinates_are_saved_only_when_the_form_is_saved_map_tiles_openstreetmap') }}</p>
 </div>

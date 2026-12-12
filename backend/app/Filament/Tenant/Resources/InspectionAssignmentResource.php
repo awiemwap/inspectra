@@ -10,13 +10,16 @@ use Filament\Actions\EditAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 class InspectionAssignmentResource extends InspectionBaseResource {
+ public static function getModelLabel(): string { return __('inspection-management.inspection_assignment'); }
+ public static function getPluralModelLabel(): string { return __('inspection-management.inspection_assignments'); }
+
  protected static ?string $model=InspectionAssignment::class;
  public static function canCreate(): bool { return app(TenantPermissions::class)->allows('templates.assign'); }
  public static function form(Schema $schema): Schema { return $schema->components([
- Select::make('asset_type_id')->relationship('assetType','name',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('is_active',true))->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
- Select::make('version_id')->relationship('version','title',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('status','published'))->getOptionLabelFromRecordUsing(fn(Model $record)=>$record->title.' (v'.$record->version.')')->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
- Toggle::make('is_active')->default(true)]); }
- public static function table(Table $table): Table { return $table->columns([TextColumn::make('assetType.name')->searchable(),TextColumn::make('version.title'),TextColumn::make('version.version')->label('Version'),TextColumn::make('version.status'),IconColumn::make('is_active')->boolean()])->recordActions([EditAction::make()]); }
+ Select::make('asset_type_id')->label(__('inspection-management.asset_type'))->relationship('assetType','name',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('is_active',true))->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
+ Select::make('version_id')->label(__('inspection-management.version'))->relationship('version','title',fn(\Illuminate\Database\Eloquent\Builder $query)=>$query->where('status','published'))->getOptionLabelFromRecordUsing(fn(Model $record)=>$record->title.' (v'.$record->version.')')->searchable()->preload()->required()->hiddenOn('edit')->dehydrated(fn($operation)=>$operation==='create'),
+ Toggle::make('is_active')->label(__('inspection-management.is_active'))->default(true)]); }
+ public static function table(Table $table): Table { return $table->columns([TextColumn::make('assetType.name')->label(__('inspection-management.name'))->searchable(),TextColumn::make('version.title')->label(__('inspection-management.title')),TextColumn::make('version.version')->label(__('inspection-management.version')),TextColumn::make('version.status')->label(__('inspection-management.status'))->formatStateUsing(fn($state)=>\App\Support\Ui\InspectionManagementLabels::state($state)),IconColumn::make('is_active')->label(__('inspection-management.is_active'))->boolean()])->recordActions([EditAction::make()]); }
  public static function validatedData(array $data,?Model $record=null): array {
  app(TenantPermissions::class)->authorize('templates.assign'); $tenant=app(TenantContext::class)->id();
  if($record) { abort_unless(static::canEdit($record),403); return validator($data,['is_active'=>'required|boolean'])->validate(); }
