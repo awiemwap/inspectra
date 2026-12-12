@@ -7,4 +7,7 @@ class BuildingResource extends LocationResource {
     protected static ?string $parentModel = \App\Models\Site::class;
     protected static ?string $parentRelation = 'site';
     public static function getPages(): array { return ['index'=>Pages\ListBuildings::route('/'), 'create'=>Pages\CreateBuilding::route('/create'), 'edit'=>Pages\EditBuilding::route('/{record}/edit')]; }
+
+    public static function getModelLabel(): string { return __('core.building'); }
+    public static function getPluralModelLabel(): string { return __('core.buildings'); }
 }

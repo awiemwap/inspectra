@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Filament\Schemas\Components\Utilities\Get;
 abstract class AssetBaseResource extends Resource {
     protected static bool $isScopedToTenant = false;
-    protected static string|\UnitEnum|null $navigationGroup = 'Asset Management';
+    public static function getNavigationGroup(): string|\UnitEnum|null { return __('core.asset_management'); }
     protected static ?string $parentField = null;
     protected static ?string $parentModel = null;
     protected static ?string $parentRelation = null;
@@ -31,38 +31,38 @@ abstract class AssetBaseResource extends Resource {
             $fields[] = Select::make($field)->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
                 ->rules([fn () => Rule::exists((new $parent)->getTable(), 'id')->where('tenant_id', app(TenantContext::class)->id())]);
         }
-        $fields[] = TextInput::make('code')->required()->maxLength(50)->rules([
+        $fields[] = TextInput::make('code')->label(__('core.code'))->required()->maxLength(50)->rules([
             fn (Get $get, ?Model $record) => static::codeRule($get, $record),
         ]);
-        $fields[] = TextInput::make('name')->required()->maxLength(150);
+        $fields[] = TextInput::make('name')->label(__('core.name'))->required()->maxLength(150);
         if (static::getModel() === \App\Models\Asset::class) {
-            $fields[] = Select::make('asset_type_id')->relationship('type', 'name')->searchable(['name','code'])->preload()->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('attributes_data', []))->disabled(fn (?Model $record) => $record !== null)->dehydrated();
-            $fields[] = TextInput::make('serial_number')->maxLength(255);
+            $fields[] = Select::make('asset_type_id')->label(__('core.asset_type'))->relationship('type', 'name')->searchable(['name','code'])->preload()->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('attributes_data', []))->disabled(fn (?Model $record) => $record !== null)->dehydrated();
+            $fields[] = TextInput::make('serial_number')->label(__('core.serial_number'))->maxLength(255);
         }
         if (static::getModel() === \App\Models\AssetType::class) {
-            $fields[] = Repeater::make('attribute_schema')->defaultItems(0)->maxItems(30)->schema([
-                TextInput::make('key')->required()->maxLength(50), TextInput::make('label')->required()->maxLength(100),
-                Select::make('type')->options(array_combine(['text','number','date','boolean','select','textarea'],['Text','Number','Date','Boolean','Select','Textarea']))->required()->live(),
-                TextInput::make('unit')->maxLength(30), Toggle::make('required')->default(false),
-                Textarea::make('options')->helperText('One option per line')->visible(fn (Get $get) => $get('type') === 'select'),
+            $fields[] = Repeater::make('attribute_schema')->label(__('core.attribute_schema'))->defaultItems(0)->maxItems(30)->schema([
+                TextInput::make('key')->label(__('core.key'))->required()->maxLength(50), TextInput::make('label')->label(__('core.label'))->required()->maxLength(100),
+                Select::make('type')->label(__('core.type'))->options(array_combine(['text','number','date','boolean','select','textarea'],[__('core.text'),__('core.number'),__('core.date'),__('core.boolean'),__('core.select'),__('core.textarea')]))->required()->live(),
+                TextInput::make('unit')->label(__('core.unit'))->maxLength(30), Toggle::make('required')->label(__('core.required'))->default(false),
+                Textarea::make('options')->label(__('core.options'))->helperText(__('core.one_option_per_line'))->visible(fn (Get $get) => $get('type') === 'select'),
             ])->disabled(fn (?Model $record) => $record && \App\Models\Asset::query()->where('asset_type_id',$record->getKey())->exists())->columnSpanFull();
         }
         if (static::getModel() === \App\Models\Asset::class) {
-            $fields[] = \Filament\Schemas\Components\Section::make('Specifications')->schema(function (Get $get): array {
+            $fields[] = \Filament\Schemas\Components\Section::make(__('core.specifications'))->schema(function (Get $get): array {
                 $type = $get('asset_type_id') ? \App\Models\AssetType::find($get('asset_type_id')) : null;
                 $fields=[];
                 foreach ($type?->attribute_schema ?? [] as $row) {
                     $key='attributes_data.'.$row['key'];
                     $field=match($row['type']) {
-                        'number'=>TextInput::make($key)->numeric(), 'date'=>DatePicker::make($key), 'boolean'=>Select::make($key)->options([0=>'No',1=>'Yes']), 'select'=>Select::make($key)->options(\App\Services\AssetAttributes::options($row)), 'textarea'=>Textarea::make($key)->maxLength(5000), default=>TextInput::make($key)->maxLength(255),
+                        'number'=>TextInput::make($key)->numeric(), 'date'=>DatePicker::make($key), 'boolean'=>Select::make($key)->options([0=>__('core.no'),1=>__('core.yes')]), 'select'=>Select::make($key)->options(\App\Services\AssetAttributes::options($row)), 'textarea'=>Textarea::make($key)->maxLength(5000), default=>TextInput::make($key)->maxLength(255),
                     };
                     $fields[]=$field->label($row['label'].(!empty($row['unit'])?' ('.$row['unit'].')':''))->required($row['required']);
                 }
                 return $fields;
             })->columnSpanFull();
         }
-        $fields[] = Textarea::make('description')->maxLength(5000);
-        $fields[] = Toggle::make('is_active')->default(true);
+        $fields[] = Textarea::make('description')->label(__('core.description'))->maxLength(5000);
+        $fields[] = Toggle::make('is_active')->label(__('core.is_active'))->default(true);
         return $schema->components($fields);
     }
     private static function codeRule(Get $get, ?Model $record): \Illuminate\Validation\Rules\Unique {
@@ -72,11 +72,11 @@ abstract class AssetBaseResource extends Resource {
         return $rule;
     }
     public static function table(Table $table): Table {
-        $columns = [TextColumn::make('code')->searchable()->sortable(), TextColumn::make('name')->searchable()->sortable()];
-        if (static::$parentRelation) $columns[] = TextColumn::make(static::$parentRelation.'.name')->label('Parent');
-        if (static::getModel() === \App\Models\Asset::class) { $columns[] = TextColumn::make('type.name')->label('Asset type'); $columns[] = TextColumn::make('serial_number')->searchable(); }
-        $columns[] = IconColumn::make('is_active')->boolean();
-        return $table->columns($columns)->filters([TernaryFilter::make('is_active')])->recordActions([EditAction::make()]);
+        $columns = [TextColumn::make('code')->label(__('core.code'))->searchable()->sortable(), TextColumn::make('name')->label(__('core.name'))->searchable()->sortable()];
+        if (static::$parentRelation) $columns[] = TextColumn::make(static::$parentRelation.'.name')->label(__('core.parent'));
+        if (static::getModel() === \App\Models\Asset::class) { $columns[] = TextColumn::make('type.name')->label(__('core.asset_type')); $columns[] = TextColumn::make('serial_number')->label(__('core.serial_number'))->searchable(); }
+        $columns[] = IconColumn::make('is_active')->label(__('core.is_active'))->boolean();
+        return $table->columns($columns)->filters([TernaryFilter::make('is_active')->label(__('core.is_active'))])->recordActions([EditAction::make()]);
     }
     public static function validatedData(array $data, ?Model $record = null): array {
         app(TenantPermissions::class)->authorize('assets.manage');

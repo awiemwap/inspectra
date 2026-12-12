@@ -8,7 +8,7 @@ class EditAsset extends EditRecord {
         try {
             $record->fill(AssetResource::validatedData($data,$record))->saveOrFail(); return $record;
         } catch (\Illuminate\Validation\ValidationException $exception) {
-            \Filament\Notifications\Notification::make()->title('Validation failed')->body(implode(' | ', $exception->validator->errors()->all()))->danger()->persistent()->send();
+            \Filament\Notifications\Notification::make()->title(__('core.validation_failed'))->body(implode(' | ', $exception->validator->errors()->all()))->danger()->persistent()->send();
             throw $exception;
         }
     }

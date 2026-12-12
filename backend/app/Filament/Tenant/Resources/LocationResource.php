@@ -30,13 +30,13 @@ abstract class LocationResource extends Resource {
             $fields[] = Select::make($field)->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
                 ->rules([fn () => Rule::exists((new $parent)->getTable(), 'id')->where('tenant_id', app(TenantContext::class)->id())]);
         }
-        $fields[] = TextInput::make('code')->required()->maxLength(50)->rules([
+        $fields[] = TextInput::make('code')->label(__('core.code'))->required()->maxLength(50)->rules([
             fn (Get $get, ?Model $record) => static::codeRule($get, $record),
         ]);
-        $fields[] = TextInput::make('name')->required()->maxLength(150);
-        if (!static::$parentField) $fields[] = Textarea::make('address')->maxLength(5000);
-        $fields[] = Textarea::make('description')->maxLength(5000);
-        $fields[] = Toggle::make('is_active')->default(true);
+        $fields[] = TextInput::make('name')->label(__('core.name'))->required()->maxLength(150);
+        if (!static::$parentField) $fields[] = Textarea::make('address')->label(__('core.address'))->maxLength(5000);
+        $fields[] = Textarea::make('description')->label(__('core.description'))->maxLength(5000);
+        $fields[] = Toggle::make('is_active')->label(__('core.is_active'))->default(true);
         return $schema->components($fields);
     }
     private static function codeRule(Get $get, ?Model $record): \Illuminate\Validation\Rules\Unique {
@@ -46,10 +46,10 @@ abstract class LocationResource extends Resource {
         return $rule;
     }
     public static function table(Table $table): Table {
-        $columns = [TextColumn::make('code')->searchable()->sortable(), TextColumn::make('name')->searchable()->sortable()];
-        if (static::$parentRelation) $columns[] = TextColumn::make(static::$parentRelation.'.name')->label('Parent');
-        $columns[] = IconColumn::make('is_active')->boolean();
-        return $table->columns($columns)->filters([TernaryFilter::make('is_active')])->recordActions([EditAction::make()]);
+        $columns = [TextColumn::make('code')->label(__('core.code'))->searchable()->sortable(), TextColumn::make('name')->label(__('core.name'))->searchable()->sortable()];
+        if (static::$parentRelation) $columns[] = TextColumn::make(static::$parentRelation.'.name')->label(__('core.parent'));
+        $columns[] = IconColumn::make('is_active')->label(__('core.is_active'))->boolean();
+        return $table->columns($columns)->filters([TernaryFilter::make('is_active')->label(__('core.is_active'))])->recordActions([EditAction::make()]);
     }
     public static function validatedData(array $data, ?Model $record = null): array {
         app(TenantPermissions::class)->authorize('assets.manage');

@@ -7,4 +7,7 @@ class AreaResource extends LocationResource {
     protected static ?string $parentModel = \App\Models\Floor::class;
     protected static ?string $parentRelation = 'floor';
     public static function getPages(): array { return ['index'=>Pages\ListAreas::route('/'), 'create'=>Pages\CreateArea::route('/create'), 'edit'=>Pages\EditArea::route('/{record}/edit')]; }
+
+    public static function getModelLabel(): string { return __('core.area'); }
+    public static function getPluralModelLabel(): string { return __('core.areas'); }
 }

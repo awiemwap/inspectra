@@ -21,15 +21,18 @@ class TenantResource extends Resource {
     public static function canDeleteAny(): bool { return false; }
     public static function form(Schema $schema): Schema {
         return $schema->components([
-            TextInput::make('name')->required()->maxLength(150),
-            TextInput::make('slug')->required()->maxLength(100)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
-            Select::make('timezone')->options(array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->searchable()->required()->default('Asia/Jakarta'),
-            Select::make('status')->options(array_column(TenantStatus::cases(), 'value', 'value'))->required()->default('active'),
+            TextInput::make('name')->label(__('core.name'))->required()->maxLength(150),
+            TextInput::make('slug')->label(__('core.slug'))->required()->maxLength(100)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
+            Select::make('timezone')->label(__('core.timezone'))->options(array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->searchable()->required()->default('Asia/Jakarta'),
+            Select::make('status')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(TenantStatus::cases()))->required()->default('active'),
         ]);
     }
     public static function table(Table $table): Table {
-        return $table->columns([TextColumn::make('name')->searchable()->sortable(), TextColumn::make('slug')->searchable(), TextColumn::make('status')->badge()->formatStateUsing(fn ($state) => $state instanceof TenantStatus ? $state->value : $state), TextColumn::make('memberships_count')->counts('memberships')->label('Members'), TextColumn::make('timezone')])->filters([SelectFilter::make('status')->options(array_column(TenantStatus::cases(), 'value', 'value'))])->recordActions([EditAction::make()]);
+        return $table->columns([TextColumn::make('name')->label(__('core.name'))->searchable()->sortable(), TextColumn::make('slug')->label(__('core.slug'))->searchable(), TextColumn::make('status')->label(__('core.status'))->badge()->formatStateUsing(fn ($state) => \App\Support\Ui\CoreLabels::status($state)), TextColumn::make('memberships_count')->counts('memberships')->label(__('core.members')), TextColumn::make('timezone')->label(__('core.timezone'))])->filters([SelectFilter::make('status')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(TenantStatus::cases()))])->recordActions([EditAction::make()]);
     }
     public static function getRelations(): array { return [MembershipsRelationManager::class]; }
     public static function getPages(): array { return ['index'=>Pages\ListTenants::route('/'), 'create'=>Pages\CreateTenant::route('/create'), 'edit'=>Pages\EditTenant::route('/{record}/edit')]; }
+
+    public static function getModelLabel(): string { return __('core.tenant'); }
+    public static function getPluralModelLabel(): string { return __('core.tenants'); }
 }

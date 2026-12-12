@@ -7,4 +7,7 @@ class AssetTypeResource extends AssetBaseResource {
     protected static ?string $parentModel = \App\Models\AssetCategory::class;
     protected static ?string $parentRelation = 'category';
     public static function getPages(): array { return ['index'=>Pages\ListAssetTypes::route('/'), 'create'=>Pages\CreateAssetType::route('/create'), 'edit'=>Pages\EditAssetType::route('/{record}/edit')]; }
+
+    public static function getModelLabel(): string { return __('core.asset_type'); }
+    public static function getPluralModelLabel(): string { return __('core.asset_types'); }
 }

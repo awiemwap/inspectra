@@ -12,31 +12,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 class MembershipsRelationManager extends RelationManager {
     protected static string $relationship = 'memberships';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string { return __('core.memberships'); }
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool { return auth()->user()?->is_super_admin === true; }
     public function form(Schema $schema): Schema {
         return $schema->components([
-            Select::make('user_id')
-    ->label('User')
-    ->relationship(
-        name: 'user',
-        titleAttribute: 'name'
-    )
-    ->getOptionLabelFromRecordUsing(
-        fn (Model $record): string =>
-            "{$record->name} ({$record->email})"
-    )
-    ->searchable(['name', 'email'])
-    ->preload()
-    ->optionsLimit(50)
-    ->required()
-    ->exists('users', 'id')
-    ->disabledOn('edit'),
-            Select::make('role')->options(array_column(TenantRole::cases(),'value','value'))->default('viewer')->required(),
-            Select::make('status')->options(array_column(MembershipStatus::cases(),'value','value'))->default('inactive')->required(),
+            Select::make('user_id')->label(__('core.user'))->searchable()->getSearchResultsUsing(fn(string $search): array => User::query()->where('email','like','%'.$search.'%')->limit(30)->pluck('email','id')->all())->getOptionLabelUsing(fn($value) => User::find($value)?->email)->required()->exists('users','id')->disabledOn('edit'),
+            Select::make('role')->label(__('core.role'))->options(\App\Support\Ui\CoreLabels::options(TenantRole::cases()))->default('viewer')->required(),
+            Select::make('status')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(MembershipStatus::cases()))->default('inactive')->required(),
         ]);
     }
     public function table(Table $table): Table {
-        return $table->columns([TextColumn::make('user.email')->searchable(), TextColumn::make('role')->badge()->formatStateUsing(fn($state)=>$state instanceof TenantRole ? $state->value : $state), TextColumn::make('status')->badge()->formatStateUsing(fn($state)=>$state instanceof MembershipStatus ? $state->value : $state)])->headerActions([
+        return $table->columns([TextColumn::make('user.email')->label(__('core.email'))->searchable(), TextColumn::make('role')->label(__('core.role'))->badge()->formatStateUsing(fn($state)=>\App\Support\Ui\CoreLabels::status($state)), TextColumn::make('status')->label(__('core.status'))->badge()->formatStateUsing(fn($state)=>\App\Support\Ui\CoreLabels::status($state))])->headerActions([
             CreateAction::make()->using(function(array $data): Model {
                 abort_unless(auth()->user()?->is_super_admin === true,403);
                 $tenant = $this->getOwnerRecord();
