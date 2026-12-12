@@ -63,4 +63,8 @@ return [
     'theme_conflict' => 'Pengaturan berubah. Muat ulang sebelum menerapkan.',
     'branding_invalid' => 'Pengaturan merek tidak valid atau tidak diizinkan.',
     'branding_conflict' => 'Pengaturan merek telah berubah. Muat ulang dan coba lagi.',
+    'brand_asset_invalid' => 'Gambar branding tidak valid.',
+    'brand_asset_conflict' => 'Aset branding berubah. Muat ulang dan coba lagi.',
+    'brand_asset_invalid' => 'Gambar branding tidak valid.',
+    'brand_asset_conflict' => 'Aset branding berubah. Muat ulang dan coba lagi.',
 ];

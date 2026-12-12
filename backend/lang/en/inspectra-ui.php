@@ -63,4 +63,8 @@ return [
     'theme_conflict' => 'Settings changed. Reload before applying.',
     'branding_invalid' => 'Invalid or disallowed branding settings.',
     'branding_conflict' => 'Branding settings changed. Reload and try again.',
+    'brand_asset_invalid' => 'Invalid branding image.',
+    'brand_asset_conflict' => 'Branding asset changed. Reload and try again.',
+    'brand_asset_invalid' => 'Invalid branding image.',
+    'brand_asset_conflict' => 'Branding asset changed. Reload and try again.',
 ];
