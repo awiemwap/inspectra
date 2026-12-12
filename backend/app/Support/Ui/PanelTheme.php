@@ -4,21 +4,44 @@ namespace App\Support\Ui;
 use Filament\Panel;
 use Filament\Support\Colors\Color;
 use Filament\Enums\ThemeMode;
+use Filament\Support\Facades\FilamentColor;
+use Filament\View\PanelsRenderHook;
 
 final class PanelTheme
 {
     public static function apply(Panel $panel): Panel
     {
-        $theme = app(ThemeResolver::class)->platform(false);
+        self::configure($panel, app(ThemeResolver::class)->platform(false));
+        // Boot precedes tenant identification: always start with platform defaults.
         $panel->bootUsing(function (Panel $panel): void {
-            $resolved = app(ThemeResolver::class)->platform();
-            self::configure($panel, $resolved);
-            \Filament\Support\Facades\FilamentColor::register(['primary'=>Color::hex($resolved['tokens']['primary'])]);
+            $theme = app(ThemeResolver::class)->platform();
+            self::configure($panel, $theme);
+            $panel->favicon(asset('inspectra/favicon.png'));
+            FilamentColor::register(['primary'=>Color::hex($theme['tokens']['primary'])]);
+            if ($panel->getId() === 'app') {
+                $panel->brandName('INSPECTRA')->brandLogo(null)->favicon(asset('inspectra/favicon.png'));
+            }
         });
-        self::configure($panel, $theme);
-        return $panel->renderHook(\Filament\View\PanelsRenderHook::BODY_START,
-            fn () => view('inspectra.theme-marker', ['classes'=>ThemeAttributes::classes(app(ThemeResolver::class)->platform())]));
+        return $panel->renderHook(PanelsRenderHook::BODY_START, function () use ($panel) {
+            $p = app(TenantPresentation::class)->forPanel($panel);
+            return view('inspectra.theme-marker', ['classes'=>ThemeAttributes::classes($p['theme']), 'presentation'=>$p]);
+        })->renderHook(PanelsRenderHook::BODY_END, function () use ($panel) {
+            $p = app(TenantPresentation::class)->forPanel($panel);
+            return view('inspectra.tenant-attribution', ['presentation'=>$p]);
+        });
     }
+
+    /** Invoked after the existing persistent tenant middleware activates context. */
+    public static function applyTenant(Panel $panel): void
+    {
+        if ($panel->getId() !== 'app') return;
+        $p = app(TenantPresentation::class)->forPanel($panel);
+        self::configure($panel, $p['theme']);
+        FilamentColor::register(['primary'=>Color::hex($p['theme']['tokens']['primary'])]);
+        $panel->brandName($p['name'])->brandLogo(fn () => view('inspectra.tenant-brand-logo', ['presentation'=>$p]))
+            ->favicon($p['favicon'] ?? asset('inspectra/favicon.png'));
+    }
+
     private static function configure(Panel $panel, array $theme): Panel
     {
         return $panel->colors(['primary'=>Color::hex($theme['tokens']['primary'])])

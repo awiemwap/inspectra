@@ -35,6 +35,10 @@ final class ResolvePanelTenant
                 (string) $tenant->getKey()
             );
 
+            if ($panel = Filament::getCurrentPanel()) {
+                \App\Support\Ui\PanelTheme::applyTenant($panel);
+            }
+
             $response = $next($request);
 
             // Persistent middleware uses a cloned request.

@@ -82,4 +82,7 @@ return [
     'brand_upload' => 'Unggah / ganti',
     'brand_remove' => 'Hapus',
     'brand_confirm_remove' => 'Hapus gambar ini?',
+    'brand_powered_by' => 'Didukung oleh INSPECTRA',
+    'brand_refresh' => 'Muat ulang tampilan',
+    'brand_refresh_confirm' => 'Muat ulang halaman? Pengaturan yang belum disimpan akan dibuang.',
 ];

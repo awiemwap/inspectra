@@ -82,4 +82,7 @@ return [
     'brand_upload' => 'Upload / replace',
     'brand_remove' => 'Remove',
     'brand_confirm_remove' => 'Remove this image?',
+    'brand_powered_by' => 'Powered by INSPECTRA',
+    'brand_refresh' => 'Refresh appearance',
+    'brand_refresh_confirm' => 'Refresh the page? Unsaved settings will be discarded.',
 ];

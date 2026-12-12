@@ -39,6 +39,6 @@ final class TenantBrandingAssets {
  public function history(string $kind): array {return DB::table('tenant_branding_asset_events')->where('tenant_id',$this->authorize($kind,true))->where('kind',$kind)->orderByDesc('revision')->limit(20)->get()->all();}
  public function image(string $kind): ?string {
   $id=$this->authorize($kind);if(!$this->allowed($kind))return null;$m=$this->snapshot($id,$kind)['metadata'];if(!is_array($m)||!is_string($m['path']??null)||!self::validPath($m['path'],$id,$kind)||!is_string($m['sha256']??null))return null;
-  $disk=Storage::disk('local');if(!$disk->exists($m['path'])||$disk->size($m['path'])>2097152)return null;$bytes=$disk->get($m['path']);return is_string($bytes)&&hash_equals($m['sha256'],hash('sha256',$bytes))?$bytes:null;
+  try {$disk=Storage::disk('local');if(!$disk->exists($m['path'])||$disk->size($m['path'])>2097152)return null;$bytes=$disk->get($m['path']);return is_string($bytes)&&strlen($bytes)<=2097152&&hash_equals($m['sha256'],hash('sha256',$bytes))?$bytes:null;} catch (\League\Flysystem\FilesystemException $e) {return null;}
  }
 }

@@ -77,3 +77,11 @@ body:has(.inspectra-theme-marker) .fi-simple-header .fi-logo { color: var(--insp
 @media (forced-colors: active) {
  body:has(.inspectra-theme-marker) .fi-topbar :is(button,a):focus-visible { outline-color: Highlight; }
 }
+
+/* Tenant chrome uses validated server-generated color; no arbitrary CSS. */
+.inspectra-tenant-brand { display:inline-flex; align-items:center; gap:.5rem; max-width:min(15rem,50vw); min-width:0; }
+.inspectra-tenant-brand span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inspectra-tenant-logo { max-width:7rem; max-height:2rem; object-fit:contain; flex-shrink:0; }
+.inspectra-tenant-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem 1rem; padding:.75rem; font-size:.875rem; text-align:center; overflow-wrap:anywhere; }
+body:has(.inspectra-tenant-marker) .fi-sidebar-item.fi-active .fi-sidebar-item-btn { border-inline-start-color:var(--inspectra-primary); }
+@media(max-width:639px) { .inspectra-tenant-logo { max-width:4rem; } }
