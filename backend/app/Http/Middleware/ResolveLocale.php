@@ -8,6 +8,9 @@ final class ResolveLocale {
         $registry = app(LocaleRegistry::class);
         $user = $request->user();
         $locale = $user && $request->hasSession() ? $request->session()->get($registry->sessionKey((string) $user->getAuthIdentifier())) : null;
+        if ($user instanceof \App\Models\User && $user->exists && \Illuminate\Support\Facades\Schema::hasTable('user_ui_preferences')) {
+            $locale = app(\App\Support\Ui\UserPreferences::class)->locale();
+        }
         $previous = app()->getLocale();
         $fallback = app('translator')->getFallback();
         app()->setLocale($registry->resolve($locale));

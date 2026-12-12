@@ -77,9 +77,10 @@ final class UserPreferences {
   $value=$this->read('global')['settings']['locale']??null;
   return config('inspectra-preferences.allow_language')===true&&app(LocaleRegistry::class)->supports($value)?$value:null;
  }
- public function effectiveTheme(): array {
-  $raw=$this->read('tenant')['settings'];$allowed=$this->allowed();$base=app(TenantBrandingSettings::class)->resolved();
+ public function previewTheme(array $raw, ?array $base=null): array {
+  $allowed=$this->allowed();$base??=app(TenantBrandingSettings::class)->resolved();
   $theme=app(ThemeResolver::class)->resolve($base['theme'],[],$raw,$allowed);
   $theme['tokens']['primary']=$base['primary_color'];return $theme;
  }
+ public function effectiveTheme(?array $base=null): array {return $this->previewTheme($this->read('tenant')['settings'],$base);}
 }

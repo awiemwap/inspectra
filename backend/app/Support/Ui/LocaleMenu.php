@@ -14,6 +14,9 @@ final class LocaleMenu {
         abort_unless($registry->supports($locale), 422);
         $user = Filament::auth()->user();
         abort_unless($user && request()->hasSession(), 403);
+        abort_unless(config('inspectra-preferences.allow_language') === true, 403);
+        $preferences = app(UserPreferences::class);
+        $preferences->save('global', ['locale'=>$locale], $preferences->read('global')['revision']);
         request()->session()->put($registry->sessionKey((string) $user->getAuthIdentifier()), $locale);
         app()->setLocale($locale);
         return redirect()->to(Filament::getCurrentPanel()->getUrl(Filament::getTenant()));

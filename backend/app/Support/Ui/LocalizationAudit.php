@@ -1,7 +1,7 @@
 <?php
 namespace App\Support\Ui;
 final class LocalizationAudit {
- public const CATALOGS=['core','findings','inspection-execution','inspection-management','inspectra-ui','work-orders','localization'];
+ public const CATALOGS=['core','findings','inspection-execution','inspection-management','inspectra-ui','work-orders','localization','inspectra-preferences'];
  public static function inspect(string $root): array {
   $errors=[];$warnings=[];$catalogs=[];$references=[];
   foreach(self::CATALOGS as $group) foreach(['en','id'] as $locale){
@@ -25,6 +25,7 @@ final class LocalizationAudit {
    }
   }
   $dynamic=[
+   'inspectra-preferences'=>['invalid','conflict','locale','theme','layout','appearance','density'],
    'core'=>['active','inactive','suspended','owner','admin','supervisor','inspector','viewer','location_management'],
    'inspection-management'=>['daily','weekly','monthly','quarterly','semiannual','annual','custom','site','building','area','asset','mon','tue','wed','thu','fri','sat','sun'],
    'inspectra-ui'=>['theme_layout','theme_appearance','theme_density','theme_sidebar','theme_top','theme_light','theme_dark','theme_system','theme_comfortable','theme_standard','theme_compact','theme_desktop','theme_tablet','theme_mobile','total','open','closed','overdue','closure','compliance','average','rework','firstPass','severity','aging','trend','pic','repeat'],

@@ -27,7 +27,7 @@ final class TenantPresentation
     {
         abort_unless(auth()->user() instanceof User && app(TenantContext::class)->id() === $id, 403);
         $resolved = app(TenantBrandingSettings::class)->resolved();
-        $theme = $resolved['theme'];
+        $theme = app(UserPreferences::class)->effectiveTheme($resolved);
         $theme['tokens']['primary'] = $resolved['primary_color'];
         $brand = $resolved['branding'];
         $assets = app(TenantBrandingAssets::class);
