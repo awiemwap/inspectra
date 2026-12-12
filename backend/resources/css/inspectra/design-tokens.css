@@ -1,12 +1,38 @@
-/* Opt-in scope only. Not loaded into existing panels in Alpha.1. */
-.inspectra-ui {
+/* Platform-only marker, emitted by the shared Filament BODY_START hook. */
+body:has(.inspectra-theme-marker) {
     --inspectra-primary: #1d4ed8;
     --inspectra-radius: .75rem;
     --inspectra-spacing: 1rem;
-    --inspectra-font: inherit;
-    font-family: var(--inspectra-font);
+    --inspectra-row-padding: .75rem;
+    --inspectra-control-padding: .625rem;
+    --inspectra-heading-weight: 650;
+    --inspectra-shadow: 0 1px 3px rgb(15 23 42 / .08);
+    --inspectra-nav-tint: rgb(29 78 216 / .08);
 }
-.inspectra-ui[data-theme="minimalist"] { --inspectra-primary: #0f766e; --inspectra-radius: .5rem; }
-.inspectra-ui[data-theme="professional"] { --inspectra-primary: #4338ca; }
-.inspectra-ui[data-theme="compact"] { --inspectra-primary: #334155; --inspectra-radius: .375rem; --inspectra-spacing: .625rem; }
-.inspectra-ui .inspectra-surface { border-radius: var(--inspectra-radius); padding: var(--inspectra-spacing); }
+body:has(.inspectra-theme-minimalist) { --inspectra-primary: #0f766e; --inspectra-radius: .5rem; --inspectra-heading-weight: 600; --inspectra-shadow: none; --inspectra-nav-tint: rgb(15 118 110 / .08); }
+body:has(.inspectra-theme-professional) { --inspectra-primary: #4338ca; --inspectra-radius: .75rem; --inspectra-heading-weight: 700; --inspectra-shadow: 0 3px 12px rgb(15 23 42 / .1); --inspectra-nav-tint: rgb(67 56 202 / .1); }
+body:has(.inspectra-theme-compact) { --inspectra-primary: #334155; --inspectra-radius: .375rem; --inspectra-heading-weight: 650; --inspectra-shadow: none; --inspectra-nav-tint: rgb(51 65 85 / .1); }
+body:has(.inspectra-density-comfortable) { --inspectra-spacing: 1.25rem; --inspectra-row-padding: 1rem; --inspectra-control-padding: .75rem; }
+body:has(.inspectra-density-compact) { --inspectra-spacing: .625rem; --inspectra-row-padding: .375rem; --inspectra-control-padding: .5rem; }
+.dark body:has(.inspectra-theme-marker), body.dark:has(.inspectra-theme-marker) { --inspectra-shadow: none; --inspectra-nav-tint: rgb(148 163 184 / .12); }
+body:has(.inspectra-theme-marker) :is(.fi-section,.fi-ta-ctn,.fi-modal-window,.inspectra-surface) { border-radius: var(--inspectra-radius); box-shadow: var(--inspectra-shadow); }
+body:has(.inspectra-theme-marker) :is(.fi-section-content,.fi-modal-content,.inspectra-surface) { padding: var(--inspectra-spacing); }
+body:has(.inspectra-theme-marker) :is(.fi-btn,.fi-input-wrp,.fi-sidebar-item-btn,.fi-topbar-item-btn) { border-radius: var(--inspectra-radius); }
+body:has(.inspectra-theme-marker) :is(.fi-btn,.fi-sidebar-item-btn,.fi-topbar-item-btn) { min-height: 2.75rem; padding-block: var(--inspectra-control-padding); }
+body:has(.inspectra-theme-marker) .fi-ta-cell { padding-block: var(--inspectra-row-padding); }
+body:has(.inspectra-theme-marker) :is(.fi-header-heading,.fi-section-header-heading,.inspectra-metric-value) { font-weight: var(--inspectra-heading-weight); }
+body:has(.inspectra-theme-marker) :is(.fi-sidebar-item.fi-active .fi-sidebar-item-btn,.fi-topbar-item.fi-active .fi-topbar-item-btn) { background-color: var(--inspectra-nav-tint); }
+body:has(.inspectra-theme-professional) .fi-sidebar { border-inline-end: 2px solid var(--inspectra-primary); }
+body:has(.inspectra-layout-top) .fi-topbar { border-block-end: 2px solid var(--inspectra-primary); }
+body:has(.inspectra-theme-marker) :is(button,a,input,select,textarea):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+body:has(.inspectra-theme-marker) .inspectra-filter-bar { gap: var(--inspectra-spacing); }
+body:has(.inspectra-theme-marker) .inspectra-filter-bar :is(input,select) { border-radius: var(--inspectra-radius); min-height: 2.75rem; }
+body:has(.inspectra-theme-marker) .inspectra-metric-value { font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) {
+    body:has(.inspectra-theme-marker) :is(.fi-section-content,.fi-modal-content) { padding: min(var(--inspectra-spacing), 1rem); }
+    body:has(.inspectra-theme-marker) .inspectra-filter-bar > label { flex: 1 1 100%; min-width: 0; }
+    body:has(.inspectra-theme-marker) .inspectra-filter-bar :is(input,select) { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:has(.inspectra-theme-marker) :is(.fi-btn,.fi-sidebar-item-btn,.fi-topbar-item-btn,.inspectra-surface) { transition-duration: 0s; }
+}

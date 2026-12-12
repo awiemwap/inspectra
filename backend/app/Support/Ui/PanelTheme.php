@@ -10,7 +10,9 @@ final class PanelTheme
     public static function apply(Panel $panel): Panel
     {
         $theme = app(ThemeResolver::class)->platform();
-        return $panel->colors(['primary'=>Color::hex($theme['tokens']['primary'])])
+        return $panel->renderHook(\Filament\View\PanelsRenderHook::BODY_START,
+            fn () => view('inspectra.theme-marker', ['classes'=>ThemeAttributes::classes(app(ThemeResolver::class)->platform())]))
+            ->colors(['primary'=>Color::hex($theme['tokens']['primary'])])
             ->topNavigation($theme['layout'] === 'top')
             ->darkMode(true)
             ->defaultThemeMode(match ($theme['appearance']) {
