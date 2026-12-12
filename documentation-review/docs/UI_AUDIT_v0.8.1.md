@@ -1,2 +1,8 @@
 # Source audit (incremental archives)
 Reconstructed available incremental ZIPs through v0.8.0-alpha.10. Not the live laptop repository. TenantPanelProvider uses Filament Dashboard and discovered resources, persistent authentication and tenant middleware. Preserve provider unchanged. 77 PHP files under app/Filament and 14 custom inspectra Blade views in reconstructed tree. Checklist contains literal labels, inline answer options and wire:model bindings; work orders contains literal labels, state checks and progress arithmetic; finding analytics has repeated metric sections and literal labels. QR labels, geofence picker and evidence interactions require specialized browser testing. Audit is preliminary, not exhaustive translation coverage. Pilot extracts only metric markup from finding analytics; no service changes. Tokens are not loaded yet; registry not wired to panel. Professional is a palette preset, not dark mode. Existing labels remain unchanged. Future migration must preserve wire:key, wire:model, actions, validation and escaping.
+
+
+# v0.8.1-alpha.3.4 — Finding & Corrective Action Localization
+Baseline alpha.3.3: user-reported 120/120 UAT, 277 tests PASS. Target 279 tests, runtime pending.
+Presentation-only incremental patch: finding and work order catalogs, resource labels, Blade labels and notification titles. No services, migrations, CSS, CSV exporter or existing catalogs changed. Preserve manual core.location_management hotfix. Remaining dynamic labels, JavaScript errors, raw audit JSON and validation messages require Alpha.3.5 coverage. CSV schema intentionally unchanged.
+Next: Alpha.3.5 localization coverage and finalization; then Alpha.4 theme engine, Alpha.5 branding, Alpha.6 preferences, Alpha.7 regression.

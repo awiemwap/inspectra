@@ -6,7 +6,7 @@
 @endforeach
 </select></label><x-filament::button type="submit">{{ __('inspectra-ui.apply') }}</x-filament::button><x-filament::button type="button" wire:click="export">{{ __('inspectra-ui.export') }}</x-filament::button>
 </form>
-<p>Opened-date cohort, current status as of now (UTC). SLA compliance excludes unfinished items and counts recorded breaches as late.</p>
+<p>{{ __('findings.opened_date_cohort_current_status_as_of_now_utc_sla_compliance_excludes_unfinished_items_and_counts_recorded_breaches_as_late') }}</p>
 <div class="inspectra-ui inspectra-metric-grid">
 @foreach(['total'=>'Total','open'=>'Open','closed'=>'Closed','overdue'=>'Overdue','closure'=>'Closure %','compliance'=>'SLA compliance %','average'=>'Mean remediation hours','rework'=>'Rework %','firstPass'=>'First-pass %'] as $key=>$label)
 <x-inspectra.metric :label="__('inspectra-ui.' . $key)" :value="($report[$key] ?? null)" />
@@ -25,7 +25,7 @@
 @endforeach
 <x-filament::section><x-slot name="heading">{{ __('inspectra-ui.history') }}</x-slot><label>{{ __('inspectra-ui.select') }}<select wire:model.live="findingId" class="block rounded border w-full"><option value="">{{ __('inspectra-ui.choose') }}</option>
 @foreach($report['rows'] as $r)
-<option value="{{ $r['id'] }}">{{ $r['asset'] }} — {{ $r['question'] }} — {{ $r['status'] }}</option>
+<option value="{{ $r['id'] }}">{{ $r['asset'] }} — {{ $r['question'] }} — {{ \App\Support\Ui\FindingLabels::state($r['status']) }}</option>
 @endforeach
 </select></label>
 @foreach($history as $table=>$records)
@@ -33,7 +33,7 @@
 @endforeach
 </x-filament::section>
 <x-filament::section><x-slot name="heading">{{ __('inspectra-ui.report') }}</x-slot><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>
-@foreach(['Asset','Area','Question','Severity','Status','Opened UTC','WO','PIC','SLA','Attempt','Age'] as $h)
+@foreach([__('findings.asset'),__('findings.area'),__('findings.question'),__('findings.severity'),__('findings.status'),__('findings.opened_utc'),'WO','PIC','SLA',__('findings.attempt'),__('findings.age')] as $h)
 <th class="text-left p-2">{{ $h }}</th>
 @endforeach
 </tr></thead><tbody>
@@ -44,5 +44,5 @@
 @endforeach
 </tr>
 @endforeach
-</tbody></table></div><p>First 100 rows shown; CSV includes all filtered rows (maximum 10,000).</p></x-filament::section>
+</tbody></table></div><p>{{ __('findings.first_100_rows_shown_csv_includes_all_filtered_rows_maximum_10_000') }}</p></x-filament::section>
 </x-filament-panels::page>

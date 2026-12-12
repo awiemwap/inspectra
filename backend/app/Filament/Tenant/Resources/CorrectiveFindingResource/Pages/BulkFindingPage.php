@@ -36,9 +36,9 @@ final class BulkFindingPage extends Page
         try {
             $count=app(BulkFindingPlanning::class)->apply($this->rows,$this->mode,array_intersect_key($this->plan,array_flip(FindingActionPlanning::FIELDS))+['likelihood'=>$this->likelihood,'impact'=>$this->impact,'notes'=>$this->notes,'confirmed'=>$this->confirmed]);
         } catch (ValidationException $e) {
-            Notification::make()->title('Batch rejected')->body(collect($e->errors())->flatten()->first())->danger()->send(); return;
+            Notification::make()->title(__('findings.batch_rejected'))->body(collect($e->errors())->flatten()->first())->danger()->send(); return;
         } catch (HttpException|ModelNotFoundException $e) {
-            Notification::make()->title('Batch rejected')->body('No changes saved. Check permissions and reload the selection.')->danger()->send(); return;
+            Notification::make()->title(__('findings.batch_rejected'))->body(__('findings.no_changes_saved_check_permissions_and_reload_the_selection'))->danger()->send(); return;
         }
         Notification::make()->title("Saved {$count} findings")->success()->send();
         $this->redirect(CorrectiveFindingResource::getUrl('index'));

@@ -17,7 +17,7 @@ final class BulkApprovalPage extends Page {
  public function chooseGroup(string $key): void {$groups=app(BulkFindingApproval::class)->groups($this->rows,$this->groupBy);$this->selected=array_column(array_filter($this->rows,fn($r)=>in_array($r['id'],$groups[$key]??[],true)&&$r['eligibility']==='Eligible'),'id');$this->confirmed=false;}
  public function approveBatch(): void {
   try { $rows=array_values(array_filter($this->rows,fn($r)=>in_array($r['id'],$this->selected,true)));abort_unless(count($rows)===count($this->selected),422);$n=app(BulkFindingApproval::class)->approve($rows,$this->confirmed); }
-  catch(\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpException|\Illuminate\Database\Eloquent\ModelNotFoundException|\Illuminate\Auth\Access\AuthorizationException $e){Notification::make()->title('Batch rejected')->body('No changes saved. Check eligibility and reload.')->danger()->send();return;}
+  catch(\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpException|\Illuminate\Database\Eloquent\ModelNotFoundException|\Illuminate\Auth\Access\AuthorizationException $e){Notification::make()->title(__('findings.batch_rejected'))->body(__('findings.no_changes_saved_check_eligibility_and_reload'))->danger()->send();return;}
   Notification::make()->title("Approved {$n} plans")->success()->send();$this->redirect(CorrectiveFindingResource::getUrl('index'));
  }
  protected function getViewData(): array { $svc=app(BulkFindingApproval::class);$svc->preview(array_column($this->rows,'id'));return ['groups'=>$svc->groups($this->rows,$this->groupBy)]; }

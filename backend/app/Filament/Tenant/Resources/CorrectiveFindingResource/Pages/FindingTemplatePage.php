@@ -13,6 +13,6 @@ final class FindingTemplatePage extends Page {
  public function mount(): void {$this->resetForm();app(FindingActionTemplates::class)->listing();}
  public function resetForm(): void {$this->templateId=null;$this->revision=0;$this->input=['code'=>'','name'=>'','is_active'=>true]+array_fill_keys(FindingActionPlanning::FIELDS,'');}
  public function editTemplate(string $id): void {$r=app(FindingActionTemplates::class)->get($id,false);$this->templateId=$r->id;$this->revision=(int)$r->revision;$this->input=['code'=>$r->code,'name'=>$r->name,'is_active'=>(bool)$r->is_active]+json_decode($r->content,true,512,JSON_THROW_ON_ERROR);}
- public function saveTemplate(): void {$id=app(FindingActionTemplates::class)->save($this->templateId,$this->revision,$this->input);$this->editTemplate($id);\Filament\Notifications\Notification::make()->title('Template saved')->success()->send();}
+ public function saveTemplate(): void {$id=app(FindingActionTemplates::class)->save($this->templateId,$this->revision,$this->input);$this->editTemplate($id);\Filament\Notifications\Notification::make()->title(__('findings.template_saved'))->success()->send();}
  protected function getViewData(): array {return ['templates'=>app(FindingActionTemplates::class)->listing(false,$this->search)];}
 }

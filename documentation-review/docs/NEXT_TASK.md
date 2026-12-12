@@ -9,3 +9,9 @@ Alpha.3.1 user-confirmed 79/79 UAT and 273 tests PASS. Inspection management loc
 
 ## v0.8.1-alpha.3.3
 Alpha.3.2 user-reported 109/109 UAT and 275 tests PASS. Preserve manual hotfix core.location_management in both catalogs. Alpha.3.3 localizes execution UI, GPS/QR messages, evidence controls, scoring, findings display, submission, review and history. Stored codes, evidence bytes/hashes, service logic and authorization unchanged. Literal translation reference audit and catalog parity test plus state label test; target 277 tests, runtime pending. Browser-native messages, dynamic service validation and full coverage remain for Alpha.3.5. Next: Alpha.3.4 finding and corrective action localization after UAT.
+
+
+# v0.8.1-alpha.3.4 — Finding & Corrective Action Localization
+Baseline alpha.3.3: user-reported 120/120 UAT, 277 tests PASS. Target 279 tests, runtime pending.
+Presentation-only incremental patch: finding and work order catalogs, resource labels, Blade labels and notification titles. No services, migrations, CSS, CSV exporter or existing catalogs changed. Preserve manual core.location_management hotfix. Remaining dynamic labels, JavaScript errors, raw audit JSON and validation messages require Alpha.3.5 coverage. CSV schema intentionally unchanged.
+Next: Alpha.3.5 localization coverage and finalization; then Alpha.4 theme engine, Alpha.5 branding, Alpha.6 preferences, Alpha.7 regression.
