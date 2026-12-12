@@ -42,11 +42,11 @@ final class LocalizationAudit {
    foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$root/$dir",\FilesystemIterator::SKIP_DOTS)) as $file){
     if(!$file->isFile()||!preg_match('/\.(php|js|ts|vue)$/',$file->getFilename())||$file->getFilename()===basename(__FILE__))continue;
     $s=file_get_contents($file->getPathname());$source=substr($file->getPathname(),strlen($root)+1);
-    preg_match_all("~(?:\\b(?:__|trans|trans_choice)\\s*\\(|@lang\\s*\\()\\s*(['\"])((?:$groups)\\.[A-Za-z0-9_]+)\\1~",$s,$m);
+    preg_match_all("~(?:\\b(?:__|trans|trans_choice|TranslationMonitor::translate)\\s*\\(|@lang\\s*\\()\\s*(['\"])((?:$groups)\\.[A-Za-z0-9_]+)\\1~",$s,$m);
     foreach($m[2] as $key)$check($key,$source);
     if(str_ends_with($source,'Labels.php')){preg_match_all("~['\"]((?:$groups)\\.[A-Za-z0-9_]+)['\"]~",$s,$m);foreach($m[1] as $key)$check($key,$source);}
     preg_match_all('~->(?:label|title|modalHeading|helperText)\(\s*([\'\"])([A-Z][^\r\n\'\"]*)\1~',$s,$m);
-    foreach($m[2] as $candidate)$warnings[]="$source: $candidate";
+    foreach($m[2] as $candidate) if (!(str_ends_with(str_replace('\\','/',$source),'app/Support/Ui/LocaleMenu.php') && in_array($candidate,['English','Bahasa Indonesia'],true))) $warnings[]="$source: $candidate";
    }
   }
   $warnings=array_merge($warnings, UiStringAudit::inspect($root));

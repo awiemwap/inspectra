@@ -26,7 +26,7 @@ class ListInspectionTasks extends \Filament\Resources\Pages\ListRecords {
   $zone=new \DateTimeZone($schedule->timezone); $engine=app(InspectionRecurrence::class);
   $existing=InspectionTask::query()->where('schedule_id',$schedule->id)->where('asset_id',$get('asset_id'))->pluck('due_at')->map(fn($d)=>$d instanceof \DateTimeInterface ? $d->format('Y-m-d H:i:s') : (string)$d)->flip();
   $options=[];
-  for($i=0;$i<366;$i++) { $due=$engine->occurrence($schedule,$i); if(!$due) break; if($existing->has($due->format('Y-m-d H:i:s'))) continue; $local=$due->setTimezone($zone); $options[$local->format('Y-m-d')]=$local->format('d M Y').' ('.$schedule->timezone.')'; }
+  for($i=0;$i<366;$i++) { $due=$engine->occurrence($schedule,$i); if(!$due) break; if($existing->has($due->format('Y-m-d H:i:s'))) continue; $local=$due->setTimezone($zone); $options[$local->format('Y-m-d')]=\App\Support\Ui\LocaleFormat::date($local).' ('.$schedule->timezone.')'; }
   return $options;
  })->helperText(__('inspection-management.select_schedule_and_asset_first_shows_unused_dates_among_the_first_366_occurrences')),
  DatePicker::make('due_date')->label(__('inspection-management.due_date'))->visible(fn(Get $get)=>$get('task_mode')==='adhoc')->required(fn(Get $get)=>$get('task_mode')==='adhoc'),Select::make('assigned_user_id')->label(__('inspection-management.inspector'))->options(fn()=>app(InspectionTaskAssignment::class)->options())->searchable(),...InspectionTaskResource::metadataFields()
@@ -43,7 +43,7 @@ class ListInspectionTasks extends \Filament\Resources\Pages\ListRecords {
   $zone=new \DateTimeZone($schedule->timezone); $engine=app(InspectionRecurrence::class);
   $existing=InspectionTask::query()->where('schedule_id',$schedule->id)->whereIn('asset_id',$get('asset_ids'))->pluck('due_at')->map(fn($d)=>$d instanceof \DateTimeInterface ? $d->format('Y-m-d H:i:s') : (string)$d)->flip();
   $options=[];
-  for($i=0;$i<366;$i++) { $due=$engine->occurrence($schedule,$i); if(!$due) break; if($existing->has($due->format('Y-m-d H:i:s'))) continue; $local=$due->setTimezone($zone); $options[$local->format('Y-m-d')]=$local->format('d M Y').' ('.$schedule->timezone.')'; }
+  for($i=0;$i<366;$i++) { $due=$engine->occurrence($schedule,$i); if(!$due) break; if($existing->has($due->format('Y-m-d H:i:s'))) continue; $local=$due->setTimezone($zone); $options[$local->format('Y-m-d')]=\App\Support\Ui\LocaleFormat::date($local).' ('.$schedule->timezone.')'; }
   return $options;
  })->helperText(__('inspection-management.select_schedule_and_assets_first_dates_must_be_unused_for_every_selected_asset_among_the_first_366_occurrences')),
  DatePicker::make('due_date')->label(__('inspection-management.due_date'))->visible(fn(Get $get)=>$get('task_mode')==='adhoc')->required(fn(Get $get)=>$get('task_mode')==='adhoc'),Select::make('assigned_user_id')->label(__('inspection-management.inspector'))->options(fn()=>app(InspectionTaskAssignment::class)->options())->searchable(),...InspectionTaskResource::metadataFields()

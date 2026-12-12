@@ -18,13 +18,13 @@ final class TranslationMonitor
         $this->seen[$bucket] = true;
         Log::notice('INSPECTRA translation coverage', compact('kind','locale','group'));
     }
-    public static function translate(string $key): string
+    public static function translate(string $key, array $replace = []): string
     {
         $translator = app('translator');
         $locale = $translator->getLocale();
         if (config('inspectra-localization.monitor', false) && !$translator->hasForLocale($key, $locale) && $translator->has($key)) {
             app(self::class)->record('fallback', $key, $locale);
         }
-        return $translator->get($key);
+        return $translator->get($key, $replace);
     }
 }
