@@ -1,2 +1,2 @@
 # Next task
-Install and test v0.8.1-alpha.1. After UAT and regression pass, implement Alpha.2 Localization Foundation. v0.9 deferred until v0.8.1 stable.
+Install Alpha.2, run 271 target tests and browser UAT. After passing, Alpha.3 existing module localization.

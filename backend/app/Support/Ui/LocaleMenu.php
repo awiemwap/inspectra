@@ -1,0 +1,21 @@
+<?php
+namespace App\Support\Ui;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+final class LocaleMenu {
+    public static function items(): array {
+        return [
+            Action::make('inspectraLocaleEn')->label('English')->icon('heroicon-o-language')->action(fn () => self::change('en')),
+            Action::make('inspectraLocaleId')->label('Bahasa Indonesia')->icon('heroicon-o-language')->action(fn () => self::change('id')),
+        ];
+    }
+    public static function change(string $locale): \Illuminate\Http\RedirectResponse {
+        $registry = app(LocaleRegistry::class);
+        abort_unless($registry->supports($locale), 422);
+        $user = Filament::auth()->user();
+        abort_unless($user && request()->hasSession(), 403);
+        request()->session()->put($registry->sessionKey((string) $user->getAuthIdentifier()), $locale);
+        app()->setLocale($locale);
+        return redirect()->to(Filament::getCurrentPanel()->getUrl(Filament::getTenant()));
+    }
+}

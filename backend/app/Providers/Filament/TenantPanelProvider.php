@@ -17,6 +17,8 @@ class TenantPanelProvider extends PanelProvider {
             ->tenant(Tenant::class)->pages([Dashboard::class])
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\\Filament\\Tenant\\Resources')
             ->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, AuthenticateSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class])
+            ->middleware([\App\Http\Middleware\ResolveLocale::class], isPersistent: true)
+            ->userMenuItems(\App\Support\Ui\LocaleMenu::items())
             ->authMiddleware([Authenticate::class], isPersistent: true)
             ->tenantMiddleware([ResolvePanelTenant::class], isPersistent: true);
     }

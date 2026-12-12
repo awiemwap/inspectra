@@ -1,29 +1,29 @@
 <x-filament-panels::page>
 <form wire:submit="applyFilters" class="inspectra-filter-bar">
-<label>From (UTC)<input type="date" wire:model="from" required class="block rounded border" /></label><label>To (UTC)<input type="date" wire:model="to" required class="block rounded border" /></label><label>Area<select wire:model="area" class="block rounded border"><option value="">All areas</option>
+<label>{{ __('inspectra-ui.from') }}<input type="date" wire:model="from" required class="block rounded border" /></label><label>{{ __('inspectra-ui.to') }}<input type="date" wire:model="to" required class="block rounded border" /></label><label>{{ __('inspectra-ui.area') }}<select wire:model="area" class="block rounded border"><option value="">{{ __('inspectra-ui.all_areas') }}</option>
 @foreach($areas as $id=>$name)
 <option value="{{ $id }}">{{ $name }}</option>
 @endforeach
-</select></label><x-filament::button type="submit">Apply filters</x-filament::button><x-filament::button type="button" wire:click="export">Export CSV</x-filament::button>
+</select></label><x-filament::button type="submit">{{ __('inspectra-ui.apply') }}</x-filament::button><x-filament::button type="button" wire:click="export">{{ __('inspectra-ui.export') }}</x-filament::button>
 </form>
 <p>Opened-date cohort, current status as of now (UTC). SLA compliance excludes unfinished items and counts recorded breaches as late.</p>
 <div class="inspectra-ui inspectra-metric-grid">
 @foreach(['total'=>'Total','open'=>'Open','closed'=>'Closed','overdue'=>'Overdue','closure'=>'Closure %','compliance'=>'SLA compliance %','average'=>'Mean remediation hours','rework'=>'Rework %','firstPass'=>'First-pass %'] as $key=>$label)
-<x-inspectra.metric :label="$label" :value="($report[$key] ?? null)" />
+<x-inspectra.metric :label="__('inspectra-ui.' . $key)" :value="($report[$key] ?? null)" />
 @endforeach
 </div>
 @foreach(['severity'=>'Severity','aging'=>'Open aging (days)','trend'=>'Opened month / currently closed','pic'=>'PIC ID performance','repeat'=>'Recurring asset / question / reason'] as $key=>$label)
-<x-filament::section><x-slot name="heading">{{ $label }}</x-slot>
+<x-filament::section><x-slot name="heading">{{ __('inspectra-ui.' . $key) }}</x-slot>
 @if(count($report[$key]) > 0)
 @foreach($report[$key] as $k=>$v)
 <div class="py-1">{{ $k }}: {{ is_array($v)?implode(' / ', $v):$v }}</div>
 @endforeach
 @else
-<p>No data</p>
+<p>{{ __('inspectra-ui.empty') }}</p>
 @endif
 </x-filament::section>
 @endforeach
-<x-filament::section><x-slot name="heading">Finding history</x-slot><label>Select finding<select wire:model.live="findingId" class="block rounded border w-full"><option value="">Choose finding</option>
+<x-filament::section><x-slot name="heading">{{ __('inspectra-ui.history') }}</x-slot><label>{{ __('inspectra-ui.select') }}<select wire:model.live="findingId" class="block rounded border w-full"><option value="">{{ __('inspectra-ui.choose') }}</option>
 @foreach($report['rows'] as $r)
 <option value="{{ $r['id'] }}">{{ $r['asset'] }} — {{ $r['question'] }} — {{ $r['status'] }}</option>
 @endforeach
@@ -32,7 +32,7 @@
 <h3 class="font-bold mt-3">{{ $table }}</h3><pre class="whitespace-pre-wrap break-all text-xs">{{ json_encode($records, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE) }}</pre>
 @endforeach
 </x-filament::section>
-<x-filament::section><x-slot name="heading">Finding report</x-slot><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>
+<x-filament::section><x-slot name="heading">{{ __('inspectra-ui.report') }}</x-slot><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>
 @foreach(['Asset','Area','Question','Severity','Status','Opened UTC','WO','PIC','SLA','Attempt','Age'] as $h)
 <th class="text-left p-2">{{ $h }}</th>
 @endforeach

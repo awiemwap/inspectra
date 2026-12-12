@@ -52,6 +52,8 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
             ])
+            ->middleware([\App\Http\Middleware\ResolveLocale::class], isPersistent: true)
+            ->userMenuItems(\App\Support\Ui\LocaleMenu::items())
             ->authMiddleware([
                 Authenticate::class,
             ]);
