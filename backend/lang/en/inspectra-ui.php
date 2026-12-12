@@ -26,4 +26,8 @@ return [
     'trend' => 'Opened month / currently closed',
     'pic' => 'PIC ID performance',
     'repeat' => 'Recurring asset / question / reason',
+    'theme_corporate' => 'Corporate',
+    'theme_minimalist' => 'Modern Minimalist',
+    'theme_professional' => 'Professional',
+    'theme_compact' => 'Compact',
 ];

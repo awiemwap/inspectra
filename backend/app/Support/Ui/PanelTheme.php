@@ -1,0 +1,20 @@
+<?php
+namespace App\Support\Ui;
+
+use Filament\Panel;
+use Filament\Support\Colors\Color;
+use Filament\Enums\ThemeMode;
+
+final class PanelTheme
+{
+    public static function apply(Panel $panel): Panel
+    {
+        $theme = app(ThemeResolver::class)->platform();
+        return $panel->colors(['primary'=>Color::hex($theme['tokens']['primary'])])
+            ->topNavigation($theme['layout'] === 'top')
+            ->darkMode(true)
+            ->defaultThemeMode(match ($theme['appearance']) {
+                'light'=>ThemeMode::Light, 'dark'=>ThemeMode::Dark, default=>ThemeMode::System,
+            });
+    }
+}

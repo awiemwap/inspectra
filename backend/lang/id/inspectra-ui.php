@@ -26,4 +26,8 @@ return [
     'trend' => 'Bulan dibuka / sudah ditutup',
     'pic' => 'Kinerja ID PIC',
     'repeat' => 'Aset / pertanyaan / alasan berulang',
+    'theme_corporate' => 'Korporat',
+    'theme_minimalist' => 'Minimalis Modern',
+    'theme_professional' => 'Profesional',
+    'theme_compact' => 'Ringkas',
 ];
