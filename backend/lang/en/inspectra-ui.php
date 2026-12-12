@@ -61,4 +61,6 @@ return [
     'theme_saved' => 'Theme saved',
     'theme_invalid' => 'Invalid theme settings.',
     'theme_conflict' => 'Settings changed. Reload before applying.',
+    'branding_invalid' => 'Invalid or disallowed branding settings.',
+    'branding_conflict' => 'Branding settings changed. Reload and try again.',
 ];

@@ -61,4 +61,6 @@ return [
     'theme_saved' => 'Tema disimpan',
     'theme_invalid' => 'Pengaturan tema tidak valid.',
     'theme_conflict' => 'Pengaturan berubah. Muat ulang sebelum menerapkan.',
+    'branding_invalid' => 'Pengaturan merek tidak valid atau tidak diizinkan.',
+    'branding_conflict' => 'Pengaturan merek telah berubah. Muat ulang dan coba lagi.',
 ];

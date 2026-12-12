@@ -1,7 +1,7 @@
 <?php
 return [
     'default_theme' => 'corporate',
-   'platform' => [
+ 'platform' => [
     'layout' => 'sidebar',
     'appearance' => 'system',
 ],
