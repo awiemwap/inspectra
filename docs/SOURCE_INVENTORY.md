@@ -1,3 +1,68 @@
+# v0.10.0-alpha.1 incremental source manifest
+
+Baseline hotfix 437 PASS user-confirmed. Actual local Git tag/source not independently verified. Hashes below computed from delivered source bytes, not local Git; no changes to ReportExportTest or accepted tenant source. New/changed backend paths only; preserve any accepted local changes and document differing hashes. Additive migration must be locally verified.
+
+| Path | SHA-256 |
+|---|---|
+| backend/app/Console/Commands/AuditSaasCatalog.php | 4414b5398ea4b9e5a097bc03744cd9c377859cb7cc8f341c1d91a98bc8382968 |
+| backend/app/Filament/Pages/SubscriptionPlans.php | 163444170613f201d00404b27d2b24203066350aa4dd920369d66044f1f0d7d4 |
+| backend/app/Services/Saas/PlanCatalog.php | 25124151579c2772dfa882b3f36e24d3e043c0ac9499caf96387a93c5754d4ad |
+| backend/app/Services/Saas/SaasRegistry.php | 91d17535bda6359a32eea9d74c7b3fc433502031b543ff4c1c204051bff588c7 |
+| backend/database/migrations/2026_12_13_170000_create_subscription_plan_catalog.php | f9d9b446b388a25cca8c9eef09f318ef1257de7b41db74e8be77ff35cfe03125 |
+| backend/lang/en/inspectra-ui.php | a15f08bace8fdfdb1ecd8a76cb1b4bf2fa2dc24cb611de9b19df03ec8ba36c8b |
+| backend/lang/id/inspectra-ui.php | 7395c3114fed4b2daf56443e255139c26b9bb3a6d85123177a2717ad0a1a5c9d |
+| backend/resources/views/inspectra/subscription-plans.blade.php | 009720873f04632fc3a6f38005734c009a397da2cfe945f435afe00762928177 |
+| backend/tests/Feature/SaasPlanCatalogTest.php | 6f3e8425775490d44ec75df25cbd5ce6026fc009bacbf793c13a63adafc99319 |
+
+---
+
+# Previous checkpoint (historical; status superseded where conflicts)
+
+# v0.9.0 incremental source reference manifest
+
+**Development Stable acceptance — 13 December 2026 (WIB).** Product Owner reported alpha.4: 437/437 automated tests, 28/28 focused UAT, all audits and MariaDB profiling PASS. Earlier alpha.1 377/377 and 16/16 UAT, alpha.2 393/393 and 20/20 UAT, alpha.3 412/412 and 24/24 UAT accepted. 88 cumulative focused UAT check executions across increments, not an independently repeated 88-case stable suite. v0.8.1 baseline 363 tests and 96 UAT is separate historical evidence. Latest terminal log, assertion counts, exact localization key counts, profile timings, dataset size and EXPLAIN plans not supplied; do not invent them. PASS user-reported, not rerun here. Local alpha.4/stable commit/tag/push not independently verified.
+
+Hashes from workspace patch bytes, not PC/Git; changed paths only, not a full source snapshot. Retain any accepted local hotfixes and document differing hashes. Stable modifies no backend file.
+
+## Archive SHA-256
+- INSPECTRA-v0.9.0-Planning-Update.zip: 47e7c2fb37768a45ce306b6482c4afb91c897f6bf86fee0ac344c9930f6167ec
+- INSPECTRA-v0.9.0-alpha.1.zip: 120637734cbb4d98ec536bb996ea8803a7c623240413e2e5ec849a889e7112b1
+- INSPECTRA-v0.9.0-alpha.2.zip: e10e6a1df19fe3e7838b432c7ffdd6f776bfc5f69325a90c057ef1b30c9c27ac
+- INSPECTRA-v0.9.0-alpha.3.zip: 63851643b47da80603d03f8c707fbcd2d6ac6f0681276b4a26eaa9eef0023eed
+- INSPECTRA-v0.9.0-alpha.4.zip: 0c4cf04e3ed19790dd2119d5f4bc9c9854ea23d94c821be3e3a6a7603a5e9557
+
+| Changed backend file | Last patch | SHA-256 |
+|---|---|---|
+| backend/app/Console/Commands/ProfileReports.php | alpha.4 | 5505e8fe35fb8016accc2d25f6d05672e7ce83b8e22f96b52b2439edaf7476e4 |
+| backend/app/Filament/Tenant/Pages/KpiDashboard.php | alpha.4 | 64d65b6f58f0ad8d3b45d3debc4cb2df209dbd7a5ddd72db32271d3adc3bdfac |
+| backend/app/Http/Controllers/ReportDownloadController.php | alpha.4 | 210d9c7c458be24cf87b8c5205fc54662714aa4e8d2c1bdf302578a10cf0b794 |
+| backend/app/Providers/Filament/TenantPanelProvider.php | alpha.1 | 9dd0b78b4b18537fad3f9a07680aa77826e29709497d7805de4addf922f2e24a |
+| backend/app/Services/DashboardKpi.php | alpha.3 | 91227add0d4c9bf8106b770d9d2c8ce9ad03976bccfea3b1f4b78d0622155301 |
+| backend/app/Services/OperationalDashboard.php | alpha.3 | 78028013a0b28c53cdb7e59ed81cba7afe6dbf46236956af5a574149122d6fe9 |
+| backend/app/Services/PerformanceDashboard.php | alpha.3 | 6107794c9a0f3cc27b5aedf19b898aeac9cf16eaf52f8fda880b05af9d1afaba |
+| backend/app/Services/ReportExportDocument.php | alpha.4 | 1e8878045764ca1543336bb26c6feb7ccc829a7b24d3a7ed7bf376a092c90572 |
+| backend/app/Services/ReportExportService.php | alpha.4 | e375e75f5f842c7a528dec25c1415b3233eaec33623fabea3319a4e3a4ab2f06 |
+| backend/app/Services/ReportExportToken.php | alpha.4 | 4e3fda00aa990c70c31828cce5110494afc4f68ff98e44676b8303fe9b6f3384 |
+| backend/app/Services/ReportExportWriters.php | alpha.4 | 3af39f3051ce5d10badd5d5d2a8670fbd30a505af4a5a13733a86f9a96fdaade |
+| backend/app/Services/ReportFilters.php | alpha.3 | 7a441e1312095a39fa0c75c0c7a02505f00132c86c03a46a3296c15ee7eb7058 |
+| backend/app/Services/ReportPdfWriter.php | alpha.4 | a83e53b2c975ea37e0aceddf22b10bac348aff1108a118072a18f72b9395ea47 |
+| backend/app/Services/ReportSnapshot.php | alpha.4 | 5cb8727572dd68a4e0d96c32731928976b2e4e68ed3e33f9709513144dcf651d |
+| backend/lang/en/inspectra-ui.php | alpha.4 | 5243a036ca3615051855750479f4ec2ee20c98f3abc16d2b131dd0e393ee449c |
+| backend/lang/id/inspectra-ui.php | alpha.4 | 1ffeffeee8df8f581743bf13393a1b6ca6dbbcf34e93f96f36d9f98f15fdc6da |
+| backend/resources/views/inspectra/kpi-dashboard.blade.php | alpha.4 | 1e7839e384193a44c1c50776066e66155652e5d693119e5fa1d82168da24316b |
+| backend/resources/views/inspectra/operational-dashboard.blade.php | alpha.3 | 23ee568e64ca7c55b528ca6c6b163bb70d532e2d5b044e152d29132e03ffd4c4 |
+| backend/resources/views/inspectra/performance-executive.blade.php | alpha.3 | 1dcc5d34cf4abed16a365e6e5d2ca30bda4af59636e658bbaa35c16686c44fb4 |
+| backend/resources/views/inspectra/performance-rollups.blade.php | alpha.3 | 1307447276414def7f93b0a48cc21d725e132c9720e5196c284d209b7dfdbb9f |
+| backend/routes/web.php | alpha.4 | aba376bff3509c147e310003b27356e53e8b070ffafabfff991975d8f6899931 |
+| backend/tests/Feature/DashboardKpiTest.php | alpha.1 | 5eeecae95866ae3a912a4c385652d312eae5f128035c0b36f4ae6af08b2203fe |
+| backend/tests/Feature/OperationalDashboardTest.php | alpha.2 | 780f3b326bc80f53c026795ffce90502351a5a80bbf2c80e405c0e14a3c4275d |
+| backend/tests/Feature/PerformanceDashboardTest.php | alpha.3 | 8c4177c8d1c498f86009c138d70abbd698c79317b1fb6a6d81796721ecb72a48 |
+| backend/tests/Feature/ReportExportTest.php | alpha.4 | 04dca1c7396bc1f381c145e7ca89baa933baa88b4b4dfa50ffc57213b599ebdc |
+
+---
+
+# Previous checkpoint (historical; superseded where status or next steps conflict)
+
 # Source inventory — reconstructed Alpha.7
 
 ## Input archives (SHA-256)

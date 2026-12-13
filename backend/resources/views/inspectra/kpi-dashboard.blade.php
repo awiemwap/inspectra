@@ -1,4 +1,7 @@
 <x-filament-panels::page>
+    @php
+        $show = static fn (string $section): bool => \App\Services\ReportFilters::includes($report['selection'], $section);
+    @endphp
     <x-filament::section>
         <x-slot name="heading">{{ __('inspectra-ui.kpi_filters') }}</x-slot>
 
@@ -32,19 +35,52 @@
                     @endforeach
                 </select>
             </label>
+            <label>
+                {{ __('inspectra-ui.perf_report_type') }}
+                <select wire:model="reportType" class="w-full">
+                    @foreach($reportOptions as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>
+                {{ __('inspectra-ui.perf_location_level') }}
+                <select wire:model="locationLevel" class="w-full">
+                    @foreach($levelOptions as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+            </label>
             <x-filament::button type="submit">{{ __('inspectra-ui.apply') }}</x-filament::button>
             <x-filament::button type="button" color="gray" wire:click="resetFilters">{{ __('inspectra-ui.kpi_reset') }}</x-filament::button>
         </form>
-        @foreach(['from', 'to', 'area'] as $field)
+        @foreach(['from', 'to', 'area', 'reportType', 'locationLevel'] as $field)
             @error($field) <p role="alert" class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p> @enderror
         @endforeach
         <p wire:loading role="status" class="text-sm mt-2">{{ __('inspectra-ui.kpi_loading') }}</p>
         <p class="text-sm mt-3">
             {{ __('inspectra-ui.kpi_as_of', ['time' => $report['as_of']]) }}
+            · {{ __('inspectra-ui.perf_applied_report', ['report' => $reportOptions[$report['selection']['report_type']]]) }}
             · {{ __('inspectra-ui.kpi_selected_area', ['area' => $report['filters']['area'] === '' ? __('inspectra-ui.all_areas') : ($areaResults['options'][$report['filters']['area']] ?? __('inspectra-ui.unavailable'))]) }}
         </p>
     </x-filament::section>
 
+    <x-filament::section>
+        <x-slot name="heading">{{ __('inspectra-ui.exp_title') }}</x-slot>
+        <p class="text-sm mb-3">{{ __('inspectra-ui.exp_download_help') }}</p>
+        <form method="POST" action="{{ route('inspectra.reports.download', ['tenant' => $exportScope['tenant']]) }}" class="flex flex-wrap gap-2">
+            @csrf
+            <input type="hidden" name="scope" value="{{ $exportScope['token'] }}" />
+            <x-filament::button type="submit" name="format" value="csv" color="gray">{{ __('inspectra-ui.exp_csv') }}</x-filament::button>
+            <x-filament::button type="submit" name="format" value="xlsx" color="gray">{{ __('inspectra-ui.exp_xlsx') }}</x-filament::button>
+            <x-filament::button type="submit" name="format" value="pdf" color="gray">{{ __('inspectra-ui.exp_pdf') }}</x-filament::button>
+        </form>
+    </x-filament::section>
+
+    @if($show('executive'))
+        @include('inspectra.performance-executive')
+    @endif
+    @if($show('inventory'))
     <x-filament::section>
         <x-slot name="heading">{{ __('inspectra-ui.kpi_inventory') }}</x-slot>
         <p class="text-sm mb-3">{{ __('inspectra-ui.kpi_inventory_help') }}</p>
@@ -58,6 +94,8 @@
         </div>
     </x-filament::section>
 
+    @endif
+    @if($show('inspections'))
     <x-filament::section>
         <x-slot name="heading">{{ __('inspectra-ui.kpi_inspections') }}</x-slot>
         <p class="text-sm">{{ __('inspectra-ui.kpi_cohort', ['from' => $report['filters']['from'], 'to' => $report['filters']['to']]) }}</p>
@@ -89,4 +127,7 @@
         <p class="text-sm">{{ __('inspectra-ui.kpi_overdue_help') }}</p>
         <p class="text-sm">{{ __('inspectra-ui.kpi_na_help') }}</p>
     </x-filament::section>
+    @endif
+    @include('inspectra.operational-dashboard')
+    @include('inspectra.performance-rollups')
 </x-filament-panels::page>

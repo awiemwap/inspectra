@@ -1,3 +1,75 @@
+# Next task — verify alpha.1 and implement lifecycle alpha.2 only after PASS
+
+**Development baseline (13 December 2026 WIB):** Product Owner confirmed 437 automated tests PASS after v0.9.0-alpha.4-hotfix.1 (single test reads Artisan output once). Prior 28/28 alpha.4 UAT, audits and MariaDB profiling PASS were user-reported. This supersedes the subsequent 436/437 retest failure; prior stable documentation and source hotfix are required baseline. Actual Git tag/commit, local smoke and profile measurements not independently verified. Preserve existing tags; do not overwrite hotfix. If v0.9.0 tag predates the correction, use corrected verified checkpoint and new patch tag if needed.
+
+**v0.10.0-alpha.1 implementation prepared, local acceptance pending.** 29 new SaasPlanCatalogTest methods, expected total 466 (437+29), NOT PASS. Added 90 EN/ID keys; expected app localization audit 917 if accepted baseline 827 unchanged, vendor 1107 unchanged. PHP runtime, Composer/vendor unavailable here; actual PHP lint, Laravel tests, UI, MariaDB migration and concurrency and catalog audits must be verified locally. No dependency update. One additive migration creates three global commercial metadata tables; no tenant subscription, assignment, entitlement enforcement, public pricing, registration/trial activation or payments.
+
+Global internal Super Admin catalog: 18 code-owned feature flags and 5 quota keys with dependency graph, explicit finite vs unlimited values; platform-admin page /admin/subscription-plans; create plan draft, edit reason + optimistic revision, explicit publish saved validated snapshot, immutable published version, clone published version to next draft, bounded searchable/paged listing and 25 recent audit events. Price nullable while draft, explicit integer currency minor unit at publication; trial metadata requires zero price; IDR/monthly draft defaults, finite zero quotas/all features disabled; no seeded commercial prices/plans. Currency allowlist IDR/USD/SGD/MYR/EUR/GBP/AUD/JPY (expand deliberately if needed), monthly/yearly/trial configuration, technical max price 10^12 minor units, max finite quota 9*10^15 JS-safe integer. No actual billing or currency conversion. Proposed quota semantics not approved or enforced yet. Plan version stores metadata in typed columns and canonical JSON feature/quota configuration snapshots for atomic immutable revision; no mutable child rows. One draft per plan via unique nullable draft_slot, version number unique per plan, composite audit FK; fresh admin checks and locks actor→plan→version, expected revision, conditional draft-only updates, append-only service audit same DB transaction. Published version immutable through app service, not a tamper-proof database against privileged SQL; read-only catalog integrity audit detects inconsistent version/event chain. No automatic legacy mapping or role changes.
+
+Read docs/releases/v0.10.0-alpha.1.md for safe migrate/install, test, 24 UAT, MariaDB dual-session checks, strict audit and checkpoint. Alpha.2 only after local acceptance. Alpha.2 covers pinned subscription/lifecycle UTC, explicit legacy mapping and dated overrides/add-on grants; alpha.3 enforcement, alpha.4 atomic quotas/storage, alpha.5 cutover. Never expose customer pricing/signup before complete enforcement. 31 Dec target conditional, no production certification.
+
+Require actual 466/466 expected regression (29 targeted), 24/24 UAT and MariaDB race results incl 1 publish and one stale denial. Do not claim pending results pass. After acceptance design lifecycle version pointer, effective state and explicit legacy mapping dry-run, bounded grants, no operational enforcement yet.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Next task — commit v0.9.0 Stable, then v0.10.0-alpha.1
+
+**Development Stable acceptance — 13 December 2026 (WIB).** Product Owner reported alpha.4: 437/437 automated tests, 28/28 focused UAT, all audits and MariaDB profiling PASS. Earlier alpha.1 377/377 and 16/16 UAT, alpha.2 393/393 and 20/20 UAT, alpha.3 412/412 and 24/24 UAT accepted. 88 cumulative focused UAT check executions across increments, not an independently repeated 88-case stable suite. v0.8.1 baseline 363 tests and 96 UAT is separate historical evidence. Latest terminal log, assertion counts, exact localization key counts, profile timings, dataset size and EXPLAIN plans not supplied; do not invent them. PASS user-reported, not rerun here. Local alpha.4/stable commit/tag/push not independently verified.
+
+**Stable freeze:** this ZIP modifies Markdown documentation only. Accepted alpha.4 business source, schema, migrations, dependencies, routes, translations and tests unchanged; no PHP runtime/lint performed here. Do not overwrite accepted local hotfixes. No migration, Composer/npm update, build, DB reset or deploy needed for docs. Verify exact accepted release candidate before tag, run final smoke, rerun regression/audits if code differs or latest PASS not on exact candidate. Development Stable is not commercial production certification.
+
+**Next implementation: v0.10.0-alpha.1 — source-owned feature/quota registry, versioned plan catalog and platform-only management.** Lifecycle and legacy mapping alpha.2; service enforcement alpha.3; atomic quotas/storage alpha.4; cutover/audit alpha.5. These are development increments, not public features. Self-service registration and free-trial flow v0.11; manual billing v0.13. Read ROADMAP_v0.10.0.md and four SaaS specs. Conditional 31 December target, never trade correctness for speed.
+
+Apply docs and verify local Git checkpoint per stable release. Alpha.1 only as ROADMAP_v0.10.0: actual code, additive migrations, version validation, designated platform admin, tests, EN/ID, incremental ZIP. No operational enrollment/enforcement against unmapped tenants, no pricing promises.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next steps conflict)
+
+# Next task — verify alpha.4 then stable gate (13 December 2026)
+
+Alpha.3 local acceptance (13 December 2026): Product Owner reported 412/412 automated tests and 24/24 UAT PASS. User confirmation, not an independently rerun suite or separately supplied log. Verify alpha.3 commit and tag before applying this patch.
+
+Alpha.4 source patch prepared. Added 25 ReportExportTest methods: expected targeted 25/25 and full regression 437 (412 + 25), NOT reported PASS. 27 EN/ID additions: target app audit 827 keys (800 + 27, if baseline unchanged), vendor 1107 unchanged. PHP lint, Laravel tests, localization/integrity audits, actual MySQL/MariaDB profile, downloads and browser UAT remain local gates. Do not mark v0.9.0 stable until all are satisfied.
+
+Manager-only KPI Dashboard exports (CSV, genuine OOXML XLSX, text PDF) reuse PerformanceDashboard, ReportFilters and applied filters. Each file is recalculated in its own read snapshot; matching report scope does not mean frozen metrics from a previously rendered page. Snapshot read-only mode where supported; authorization before, during, and after snapshot/encoding; native private POST downloads, encrypted scope expires in 15 minutes. No migration, package, API workflow, public export storage or entitlement-engine changes. Aggregate report limits remain 50 groups per table and top 5 priority groups; note truncation. PDF uses fixed text-only A4, no embedded Unicode font; unsupported characters shown as U+ notation. CSV and XLSX preserve UTF-8 except XML-invalid controls replaced visibly in XLSX. XLSX (not CSV) guarantees typed text/leading-zero identifiers and numeric cells.
+
+Read docs/releases/v0.9.0-alpha.4.md for copy/paste installation, tests, profile, 28-step UAT and release gate. Stop for failure; supply exact output and fix alpha.4 before stable. No deployment or v0.10.0 until stable acceptance; entitlement/trial/self-registration scope remains on roadmap.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Next task — verify v0.9.0-alpha.3 locally
+
+Alpha.2 local acceptance (13 December 2026): Product Owner reported 393/393 automated tests and 20/20 UAT PASS. This is user confirmation, not an independently rerun suite or separately supplied terminal log. Alpha.1 earlier evidence: 377 tests and 16/16 UAT PASS. Verify local commit/tag status before applying the next patch; never move stable tags.
+
+Alpha.3 source patch implemented; PHP lint, Laravel automated tests, strict localization audits, MySQL runtime and browser UAT remain pending locally. Added 19 PerformanceDashboardTest methods; expected full regression 412 tests (393 + 19). Added 35 EN/ID keys; target app audit 800 keys if the accepted alpha.2 catalog has 765. No schema, dependency, route/provider registration, entitlement code or business workflow changes.
+1. Establish clean accepted alpha.2 commit checkpoint, then unzip alpha.3 at repository root.
+2. Follow all lint/build/test/audit and P01–P24 UAT checks in docs/releases/v0.9.0-alpha.3.md. Do not migrate/reset development database.
+3. Stop on FAIL; report exact output and fix first. If all pass, commit staged patch and optionally create a new immutable prerelease tag. Preserve stable tags.
+4. Then proceed alpha.4: CSV/XLSX/PDF with allowlisted report types/columns, fresh authorization at data/export/download, private files/bounded rows/formula injection safety, pagination, MySQL explain/load and snapshot consistency, final regression + final UAT. Review dependency/security/license before adding export packages. No SaaS code in alpha.3/alpha.4 unless separately planned.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Next task — verify v0.9.0-alpha.2 locally
+
+Alpha.1 local acceptance evidence (13 December 2026): user confirmed browser UAT 16/16; supplied terminal transcript shows DashboardKpiTest 14/14 (83 assertions), full suite 377/377 (1463 assertions), application localization 699 keys, 0 errors/review candidates; vendor localization 1107 keys, 0 errors/warnings. These are user-run results, verified against the supplied output; they were not rerun in the patch environment. Local Git commit/tag state still needs verification.
+
+Alpha.2 source patch prepared; local PHP lint, automated suite, localization audits and browser UAT still pending. 16 new OperationalDashboardTest methods; expected full suite 393 tests (377 + 16), not a reported PASS. No migration, dependency, default Dashboard or business workflow changes. Next alpha.3 only after alpha.2 acceptance.
+1. Confirm clean, accepted alpha.1 checkpoint and apply alpha.2 ZIP at repository root.
+2. Follow all lint/build/test/audit commands and UAT O01–O20 in docs/releases/v0.9.0-alpha.2.md (no migration in development DB).
+3. If any FAIL, send exact output and fix before proceeding. If all PASS, commit staged patch and optionally create a new immutable prerelease tag; do not move v0.8.1.
+4. Then implement alpha.3 location/PIC + executive + shared report filters. Do not begin export or SaaS changes in alpha.2. Make the next patch self-contained with tests, docs and actual acceptance gate.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
 # Active task — validate v0.9.0-alpha.1 locally
 Apply the v0.9.0 Planning Update if needed, then alpha.1 source patch. Do not move stable v0.8.1 tag.
 1. Follow docs/releases/v0.9.0-alpha.1.md: explicit /c/php84/php.exe, verify source paths and migration safety, optimize:clear, npm run build, PHP lint (changed PHP only), DashboardKpiTest (14 tests) and full regression (expected 377 tests = prior 363 + 14). Run application/vendor localization audit; UI integrity audit with setting writes paused. No migrate:fresh/db:wipe; no migration or dependency installation required.

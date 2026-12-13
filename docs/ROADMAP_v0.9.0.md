@@ -1,3 +1,59 @@
+# v0.9.0 completed — alpha.1 through alpha.4 accepted
+
+**Development Stable acceptance — 13 December 2026 (WIB).** Product Owner reported alpha.4: 437/437 automated tests, 28/28 focused UAT, all audits and MariaDB profiling PASS. Earlier alpha.1 377/377 and 16/16 UAT, alpha.2 393/393 and 20/20 UAT, alpha.3 412/412 and 24/24 UAT accepted. 88 cumulative focused UAT check executions across increments, not an independently repeated 88-case stable suite. v0.8.1 baseline 363 tests and 96 UAT is separate historical evidence. Latest terminal log, assertion counts, exact localization key counts, profile timings, dataset size and EXPLAIN plans not supplied; do not invent them. PASS user-reported, not rerun here. Local alpha.4/stable commit/tag/push not independently verified.
+
+**Stable freeze:** this ZIP modifies Markdown documentation only. Accepted alpha.4 business source, schema, migrations, dependencies, routes, translations and tests unchanged; no PHP runtime/lint performed here. Do not overwrite accepted local hotfixes. No migration, Composer/npm update, build, DB reset or deploy needed for docs. Verify exact accepted release candidate before tag, run final smoke, rerun regression/audits if code differs or latest PASS not on exact candidate. Development Stable is not commercial production certification.
+
+**Next implementation: v0.10.0-alpha.1 — source-owned feature/quota registry, versioned plan catalog and platform-only management.** Lifecycle and legacy mapping alpha.2; service enforcement alpha.3; atomic quotas/storage alpha.4; cutover/audit alpha.5. These are development increments, not public features. Self-service registration and free-trial flow v0.11; manual billing v0.13. Read ROADMAP_v0.10.0.md and four SaaS specs. Conditional 31 December target, never trade correctness for speed.
+
+v0.9.0 delivers manager-only inventory, approved inspection compliance and trend, assessment/open-risk readiness, corrective findings, work-order/SLA, executive priority, site/building/floor/area and PIC rollups, shared applied UTC period/area/report filters, CSV/XLSX/PDF aggregate exports, private delivery, report snapshot and profiling. Owner/admin/supervisor via inspections.verify; existing inspector/viewer roles unchanged. Current area/PIC, not historical location or physical safety certification. Null rates distinct from zero, current vs cohort and unknown/anomaly counts. Per-request snapshot, not a frozen previous page. Encrypted actor/tenant-bound scope 15 min, POST with auth/CSRF/throttle, fresh authorization before/during/after encoding, private no-store, no persisted exports. 50 groups/table and top 5 priorities with truncation notes. PDF text-only with unsupported Unicode shown as [U+XXXX]; CSV/XLSX text alternatives, XLSX visibly replaces XML-invalid controls. XLSX typed text IDs and numeric rates; CSV formula guard. No migration or new dependencies throughout v0.9.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next steps conflict)
+
+# Active roadmap — alpha.3 accepted, alpha.4 prepared (13 December 2026)
+
+Alpha.3 local acceptance (13 December 2026): Product Owner reported 412/412 automated tests and 24/24 UAT PASS. User confirmation, not an independently rerun suite or separately supplied log. Verify alpha.3 commit and tag before applying this patch.
+
+Alpha.4 source patch prepared. Added 25 ReportExportTest methods: expected targeted 25/25 and full regression 437 (412 + 25), NOT reported PASS. 27 EN/ID additions: target app audit 827 keys (800 + 27, if baseline unchanged), vendor 1107 unchanged. PHP lint, Laravel tests, localization/integrity audits, actual MySQL/MariaDB profile, downloads and browser UAT remain local gates. Do not mark v0.9.0 stable until all are satisfied.
+
+Manager-only KPI Dashboard exports (CSV, genuine OOXML XLSX, text PDF) reuse PerformanceDashboard, ReportFilters and applied filters. Each file is recalculated in its own read snapshot; matching report scope does not mean frozen metrics from a previously rendered page. Snapshot read-only mode where supported; authorization before, during, and after snapshot/encoding; native private POST downloads, encrypted scope expires in 15 minutes. No migration, package, API workflow, public export storage or entitlement-engine changes. Aggregate report limits remain 50 groups per table and top 5 priority groups; note truncation. PDF uses fixed text-only A4, no embedded Unicode font; unsupported characters shown as U+ notation. CSV and XLSX preserve UTF-8 except XML-invalid controls replaced visibly in XLSX. XLSX (not CSV) guarantees typed text/leading-zero identifiers and numeric cells.
+
+Read docs/releases/v0.9.0-alpha.4.md for copy/paste installation, tests, profile, 28-step UAT and release gate. Stop for failure; supply exact output and fix alpha.4 before stable. No deployment or v0.10.0 until stable acceptance; entitlement/trial/self-registration scope remains on roadmap.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Active roadmap status — alpha.2 accepted; alpha.3 implementation prepared
+
+Alpha.2 local acceptance (13 December 2026): Product Owner reported 393/393 automated tests and 20/20 UAT PASS. This is user confirmation, not an independently rerun suite or separately supplied terminal log. Alpha.1 earlier evidence: 377 tests and 16/16 UAT PASS. Verify local commit/tag status before applying the next patch; never move stable tags.
+
+Alpha.3 source patch implemented; PHP lint, Laravel automated tests, strict localization audits, MySQL runtime and browser UAT remain pending locally. Added 19 PerformanceDashboardTest methods; expected full regression 412 tests (393 + 19). Added 35 EN/ID keys; target app audit 800 keys if the accepted alpha.2 catalog has 765. No schema, dependency, route/provider registration, entitlement code or business workflow changes.
+
+Existing manager-only KPI Dashboard now has executive indicators/percentage bars, deterministic top-five attention locations, current site/building/floor/area rollups, PIC workload and completion rollups, and shared report-type/location-level allowlists alongside the existing validated UTC date/area filters. Default All preserves alpha.2 details. Location level controls aggregation, not an additional hierarchy-wide filter. Area-level focus drill-down reuses the same guarded applied area filter.
+
+Grouped roadmap: alpha.1 accepted; alpha.2 accepted; alpha.3 implemented, acceptance pending; alpha.4 export formats + security/performance + stable final gate remains next. No stable or production-readiness claim, retain December conditional commercial target.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Active roadmap status — alpha.1 accepted; alpha.2 implementation prepared
+
+Alpha.1 local acceptance evidence (13 December 2026): user confirmed browser UAT 16/16; supplied terminal transcript shows DashboardKpiTest 14/14 (83 assertions), full suite 377/377 (1463 assertions), application localization 699 keys, 0 errors/review candidates; vendor localization 1107 keys, 0 errors/warnings. These are user-run results, verified against the supplied output; they were not rerun in the patch environment. Local Git commit/tag state still needs verification.
+
+Alpha.2 source patch prepared; local PHP lint, automated suite, localization audits and browser UAT still pending. 16 new OperationalDashboardTest methods; expected full suite 393 tests (377 + 16), not a reported PASS. No migration, dependency, default Dashboard or business workflow changes. Next alpha.3 only after alpha.2 acceptance.
+
+Extend the existing manager-only KPI Dashboard with current asset readiness and category/type counts, due-month trends, opened-date finding/risk cohort, and work-order-created item/SLA cohort. Fresh tenant authorization, same validated UTC date/area filter and report clock. Current inventory/readiness do not change with date range. Area means asset current area; this is not a historical location or atomic snapshot. All counts are read-only; no physical safety certification.
+
+Grouped roadmap remains alpha.1 foundation (accepted), alpha.2 four operational dashboards (verification pending), alpha.3 location/PIC + executive + shared report filters, alpha.4 exports/security/performance. Prior ten-increment historical sequence remains superseded.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
 # Alpha.1 checkpoint — implementation package, 13 December 2026
 Alpha.1 source implementation completed; local acceptance pending, so v0.9.0 not stable. DashboardKpi implements current inventory by area and due-cohort counts with approved latest independent review; all-due on-time denominator includes future deadlines explicitly, cancelled excluded. Approved rate is null if denominator zero or completed records lack valid final approval / status is unknown. Overdue includes known pending/in_progress/submitted tasks strictly before as-of. Completion unknown is separate. Area options search by name/code returns at most 200 matches plus selected area. Existing location is current asset area; no approval-as-of historical reconstruction nor consistent transaction snapshot claim.
 Owner/Admin/Supervisor gate inspections.verify independently in service and page; default dashboard unchanged. No migration/dependency/entitlement engine. 14 tests pending local run, expected 377. After local PASS, proceed alpha.2 per grouped roadmap below. Assets readiness/risk, trends, WO/SLA, location/PIC/executive, exports belong to later increments.

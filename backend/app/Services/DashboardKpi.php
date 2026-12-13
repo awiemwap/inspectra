@@ -17,6 +17,75 @@ final class DashboardKpi
 {
     private const AREA_LIMIT = 200;
 
+    /** Shared fixed, code-owned SQL. No public input can modify these fragments. */
+    public const TASK_AGGREGATES = <<<'SQL'
+COUNT(*) AS total,
+SUM(CASE WHEN status <> 'cancelled' THEN 1 ELSE 0 END) AS due,
+SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
+SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
+SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) AS submitted,
+SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_status,
+SUM(CASE WHEN status <> 'cancelled' AND due_at > as_of THEN 1 ELSE 0 END) AS future_due,
+SUM(CASE WHEN status IN ('pending', 'in_progress', 'submitted') AND due_at < as_of THEN 1 ELSE 0 END) AS overdue,
+SUM(CASE WHEN approved_at IS NOT NULL AND approved_at <= due_at THEN 1 ELSE 0 END) AS on_time,
+SUM(CASE WHEN approved_at IS NOT NULL AND approved_at > due_at THEN 1 ELSE 0 END) AS late,
+SUM(CASE WHEN status = 'completed' AND approved_at IS NULL THEN 1 ELSE 0 END) AS completion_unknown,
+SUM(CASE WHEN status NOT IN ('pending', 'in_progress', 'submitted', 'completed', 'cancelled') THEN 1 ELSE 0 END) AS unknown_status
+SQL;
+
+    public const APPROVAL_JOINS = <<<'SQL'
+LEFT JOIN inspection_executions e
+    ON e.tenant_id = t.tenant_id AND e.task_id = t.id
+    AND e.version_id = t.version_id
+    AND t.status = 'completed' AND e.status = 'completed'
+LEFT JOIN inspection_submissions s
+    ON s.tenant_id = e.tenant_id AND s.execution_id = e.id
+    AND s.inspector_id = e.inspector_id
+    AND NOT EXISTS (
+        SELECT 1 FROM inspection_submissions newer
+        WHERE newer.tenant_id = s.tenant_id
+            AND newer.execution_id = s.execution_id
+            AND newer.revision > s.revision
+    )
+LEFT JOIN inspection_reviews r
+    ON r.tenant_id = s.tenant_id AND r.submission_id = s.id
+    AND r.decision = 'approve'
+    AND r.reviewer_id <> s.inspector_id
+    AND r.reviewed_at >= s.submitted_at AND r.reviewed_at <= ?
+SQL;
+
+    private const TASK_COHORT_START = <<<'SQL'
+SELECT t.status, t.due_at, r.reviewed_at AS approved_at, ? AS as_of,
+    a.area_id AS area_id, t.assigned_user_id AS task_pic
+FROM inspection_tasks t
+INNER JOIN assets a
+    ON a.tenant_id = t.tenant_id AND a.id = t.asset_id
+SQL;
+
+    private const TASK_COHORT_END = <<<'SQL'
+WHERE t.tenant_id = ?
+    AND t.due_at >= ? AND t.due_at < ?
+    AND (? = '' OR a.area_id = ?)
+SQL;
+
+    public static function taskCohortSql(): string
+    {
+        return self::TASK_COHORT_START."\n".self::APPROVAL_JOINS."\n".self::TASK_COHORT_END;
+    }
+
+    public static function taskCounts(object $row): array
+    {
+        $counts = array_map(static fn ($value) => (int) $value, (array) $row);
+        $counts['approved_completed'] = $counts['on_time'] + $counts['late'];
+        $counts['on_time_rate'] = $counts['due'] > 0 && !$counts['completion_unknown'] && !$counts['unknown_status']
+            ? round(100 * $counts['on_time'] / $counts['due'], 1)
+            : null;
+
+        return $counts;
+    }
+
+
     public function canView(): bool
     {
         return app(TenantPermissions::class)->allows('inspections.verify');
@@ -144,58 +213,13 @@ final class DashboardKpi
         // constraints. Every tenant-owned join additionally matches tenant_id.
         // No evidence/answer manifests, user names, or detail rows are selected.
         // Raw SQL is fixed and all caller-derived values are bound parameters.
-        $tasks = DB::selectOne(<<<'SQL'
-            SELECT
-                COUNT(*) AS total,
-                SUM(CASE WHEN status <> 'cancelled' THEN 1 ELSE 0 END) AS due,
-                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
-                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
-                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
-                SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) AS submitted,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_status,
-                SUM(CASE WHEN status <> 'cancelled' AND due_at > as_of THEN 1 ELSE 0 END) AS future_due,
-                SUM(CASE WHEN status IN ('pending', 'in_progress', 'submitted') AND due_at < as_of THEN 1 ELSE 0 END) AS overdue,
-                SUM(CASE WHEN approved_at IS NOT NULL AND approved_at <= due_at THEN 1 ELSE 0 END) AS on_time,
-                SUM(CASE WHEN approved_at IS NOT NULL AND approved_at > due_at THEN 1 ELSE 0 END) AS late,
-                SUM(CASE WHEN status = 'completed' AND approved_at IS NULL THEN 1 ELSE 0 END) AS completion_unknown,
-                SUM(CASE WHEN status NOT IN ('pending', 'in_progress', 'submitted', 'completed', 'cancelled') THEN 1 ELSE 0 END) AS unknown_status
-            FROM (
-                SELECT t.status, t.due_at, r.reviewed_at AS approved_at, ? AS as_of
-                FROM inspection_tasks t
-                INNER JOIN assets a
-                    ON a.tenant_id = t.tenant_id AND a.id = t.asset_id
-                LEFT JOIN inspection_executions e
-                    ON e.tenant_id = t.tenant_id AND e.task_id = t.id
-                    AND e.version_id = t.version_id
-                    AND t.status = 'completed' AND e.status = 'completed'
-                LEFT JOIN inspection_submissions s
-                    ON s.tenant_id = e.tenant_id AND s.execution_id = e.id
-                    AND s.inspector_id = e.inspector_id
-                    AND NOT EXISTS (
-                        SELECT 1 FROM inspection_submissions newer
-                        WHERE newer.tenant_id = s.tenant_id
-                            AND newer.execution_id = s.execution_id
-                            AND newer.revision > s.revision
-                    )
-                LEFT JOIN inspection_reviews r
-                    ON r.tenant_id = s.tenant_id AND r.submission_id = s.id
-                    AND r.decision = 'approve'
-                    AND r.reviewer_id <> s.inspector_id
-                    AND r.reviewed_at >= s.submitted_at AND r.reviewed_at <= ?
-                WHERE t.tenant_id = ?
-                    AND t.due_at >= ? AND t.due_at < ?
-                    AND (? = '' OR a.area_id = ?)
-            ) AS cohort
-            SQL, [
+        $tasks = DB::selectOne(
+            'SELECT '.self::TASK_AGGREGATES.' FROM ('.self::taskCohortSql().') AS cohort', [
                 $asOf, $asOf, $tenant, $filters['start'],
                 $filters['end_exclusive'], $filters['area'], $filters['area'],
             ]);
 
-        $counts = array_map(static fn ($value) => (int) $value, (array) $tasks);
-        $counts['approved_completed'] = $counts['on_time'] + $counts['late'];
-        $counts['on_time_rate'] = $counts['due'] > 0 && !$counts['completion_unknown'] && !$counts['unknown_status']
-            ? round(100 * $counts['on_time'] / $counts['due'], 1)
-            : null;
+        $counts = self::taskCounts($tasks);
 
         // Fresh authorization before returning any data, including after a query.
         abort_unless($this->authorize() === $tenant, 403);

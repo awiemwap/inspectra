@@ -1,3 +1,57 @@
+# Alpha.1 residual design and verification
+
+**Development baseline (13 December 2026 WIB):** Product Owner confirmed 437 automated tests PASS after v0.9.0-alpha.4-hotfix.1 (single test reads Artisan output once). Prior 28/28 alpha.4 UAT, audits and MariaDB profiling PASS were user-reported. This supersedes the subsequent 436/437 retest failure; prior stable documentation and source hotfix are required baseline. Actual Git tag/commit, local smoke and profile measurements not independently verified. Preserve existing tags; do not overwrite hotfix. If v0.9.0 tag predates the correction, use corrected verified checkpoint and new patch tag if needed.
+
+**v0.10.0-alpha.1 implementation prepared, local acceptance pending.** 29 new SaasPlanCatalogTest methods, expected total 466 (437+29), NOT PASS. Added 90 EN/ID keys; expected app localization audit 917 if accepted baseline 827 unchanged, vendor 1107 unchanged. PHP runtime, Composer/vendor unavailable here; actual PHP lint, Laravel tests, UI, MariaDB migration and concurrency and catalog audits must be verified locally. No dependency update. One additive migration creates three global commercial metadata tables; no tenant subscription, assignment, entitlement enforcement, public pricing, registration/trial activation or payments.
+
+Global internal Super Admin catalog: 18 code-owned feature flags and 5 quota keys with dependency graph, explicit finite vs unlimited values; platform-admin page /admin/subscription-plans; create plan draft, edit reason + optimistic revision, explicit publish saved validated snapshot, immutable published version, clone published version to next draft, bounded searchable/paged listing and 25 recent audit events. Price nullable while draft, explicit integer currency minor unit at publication; trial metadata requires zero price; IDR/monthly draft defaults, finite zero quotas/all features disabled; no seeded commercial prices/plans. Currency allowlist IDR/USD/SGD/MYR/EUR/GBP/AUD/JPY (expand deliberately if needed), monthly/yearly/trial configuration, technical max price 10^12 minor units, max finite quota 9*10^15 JS-safe integer. No actual billing or currency conversion. Proposed quota semantics not approved or enforced yet. Plan version stores metadata in typed columns and canonical JSON feature/quota configuration snapshots for atomic immutable revision; no mutable child rows. One draft per plan via unique nullable draft_slot, version number unique per plan, composite audit FK; fresh admin checks and locks actor→plan→version, expected revision, conditional draft-only updates, append-only service audit same DB transaction. Published version immutable through app service, not a tamper-proof database against privileged SQL; read-only catalog integrity audit detects inconsistent version/event chain. No automatic legacy mapping or role changes.
+
+Read docs/releases/v0.10.0-alpha.1.md for safe migrate/install, test, 24 UAT, MariaDB dual-session checks, strict audit and checkpoint. Alpha.2 only after local acceptance. Alpha.2 covers pinned subscription/lifecycle UTC, explicit legacy mapping and dated overrides/add-on grants; alpha.3 enforcement, alpha.4 atomic quotas/storage, alpha.5 cutover. Never expose customer pricing/signup before complete enforcement. 31 Dec target conditional, no production certification.
+
+PHP lint/runtime + actual migration and MariaDB concurrency locally pending. Operator privileged DB users can mutate rows; app immutability + read-only anomaly check not cryptographic tamper-proof. UI shows latest 25 events, DB retains all. Registry version evolutions require explicit compatibility; current version 1 only, no automatic backfill. Limit units/price and sale terms require customer policy approval; no assignment until alpha.2. No unreviewed dependency.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Reporting residual limitations and open SaaS debt
+
+**Development Stable acceptance — 13 December 2026 (WIB).** Product Owner reported alpha.4: 437/437 automated tests, 28/28 focused UAT, all audits and MariaDB profiling PASS. Earlier alpha.1 377/377 and 16/16 UAT, alpha.2 393/393 and 20/20 UAT, alpha.3 412/412 and 24/24 UAT accepted. 88 cumulative focused UAT check executions across increments, not an independently repeated 88-case stable suite. v0.8.1 baseline 363 tests and 96 UAT is separate historical evidence. Latest terminal log, assertion counts, exact localization key counts, profile timings, dataset size and EXPLAIN plans not supplied; do not invent them. PASS user-reported, not rerun here. Local alpha.4/stable commit/tag/push not independently verified.
+
+**Stable freeze:** this ZIP modifies Markdown documentation only. Accepted alpha.4 business source, schema, migrations, dependencies, routes, translations and tests unchanged; no PHP runtime/lint performed here. Do not overwrite accepted local hotfixes. No migration, Composer/npm update, build, DB reset or deploy needed for docs. Verify exact accepted release candidate before tag, run final smoke, rerun regression/audits if code differs or latest PASS not on exact candidate. Development Stable is not commercial production certification.
+
+**Next implementation: v0.10.0-alpha.1 — source-owned feature/quota registry, versioned plan catalog and platform-only management.** Lifecycle and legacy mapping alpha.2; service enforcement alpha.3; atomic quotas/storage alpha.4; cutover/audit alpha.5. These are development increments, not public features. Self-service registration and free-trial flow v0.11; manual billing v0.13. Read ROADMAP_v0.10.0.md and four SaaS specs. Conditional 31 December target, never trade correctness for speed.
+
+Profile user-confirmed; numeric details not supplied. No speculative index changes. Fixed text PDF/no embedded font, current locations/PIC, group caps, no scheduled/raw unlimited exports retained. Commercial mapping, coverage, storage quota/concurrency, lifecycle, privacy and production gates open.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next steps conflict)
+
+# Alpha.4 active reporting verification/debt
+
+MySQL/MariaDB query plan, representative tenant-scale latency, concurrency snapshot validation, Excel and PDF real runtime verification remain pending. No new index without evidence. Review tenant/due_at for inspection_tasks, tenant/opened_at for corrective_findings, tenant/created_at for work_orders and tenant/join-key indexes using EXPLAIN and observed load; existing composite indexes may already suffice. Fixed ReportExportWriters and ReportPdfWriter deliberately avoid adding dependencies or temp-file retention; no rich PDF layout, font embedding, historical snapshot, scheduled exports or unlimited row-level detail. Assess full Unicode PDF and external output library if feature requires it; do not replace without format/security regression. No unresolved feature regression claimed PASS.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Alpha.3 remaining verification and performance items
+
+Standalone Python SQLite executed exact grouped CTE SQL and existing aggregate queries against synthetic fixtures with duplicate cross-tenant identifiers. Exact alpha.2 predicates matched, scope/count/risk/SLA/bounds/privacy checked. PHP CLI/Composer/vendor absent; PHP lint, Laravel 412-target regression, UI/Blade/hydration, localization audits and 24 UAT pending locally. DB compatibility: CTE runtime/EXPLAIN on actual MySQL/MariaDB must be verified; no row-by-row query fanout, but grouping scans still potentially expensive on high volume. Profile representative safe disposable data, index/snapshot decisions in alpha.4. Rate and counts share server UTC timestamp, not an atomic transaction snapshot. Only current membership/current assignment/area; no historical PIC or location attribution. Location 50-row cap, PIC 50-row cap and top-five attention queue are intentional presentation limits. Per-view selection skips irrelevant optional CTEs but still calculates base operational metrics. No exports, arbitrary column selection or saved presets yet; explicit export whitelist/authorization in alpha.4.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
+# Alpha.2 open verification and bounded reporting debt
+
+Standalone fixture checks verified exact SQL on SQLite, but PHP/Composer/vendor unavailable in patch environment; local PHP lint, Laravel 393-test target, strict locale audits and 20 UAT checks pending. MySQL runtime/EXPLAIN with representative data, composite index review and latency/load profile required before stable. Aggregates share a captured UTC clock but are not an atomic database snapshot; simultaneous changes can make totals and trends differ during a refresh. Current location/role and current status only, not reconstruction as-of historical dates. Readiness uses latest approval existence, not certificate validity/expiration (not defined). Existing FindingAnalytics opened-date cohort differs from WO created-date cohort; SLA reconciliation requires matching population. 50-type cap is presentation only. Future/open anomalous timestamps and invalid status surface warnings; no inference of historical state. Keep no new dependency or migration until justified. Fix any local failure before alpha.3.
+
+---
+
+# Previous checkpoint (historical; superseded where status or next step conflicts)
+
 # Alpha.1 verification debt (additional)
 - D17 remains open: manager aggregate uses two independent SELECTs and one captured UTC calculation time, not an atomic consistent snapshot or historical time-travel. Validate MySQL EXPLAIN/representative volume and concurrent changes during reporting before release; no index migration yet.
 - Alpha.1 runtime gate: execute PHP lint, 14 new PHPUnit methods, full 377 tentative regression, app/vendor locale audit and actual mobile/role/tenant browser UAT before checkpoint. Static raw SQL fixture cannot certify Laravel runtime/Livewire/MySQL behavior.
