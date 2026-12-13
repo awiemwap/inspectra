@@ -1,3 +1,18 @@
+# Active checkpoint — v0.9.0-alpha.1, 13 December 2026
+| Module | Actual status |
+|---|---|
+| v0.1–v0.8.1 | Development stable per previous user results (363/363 tests, 96/96 final UAT); not rerun here |
+| v0.9.0 planning | Completed documentation package |
+| alpha.1 | Source patch implemented; local lint/regression/UAT pending |
+| alpha.2–alpha.4 | Planned (after alpha.1 PASS) |
+| v0.10–v0.16, v1.0 | Planned; production gates open |
+
+Alpha.1 adds manager-only tenant KPI page, current inventory and due-cohort aggregate SQL, latest independent approval, UTC date/area filtering, empty/anomaly state, locked applied filters and identity guard, 39 new localized keys per language. Default Dashboard retained. 14 new test methods; expected regression count 377. Actual static results: exact SQL six SQLite scenario groups PASS, static translation parity/reference/placeholder PASS, page registration diff PASS. Laravel/PHP/vendor unavailable in build environment; no PHP lint, artisan test, localization command, MySQL profile, or browser UAT actually executed. No migration/dependency changes. Query snapshot is not an atomic historical snapshot. Local install and UAT required; no production readiness. Roadmap and four SaaS specs unchanged.
+
+---
+
+# Previous planning checkpoint (historical, superseded for alpha.1)
+
 # Active checkpoint — 13 December 2026
 | Module | Actual status |
 |---|---|

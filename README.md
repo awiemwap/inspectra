@@ -1,3 +1,9 @@
+# Current patch — v0.9.0-alpha.1 (13 December 2026)
+Dashboard Foundation & KPI Engine source implementation; local acceptance pending. New tenant page /app/{tenant}/kpi-dashboard (Inspection KPI dashboard / Dasbor KPI inspeksi), registered alongside the existing default Dashboard. Owner, Admin, Supervisor only; Inspector/Viewer retain normal default dashboard. Actual current inventory and UTC due-cohort counts, latest independent approval timing, on-time rate, overdue/cancelled/future, filter by area/date, N/A for undefined/anomalous rate, read-only. 39 bilingual keys in existing catalogs, 14 new test methods; expected 377 total after local regression.
+No migrations/dependencies, no SaaS entitlements yet, no production claim. Apply Planning Update and this patch, follow docs/releases/v0.9.0-alpha.1.md. Historical plan below describes pre-alpha.1 state; all later commercial milestones still planned and baseline v0.8.1 stable remains unchanged.
+
+---
+
 # INSPECTRA — Integrated Safety Inspection & Corrective Action Management
 Commercial multi-tenant SaaS for safety assets, locations, QR, dynamic inspection templates, scheduling, inspections, evidence, GPS/geofencing, findings/risk, corrective/preventive actions, work orders, SLA and reports; recurring revenue through planned self-service subscriptions.
 

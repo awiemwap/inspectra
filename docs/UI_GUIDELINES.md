@@ -1,3 +1,8 @@
+# Alpha.1 UI implementation amendment
+Tenant KPI dashboard adds current inventory and due-cohort metric groups using existing metric/empty-state Blade and inspectra-filter-bar + inspectra-metric-grid CSS; real numbers, read-only, no demo data. Page is separate from default dashboard; restricted to managers. Area search bound 200 plus selected; validated applied UTC filter shown separately from draft; exact as-of UTC label, cancellation and unknown approval status separate, dash means N/A, zero remains zero. 39 EN/ID keys in existing inspectra-ui catalogs. Existing theme/accessibility contract remains; local mobile/light/dark/EN/ID browser UAT pending (no actual browser test). No public marketing site or subscription UI yet.
+
+---
+
 # UI — current foundation and planned SaaS
 Existing ThemeRegistry, ThemeResolver, PanelTheme, TenantPresentation, PlatformThemeSettings, tenant branding/assets, UserPreferences and policy, persistent locale EN/ID. Presets corporate/minimalist/professional/compact; sidebar/top nav; light/dark/system; comfortable/standard/compact. Protect corporate primary and attribution, private logo/favicon, code-owned allowlists, no executable tenant content. Reuse metric/empty-state Blade components. Stable stored codes, localized display.
 - v0.9: explicit KPI numerator/denominator/cohort/as-of UTC, N/A not false zero, real data, validated filters, clear error/empty/loading, separate current vs cohort; accessible responsive light/dark charts/tables.

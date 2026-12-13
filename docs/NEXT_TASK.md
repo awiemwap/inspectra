@@ -1,3 +1,14 @@
+# Active task — validate v0.9.0-alpha.1 locally
+Apply the v0.9.0 Planning Update if needed, then alpha.1 source patch. Do not move stable v0.8.1 tag.
+1. Follow docs/releases/v0.9.0-alpha.1.md: explicit /c/php84/php.exe, verify source paths and migration safety, optimize:clear, npm run build, PHP lint (changed PHP only), DashboardKpiTest (14 tests) and full regression (expected 377 tests = prior 363 + 14). Run application/vendor localization audit; UI integrity audit with setting writes paused. No migrate:fresh/db:wipe; no migration or dependency installation required.
+2. Execute focused UAT listed in release notes: manager role, default dashboard for viewer/inspector, tenant isolation, inventory vs date/area, inclusive UTC date boundary, approved-review time, empty and cancellation, invalid filters, search bound, EN/ID responsive theme and no write. Report actual outcomes; if error, diagnose before hotfix.
+3. Only after PASS commit alpha.1 and optional immutable prerelease tag per local Git practice; never modify v0.8.1.
+4. Next development: alpha.2 operational KPI expansion (asset readiness, inspection compliance trends, findings/risk, work orders/SLA). Reuse DashboardKpi read-only and central permission seam, CorrectiveFindingRegistry/FindingAnalytics and WorkOrderSla, actual states and review timestamps. No fake readiness or certification. Keep current cohort semantics intact or explicitly version any changes; add regression/authorization/duplicate-join tests and bilingual views. No v0.10 entitlement engine yet.
+
+---
+
+# Previous planning checkpoint (historical, superseded for alpha.1)
+
 # Active task — after documentation checkpoint
 **v0.9.0-alpha.1 Dashboard Foundation & KPI Engine**. Planning ZIP only; code not started. After applying, verify diff contains only Markdown and commit docs without moving v0.8.1 tag. Reconfirm 363 baseline tests locally, SQLite memory guard.
 

@@ -1,3 +1,9 @@
+# Alpha.1 verification debt (additional)
+- D17 remains open: manager aggregate uses two independent SELECTs and one captured UTC calculation time, not an atomic consistent snapshot or historical time-travel. Validate MySQL EXPLAIN/representative volume and concurrent changes during reporting before release; no index migration yet.
+- Alpha.1 runtime gate: execute PHP lint, 14 new PHPUnit methods, full 377 tentative regression, app/vendor locale audit and actual mobile/role/tenant browser UAT before checkpoint. Static raw SQL fixture cannot certify Laravel runtime/Livewire/MySQL behavior.
+
+---
+
 # Open technical debt and commercial dependencies
 All original D01–D18 remain open except where future evidence demonstrates closure. D17 report snapshot/export/query work is P0 for v0.9 release quality; D18 subscription now P0, API/mobile P1, offline P2. Promote monitoring, scheduler and query/load hardening to commercial gate. No automatic closure from docs.
 | ID | Priority | Risk / closure evidence |

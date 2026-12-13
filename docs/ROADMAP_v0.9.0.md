@@ -1,3 +1,9 @@
+# Alpha.1 checkpoint — implementation package, 13 December 2026
+Alpha.1 source implementation completed; local acceptance pending, so v0.9.0 not stable. DashboardKpi implements current inventory by area and due-cohort counts with approved latest independent review; all-due on-time denominator includes future deadlines explicitly, cancelled excluded. Approved rate is null if denominator zero or completed records lack valid final approval / status is unknown. Overdue includes known pending/in_progress/submitted tasks strictly before as-of. Completion unknown is separate. Area options search by name/code returns at most 200 matches plus selected area. Existing location is current asset area; no approval-as-of historical reconstruction nor consistent transaction snapshot claim.
+Owner/Admin/Supervisor gate inspections.verify independently in service and page; default dashboard unchanged. No migration/dependency/entitlement engine. 14 tests pending local run, expected 377. After local PASS, proceed alpha.2 per grouped roadmap below. Assets readiness/risk, trends, WO/SLA, location/PIC/executive, exports belong to later increments.
+
+---
+
 # v0.9.0 Dashboard & Reporting (13–14 December target)
 Baseline v0.8.1, 363 automated tests and 96 UAT user-reported. Preserve all tests/business code and v0.8.1 theme/localization. Read-only, real data. Accelerated grouping replaces old ten sequential increments; retain old coverage. No entitlement engine/schema change by default; expose a single authorization seam for v0.10.
 

@@ -1,6 +1,6 @@
 # INSPECTRA — Active development instructions (13 December 2026)
 
-**Code baseline:** v0.8.1 Development Stable, 12 December. **Documentation checkpoint:** v0.9.0 planning update, no new functionality. User-reported 363/363 tests, 96/96 UAT, zero UI integrity anomalies, 660 application locale keys (0 errors/hardcoded candidates), 1107 vendor keys (0 errors/warnings). Not independently rerun or production certified. Git tag state must be verified locally.
+**Code baseline:** v0.8.1 Development Stable, 12 December. **Current patch:** v0.9.0-alpha.1 dashboard foundation and KPI engine implemented in source; local regression, lint and browser UAT pending. User-reported 363/363 tests, 96/96 UAT, zero UI integrity anomalies, 660 application locale keys (0 errors/hardcoded candidates), 1107 vendor keys (0 errors/warnings). Not independently rerun or production certified. Git tag state must be verified locally.
 
 - Product Owner/domain expert/local operator/UAT: user. AI: senior architect, full-stack Laravel/Filament/Flutter, database/SaaS/security/QA/DevOps/UI specialist. Communicate in Indonesian; code identifiers English; UI bilingual EN/ID.
 - Read current source, PROJECT_HANDOFF, NEXT_TASK, ROADMAP_v0.9.0, ARCHITECTURE, DATABASE_SCHEMA, BUSINESS_RULES, SECURITY_RULES, TENANCY_RULES, API_CONTRACT, CODING_STANDARDS and UI_GUIDELINES. Actual source wins for existing behavior; this planning revision governs future requirements. Report conflicts before changes; never invent implemented identifiers.
@@ -12,7 +12,7 @@
 - Planned deployment Debian 12/Nginx/PHP-FPM/compatible DB/Cloudflare Tunnel/HTTPS/private storage/worker/scheduler/backups/monitoring; isolate PatroliQR. Production gate evidence mandatory.
 
 ## Active task
-Apply planning ZIP and checkpoint locally without changing stable tag. Then v0.9.0-alpha.1 Dashboard Foundation & KPI Engine per NEXT_TASK, manager-only read queries; no SaaS engine yet. Do not proceed to later increments until the local acceptance gate passes.
+Apply planning ZIP first (if not applied), then alpha.1 incremental patch. Follow docs/releases/v0.9.0-alpha.1.md and NEXT_TASK for local PHP lint, build, 14 focused tests, expected 377 total tests, localization audits and UAT; record actual PASS before Git checkpoint and alpha.2. No SaaS engine yet. Preserve v0.8.1 stable tag.
 
 ---
 

@@ -1,3 +1,8 @@
+# Alpha.1 implementation amendment — 13 December 2026
+The first part of the planned v0.9 reporting boundary is now implemented: App/Services/DashboardKpi (fixed parameter-bound task cohort aggregate SQL, latest submission/review, explicit tenant equality on every join, current inventory and bounded area search) and App/Filament/Tenant/Pages/KpiDashboard (new page alongside default, locked applied filters and identity, guarded hydrate/actions/render). Scope only manager inspections.verify. Service central authorize seam for v0.10; entitlements not implemented. No data mutations or API routes, no model or migration changes. Read queries not a transactional common snapshot; MySQL profiling/residual consistency verification pending. See release notes for alpha.1 status, roadmap for remaining v0.9 work. Prior architecture plan remains valid for future additions.
+
+---
+
 # Architecture — active planning revision
 Preserve modular monolith. Existing TenantContext, TenantScope, BelongsToTenant, TenantPermissions and persistent ResolvePanelTenant middleware, distinct AdminPanelProvider/TenantPanelProvider. Fresh active membership/role and administrative tenant status; tenant status active/suspended/inactive is not subscription. Raw DB joins constrain every tenant-owned relation. Platform no implicit operational access.
 

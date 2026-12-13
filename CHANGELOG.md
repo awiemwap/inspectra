@@ -1,3 +1,17 @@
+# Changelog — current release
+
+## v0.9.0-alpha.1 — 2026-12-13 (local acceptance pending)
+- DashboardKpi read-only engine: strict UTC dates/current tenant area, current asset inventory and non-cancelled due cohort, latest independently approved review time and overdue/cancelled/anomaly states.
+- New manager-only tenant KPI page, retain Filament default dashboard; guarded locked state, existing theme and EN/ID (39 added keys).
+- Add 14 DashboardKpiTest test methods, target 377 total. Exact SQL 6 scenario groups tested on standalone SQLite, static catalog parity/reference checks; Laravel lint/runtime/UAT pending, not production certified.
+- No migration/dependency changes; no SaaS entitlement code.
+
+## v0.9.0 planning — 2026-12-13
+Documentation-only synchronized commercial roadmap and four specs plus accelerated release plan. Existing v0.8.1 stable code and tag preserved.
+
+---
+
+# Prior changelog (historical)
 # Changelog
 ## 0.0.1 — Documentation starter
 Initial proposed blueprint; runtime not installed or tested.
