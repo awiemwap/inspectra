@@ -1,3 +1,16 @@
+# Tenancy — new commercial design
+Existing TenantContext, TenantScope and BelongsToTenant; TenantPermissions checks authenticated user, fresh active membership/tenant. Separate /admin and /app/{tenant}; admin manages commercial metadata, no default operational data access. Tenant status separate from subscription.
+- Provision verified session user only; unique slug, atomic owner membership/trial, idempotency and DB uniqueness; no client-selected tenant or role. Do not auto-attach existing account/tenant without verified authorization.
+- Global published pricing can be public; settings platform-only. Subscription/override/add-on/usage/order/invoice/payment/trial/events exactly one tenant. Derive tenant from trusted fresh context, never client. Platform actions fresh admin and explicit target.
+- All queries/joins/validation/relationships/jobs/import/export/cache/storage/notifications scoped; composite keys tenant_id+identifier, filter and deliver artifact with fresh authorization. Avoid persistent authorization cache; clear async context and invalidate policy/version changes.
+- UI hints advisory; permission AND lifecycle AND feature AND quota. Revoked/inactive member or administrative suspension always denied. Isolated marked optional sample data, no deletion of real customer data. Mobile partition user+tenant and protect/clear logout. Test two tenants/users, revoked membership, direct URL/tampered Livewire, export key, concurrency/registration isolation.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Tenancy rules
 Resolve tenant from authenticated membership and validated selection, never trust request tenant_id alone. Fail closed if missing. Scope queries, route binding, policies, validation uniqueness, relationships, exports, jobs, cache, storage and notifications. Composite tenant foreign keys prevent cross-tenant relations. Platform admin has no default access to tenant operational data; support access explicit, limited and audited. Test tenant A against tenant B for read/write/list/export/download, nested relationships and jobs. Local mobile data partitioned by tenant and user; clear or protect on logout.
 

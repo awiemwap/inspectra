@@ -1,3 +1,18 @@
+# Security — active commercial additions (planned)
+- Fresh active membership/tenant/admin checks then role+permission+subscription+feature+quota; fail closed for invalid/missing/unknown state, no Owner bypass, no platform implicit operational access.
+- Every resource/page/widget, Livewire hydration/actions, policy/service, API/mobile, job, import/export and download rechecks server authority. Never trust request tenant_id/user_id/role/feature/quota/subscription/price. Scope joins, jobs/cache, storage and artifact delivery; async establishes explicit tenant/actor/system, rechecks and clears context.
+- Public registration: CSRF, secure session rotation, password validation/hash, signed expiring verification, password reset throttling, generic anti-enumeration, server-side Cloudflare Turnstile with hostname/action and replay/expiry verification, fail closed for invalid/unavailable verification. Rate limit normalized identifier/IP privacy-aware; CAPTCHA not sole control. Terms version/timestamp, privacy consent; never log passwords/verification tokens/secret; guard is_super_admin/role fields.
+- Verified provisioning: unique slug/idempotency keys, payload conflict, transactional owner/tenant/trial/audit; no cross-tenant linkage/partial data. Trial abuse control auditable, shared IP alone not identity.
+- Quotas: consistent tenant/subscription locking/current read before mutation+usage/audit, bounded bulk/import, idempotent retry. Private evidence/branding/payment uploads content validation and quota reservation; no symlink/user-controlled path, safe cleanup/reconciliation. MySQL parallel tests mandatory.
+- Payments: fresh admin approval, invoice/amount/currency/revision match, immutable snapshot, unique activation transaction, no card data, private proof authorization.
+- HTTPS/trusted proxy, secure/HttpOnly/SameSite cookies, APP_DEBUG=false, SMTP TLS, restricted queue/db/fs, encrypted backups/restore, log redaction, vulnerability/penetration testing and no unresolved critical/high. Existing GPS spoof/replay residual risk requires validation; no false protection claim. Follow PRODUCTION_READINESS.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Security
 Private uploads with authorized download, size/type validation and safe filenames. Sanctum tokens revocable; TLS production; rate limits and CSRF for web. Password hashing via framework. No secrets in Git or chat. APP_DEBUG=false production. Separate dev/test databases and least privilege accounts. Never run destructive migration on production. Audit sensitive changes; avoid logging credentials. Backup and restore verification. Offline data minimized and protected. Test IDOR, privilege escalation, upload abuse, mass assignment and tenant leakage before release.
 

@@ -1,3 +1,32 @@
+# Commercial software requirements — planned additions
+Original FR01–FR10 retained historically; additional acceptance contracts below. New functionality planned, not implemented.
+
+| ID | Priority | Requirement | Acceptance |
+|---|---|---|---|
+| FR11 | P0 | Dashboard/reporting | Tenant KPI definitions, numerators/denominators/cohorts/timezone; readiness, compliance, findings/risk, WO/SLA, location/PIC, executive views, filters and CSV/XLSX/PDF; no fake data |
+| FR12 | P0 | Plans and entitlements | Stable registry; versioned configurable pricing/features/quotas, overrides/add-ons; lifecycle+role+permission+feature+capacity enforced on all paths; Owner no bypass |
+| FR13 | P0 | Quotas | Users/locations/assets/templates/storage, optional API/notification usage; atomic concurrency, downgrade preserves data; MySQL parallel test |
+| FR14 | P0 | Public web | Bilingual responsive product/benefits/features/demo preview/pricing/FAQ/trial/login/register/privacy/terms/contact |
+| FR15 | P0 | Registration | Verified email, Turnstile server check, rate limits, secure password/reset, terms version/time/consent, unique slug, transactional idempotent provisioning; owner only, no superadmin |
+| FR16 | P0 | Trial | Configurable default 14 days no card; server expiry, remaining days, reminders/upgrade, read-only grace, abuse protection, audit/conversion; no auto deletion |
+| FR17 | P0 | Onboarding | Verified email/company → first location → asset → template → schedule → inspection; resumable; optional marked sample data P1 |
+| FR18 | P0 | Manual billing | Plan/order, immutable invoice, transfer instructions, private payment proof, verified admin approval, status/expiry/extensions/add-ons/upgrade/downgrade, transactional audit; no card data |
+| FR19 | P0 | Notifications | Verification/reset/trial/billing email, tenant-scoped dedup jobs; advanced escalation P1 |
+| FR20 | P1 | REST/mobile | Version contract, authentication/revocation, tenant/role/feature checks, QR/task/evidence flows |
+| FR21 | P2 | Offline/integrations | Tenant/user storage, idempotency, stale revision/conflict tests; defer if unsafe |
+| NFR01 | P0 | Security | TLS/private storage, least privilege, tenant isolation, redacted audit, privacy/retention/terms, no unresolved critical/high |
+| NFR02 | P0 | Reliability | Regression/UAT, integrity, concurrency, load/query profile, backup/restore, scheduler/queue, monitored pilot/rollback |
+| NFR03 | P0 | UX | Responsive accessible EN/ID with existing themes, stable stored codes, no hardcoded labels |
+| NFR04 | P0 | Deployment | Separate INSPECTRA service; no disruption to PatroliQR |
+
+See detailed specs and PRODUCTION_READINESS. Acceptance evidence, not schedule, determines readiness.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Software requirements
 | ID | Requirement | Acceptance |
 |---|---|---|

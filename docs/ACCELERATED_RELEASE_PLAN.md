@@ -1,0 +1,20 @@
+# Accelerated commercial release plan — target 31 December 2026
+Planning as of 13 Dec; baseline v0.8.1 stable user-reported. Dates targets not guarantees; do not trade tenant isolation/data integrity/security for speed. P0 secure web SaaS is cut line; P1 optional; P2 after release. Parallelize conceptual design but integrate/test cohesive increments, not giant patches.
+
+| Dates Dec | Version / priority | Increment & dependency | Acceptance |
+|---|---|---|---|
+| 13–14 | v0.9 P0 | alpha.1 KPI foundation; alpha.2 operational KPIs; alpha.3 location/PIC/executive filters; alpha.4 exports/hardening | local regression/UAT per increment, actual KPI definitions, auth and private exports; MySQL profile |
+| 15–17 | v0.10 P0 | registry/versioned plans/overrides/add-ons; lifecycle minimum; atomic quotas; legacy tenant mapping | fail closed and owner bypass tests, expiry policy, MySQL concurrency; all service entrypoints covered |
+| 18–19 | v0.11 P0 | public site/pricing, verification/reset/Turnstile, atomic self-registration/trial, basic onboarding; requires v0.10 | verified end-to-end registration no admin approval, duplicate/rollback/tenant isolation, trial expiry, essential email |
+| 20 | v0.12 P0/P1 | essential email/outbox/retry/reminders, escalation as feasible; use existing work/SLA | worker/scheduler and fresh recipient scope, retries/dedup; advanced notifications may defer |
+| 21 | v0.13 P0 | subscription order/immutable invoice/manual transfer/proof/admin approval/activation/up-down/extensions; existing lifecycle | verified activation only, concurrency/idempotency, invoice integrity, grace/retention |
+| 22–23 | v0.14 P1 | REST/auth/revocation; reuse services and entitlements | security/contract tests, not required if web SaaS P0 not yet stable |
+| 24–26 | v0.15 P1 | Flutter MVP online inspection with API; offline defer | actual device UAT, tenant-user partition, feature and evidence security |
+| 27–30 | v0.16 P0 | hardening/pilot: MySQL concurrency, security, load/profile, HTTPS/private storage, deploy isolation, backups/restore, SMTP/queue/scheduler, monitoring, privacy/terms and ops | ALL production gates, representative pilot and rollback |
+| 31 | v1.0 conditional P0 | commercial release approved only on evidence | full regression/UAT/integrity/security/operational go-live sign-off |
+
+## Feasibility and decisions
+Dashboard+reports in two days, full entitlements in three, signup in two, billing one day and production pilot four days are aggressive. Most critical path: v0.9 → registry/lifecycle/quota → registration/trial → billing/notification → commercial hardening. Start threat model, test design and staging preparation continuously; production-specific gates not postponed solely to final 4 days. Verification/reset must work in v0.11 (v0.12 enhances notifications, not dependency inversion). Subscription lifecycle/plan trial seeding in v0.10 (do not wait until v0.13). Legacy tenants explicitly migrated before enforcement. Existing core remains intact.
+If slipping, defer v0.14/v0.15 and use 22–26 Dec to finish P0 and hardening; advanced notifications/sample data/advanced onboarding P1; online web-only commercial release acceptable if ALL P0 confirmed. P2: offline v1.1 if unstable, automated payments, WhatsApp automation, custom domains, SSO, advanced designer, AI predictive maintenance, template marketplace, IoT, ERP. Never announce unavailable features as delivered. If any P0 gate unmet, postpone release or controlled staging/pilot; no production-ready declaration.
+## Execution
+Per increment inspect source and docs, implement actual code/tests, static lint and localization, ZIP repo-relative+integrity, install instructions, SQLite guarded local tests full regression, focused UAT, Git checkpoint after PASS. Full UAT at stable, consolidate docs. Use exact source from checkpoint, keep v0.8.1 tag unchanged, no business code in planning ZIP. User handles installs/tests/browser/Git. Evidence distinguishes static vs local vs MySQL/pilot. Final gates PRODUCTION_READINESS. P0 unresolved critical/high security blocks all public commercial access.

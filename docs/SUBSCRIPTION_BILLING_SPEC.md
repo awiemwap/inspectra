@@ -1,0 +1,28 @@
+# Subscription & Manual Billing — planned
+Lifecycle minimum v0.10 (needed by v0.11 trial), full billing v0.13 (21 Dec target). Separate administrative tenant status active/suspended/inactive. Actual v0.8.1 no subscription/billing implementation. Names/state codes proposed; schema in DATABASE_SCHEMA. UTC intervals, fresh server policy, immutable plan-version snapshot.
+
+## Lifecycle contract (proposed)
+Effective state derived from stored state + server clock, not scheduler/client. Time interval starts_at inclusive, ends_at exclusive; grace_ends_at exclusive. Default trial 14 days; grace default proposal 7 days configurable (Product Owner confirm). Administrative suspension/inactive denies ordinary tenant panel regardless of commercial state. Invalid transition/missing plan fails closed.
+| State | Meaning | Read/entitled export | Operational mutation | Billing/upgrade |
+|---|---|---|---|---|
+| trial | starts_at <= now < ends_at | yes with auth | yes within feature/quota | yes |
+| active | paid interval valid | yes with auth | yes within feature/quota | yes |
+| past_due | invoice unpaid at paid period end, transitional recorded state | effective grace/read-only restrictions | no | yes |
+| grace_period | expired trial/paid; within configured grace | yes with auth & entitled export | no create/update/delete/inspection/WO/branding | yes |
+| read_only | grace ended; retention window | yes with auth and entitled export | no incl finishing in-flight operations | yes |
+| suspended | deliberate administrative/commercial hold; distinguish reasons | no routine tenant operational access | no | dedicated authorized billing/support only if policy allows |
+| archived | retention closure, not automatic deletion | no routine access | no | admin-approved recovery only |
+
+Past_due derives effective grace if within grace interval, otherwise read_only; no writable gap. Subscription transition audit persists independently of effective-state computation; scheduler can reconcile status/remind but can't authorize expired writes. In-flight job rechecks before mutation/delivery. Account-level authentication/reset and necessary billing operations do not implicitly grant operational access. Retention/deletion disclosed, controlled and auditable, no automatic deletion on expiry. Data export during grace/read-only requires role and prior valid entitlement, bounded and protected. Final retention/grace terms and suspension recovery need explicit policy approval.
+
+Transitions: verified provisioning→trial; verified approved payment→active; active renewal before expiry extends from current paid end, expired reactivation starts at approval time (proposal); expiry→past_due for unpaid paid period or grace for trial→read_only; explicit suspension/reinstatement based on valid current interval; archive only admin-approved policy, no data deletion. Audit old/new state, plan_version, reason, actor, effective time, revision; unique current subscription. Extensions admin-authorized, reasoned and time-bounded; no silent state overwrite.
+
+## Customer manual billing journey
+Published plan pricing from version; authorized owner chooses plan/billing interval, sees price/currency/terms, confirms order; server snapshots version and calculates integer minor-unit amount (no client-supplied price). Create unique invoice/order idempotently with immutable lines/total/currency/timestamp/payee instructions. Pending until transfer verified; optional proof privately uploaded with size/type/hash and strict tenant authorization. Tenant sees invoice, transfer instructions, payment submission/review status, expiry and upgrade/downgrade request. No card details; never treat upload or client status as confirmed.
+
+## Admin review and activation
+Fresh super-admin check and explicit tenant/invoice, status/revision lock; verify transfer reference, amount/currency and external reconciliation independently of proof; reject/return with reason or approve once. Transaction locks tenant/current subscription/order/invoice/payment in documented global order, checks current read and duplicate transfer/activation, records immutable payment event, state/revision, subscription period/plan and invoice paid linkage. Unique activation per invoice/payment prevents duplicate extension. Duplicate identical requests return existing result; conflicting payload 409. Email after commit, dedup outbox, no secrets in audit. Proof never public, no default tenant ops access.
+Published plan/price changes don't mutate invoice/version. Upgrades/downgrades explicit effective date, preserve data, enforce quota on growth; no implicit proration. Proposed MVP: admin-approved scheduled change at next renewal or explicit separately invoiced immediate upgrade; confirm price/currency/tax/rounding/refund and effective rules before sale. No automatic payment gateway until after release if schedule tight. Add-ons and capacity use dated grants and audit. Show platform metrics trials/active/past due/conversions, invoiced/verified amount by currency and period (do not sum currencies), never claim pending invoice is revenue.
+
+## Acceptance / tests
+UTC instant before/exact expiry, invalid/duplicate transitions, owner billing vs role and tenant isolation, admin fresh checks; no operations after expiry even scheduler offline, grace export auth, no auto delete, downgrade over quota, immutable invoice/published version, amount/currency mismatch, forged proof, private download, simultaneous approval one activation, rollback and idempotent retries, extension audit, notification dedup and reconciliation. SQLite tests + disposable MySQL concurrency. Billing/legal/tax/privacy/retention rules and actual production pilot required. Manual workflow prioritized; gateway P2.

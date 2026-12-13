@@ -1,3 +1,19 @@
+# Active task — after documentation checkpoint
+**v0.9.0-alpha.1 Dashboard Foundation & KPI Engine**. Planning ZIP only; code not started. After applying, verify diff contains only Markdown and commit docs without moving v0.8.1 tag. Reconfirm 363 baseline tests locally, SQLite memory guard.
+
+1. Inspect backend/app/Tenancy/TenantPermissions.php, TenantContext.php, TenantScope.php; TenantPanelProvider; models/migrations for assets, areas, tasks, executions, submissions, reviews; FindingAnalytics, CorrectiveFindingRegistry, WorkOrderSla, existing tests and two inspectra Blade components. Verify actual source, preserve local changes.
+2. Implement cohesive read-only centralized queries, manager-only inspections.verify independently on service/page/action, tenant-derived scope, strictly validated UTC [start,next-day-end) <=366 calendar days and optional scoped area, current counts vs due cohort and approved timestamp. No mutation, no invented readiness, no raw user SQL, no new migration/dependency without justification. Make permission seam easy to extend v0.10; no commercial engine.
+3. Integrate page/widgets without breaking default dashboard for roles or panel theme. EN/ID labels, metric/empty-state components, filter/empty/error states, responsive; show N/A denominator=0 and explicit as-of time/cohort.
+4. Add automated isolation/permission/revocation, foreign area, invalid range, duplicate joins, cancellation, late vs approved on-time, empty cohort, read-only and query-bound tests. Keep all existing tests. Static lint (actual changed PHP), local localization audits and run full regression with /c/php84/php.exe artisan test. State actual executed vs pending.
+5. Produce actual repo-relative incremental ZIP, validate archive; installation instructions, focused UAT (manager/inspector/viewer, tenant A/B, empty data, date boundaries, mobile light/dark EN/ID), DB unchanged. After user confirms PASS, git checkpoint then alpha.2. No production deployment.
+Later grouping and KPI contracts in ROADMAP_v0.9.0; schedule in ACCELERATED_RELEASE_PLAN.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.

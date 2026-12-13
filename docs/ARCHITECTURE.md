@@ -1,3 +1,21 @@
+# Architecture — active planning revision
+Preserve modular monolith. Existing TenantContext, TenantScope, BelongsToTenant, TenantPermissions and persistent ResolvePanelTenant middleware, distinct AdminPanelProvider/TenantPanelProvider. Fresh active membership/role and administrative tenant status; tenant status active/suspended/inactive is not subscription. Raw DB joins constrain every tenant-owned relation. Platform no implicit operational access.
+
+## Planned logical boundaries (not existing classes)
+- v0.9 read-only KPI/query engine: validated filters, manager permission, aggregates, consistent cohort, private bounded exports, reuse FindingAnalytics and WorkOrderSla semantics; entitlement seam only, no mutation or engine yet.
+- v0.10 central registry/entitlement/quota: versioned config, lifecycle+permission+feature+quota conjunction, transactional current read/lock, quota mutation+audit same transaction, async recheck. Shared service across UI/API/mobile/import/export/jobs. No executable tenant definitions or client authority.
+- v0.11 registration/public onboarding: public CSRF/session/Turnstile/rate limits, verified identity, transactional idempotent tenant+owner+trial provisioning, post-commit email, private data. Legacy tenant migration must be explicitly mapped; do not silently grant unlimited access or deny service.
+- v0.10 lifecycle minimum required for v0.11; v0.13 completes billing, plan-version snapshot, immutable invoice lines, unique payment activation, audit. Expiry checked server side, not scheduler only.
+- v0.14 REST and v0.15 Flutter use same services; token revocation/tenant-user partition. Offline later if unstable.
+- Existing UI support classes in app/Support/Ui, metric/empty-state Blade, en/id; public site separate from tenant theme; branding security intersects entitlement.
+Infrastructure planned Debian 12/Nginx/PHP-FPM/verified DB/Cloudflare Tunnel HTTPS, dedicated routes/vhost/db account/private storage, worker/scheduler, encrypted backup/restore and monitoring. Isolate PatroliQR. MySQL concurrency/load/security and rollback mandatory before production. No migrations in planning.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Architecture
 Modular monolith, API-first, monorepo backend/ and mobile/. Laravel + Filament panels /admin and /app; REST /api/v1; Sanctum mobile tokens. Shared database with tenant_id, server-resolved context, policies and composite tenant foreign keys. Modules Tenancy, Organization, Assets, Inspection, Findings, WorkOrders, Patrol, Reporting, Subscription. Services shared by web/API. Flutter feature-based, Riverpod, Dio, Drift/SQLite, secure storage. Local database queue/cache/session and private disk; production Redis and private S3-compatible storage when justified. Apache document root backend/public; production Nginx/PHP-FPM. Versions pending compatibility check. No microservices initially.
 

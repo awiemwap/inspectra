@@ -1,3 +1,20 @@
+# Current handoff — v0.9.0 Planning, 13 December 2026
+Code baseline v0.8.1 Development Stable (12 Dec); user-reported 363/363 automated tests, 96/96 final UAT, 0 UI integrity anomalies, 660 application translations 0 errors/candidates, 1107 vendor 0 errors/warnings. Stable tag/push verify locally. No production readiness nor runtime re-execution claimed.
+Source and separate stable documentation unpacked; shared Markdown contents match after newline normalization. Actual code takes precedence: composer.lock Laravel v13.46.0, Filament v5.12.5, Livewire v4.4.12; /admin, /app/{tenant}, welcome and private branding route; no API routes/commercial registration, entitlements or billing. Existing subscription.manage is role-only. User has email_verified_at but does not implement MustVerifyEmail in source. Existing TenantPermissions inspections.verify = Owner/Admin/Supervisor, reports.view includes Viewer, dashboard.view all roles. Actual finding states open/closed, WO item assigned/in_progress/remediated/verified; historical conceptual state list is not schema. Source has distinct approvals with inspection_reviews.reviewed_at, decision approve/return; no need to infer completion from submission. Existing UI preference migration generates names dynamically; older source inventory omission corrected in DATABASE_SCHEMA. No standalone full dashboard, only default Filament Dashboard and existing FindingAnalytics/FindingAnalyticsPage. Source archive includes two empty backend files named 1, and 2027-01-31, (not modified; inspect accidental tracked artifacts before release).
+Code source reviewed: backend app/Tenancy, Models, Services, Providers/Filament, Support/Ui, migrations and PHPUnit configuration/representative guards. Source archive contains no vendor; runtime not attempted. No business source modified.
+
+## Working environment
+C:/Projects/inspectra (backend subdir); Windows Git Bash, /c/php84/php.exe, MySQL inspectra_dev, Node 24/Vite. Automated tests SQLite memory with pre-migration safety guard, never destructive dev commands. GitHub awiemwap/inspectra. Production Debian 12/Nginx/Cloudflare Tunnel planned; isolate PatroliQR. No secrets in archive or commits.
+
+## Resume
+Read AGENTS, NEXT_TASK, ROADMAP_v0.9.0, architecture/schema/security/tenancy/business/API/UI/coding standards. New master commercial decisions in four new specs and ACCELERATED_RELEASE_PLAN, source baseline preserved. Apply docs-only ZIP and Git checkpoint; then alpha.1 KPI engine. No premature entitlement implementation. See old release notes for earlier history; old roadmap numbering superseded. Deadline 31 Dec conditional; P0 secure web before P1 API/mobile. No tag move. All code changes require new incremental ZIP/tests/lint/targeted UAT and local PASS.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.

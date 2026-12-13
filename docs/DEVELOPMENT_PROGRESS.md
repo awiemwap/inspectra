@@ -1,3 +1,19 @@
+# Active checkpoint — 13 December 2026
+| Module | Actual status |
+|---|---|
+| v0.1–v0.8 | Development stable: tenancy, locations, assets, QR, templates, scheduling, execution, corrective actions |
+| v0.8.1 | Development stable, UI Foundation/theme/branding/preferences/localization |
+| v0.9.0 | Planning synchronized in this ZIP; dashboard code NOT started |
+| v0.10–v0.16, v1.0 | Planned only; gates not run |
+
+User-reported 12 Dec baseline: 363/363 tests, 96/96 final UAT, zero DB/UI integrity anomalies (UI audit scope limited), 660 app translation keys zero errors/candidates, 1107 vendor keys zero errors/warnings. Tag/push not independently verified. Source and stable docs text equivalent after normalizing line endings. Source inspection confirms composer.lock versions, tenancy classes, FindingAnalytics, existing UI and review timestamps; no new code/migration. Planning update requires local docs checkpoint then alpha.1. No new tests expected for docs-only phase; no runtime regression rerun. See ACCELERATED_RELEASE_PLAN; do not mark future milestones complete.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.

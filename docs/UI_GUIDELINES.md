@@ -1,3 +1,17 @@
+# UI — current foundation and planned SaaS
+Existing ThemeRegistry, ThemeResolver, PanelTheme, TenantPresentation, PlatformThemeSettings, tenant branding/assets, UserPreferences and policy, persistent locale EN/ID. Presets corporate/minimalist/professional/compact; sidebar/top nav; light/dark/system; comfortable/standard/compact. Protect corporate primary and attribution, private logo/favicon, code-owned allowlists, no executable tenant content. Reuse metric/empty-state Blade components. Stable stored codes, localized display.
+- v0.9: explicit KPI numerator/denominator/cohort/as-of UTC, N/A not false zero, real data, validated filters, clear error/empty/loading, separate current vs cohort; accessible responsive light/dark charts/tables.
+- Public v0.11: modern responsive EN/ID product overview/benefits/features/demo preview (synthetic only)/published pricing comparison/FAQ/start trial/login/register/privacy/terms/contact; separate from tenant theme.
+- Onboarding progress/resume verified email/company/first location/asset/template/schedule/inspection; mark optional sample data, no destructive cleanup.
+- Trial day/expiry, upgrade CTA, read-only notice, quotas and reason for blocked operation, order/invoice/proof/status/expiry; platform config plans/versions/features/quotas/trials and conversion metrics. Hide forbidden controls but enforce on server. Remove branding only if entitlement AND platform policy allow.
+- Audit both EN/ID and vendor localization, theme/layout/density/mobile/keyboard/contrast/focus; no hardcoded UI labels.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # UI guidelines
 Clean professional safety dashboard; navy/blue primary, neutral surfaces, semantic warning and danger colors with text labels. Indonesian labels, responsive layouts, accessible contrast and keyboard navigation. Mobile large touch targets, visible offline/sync status, clear errors, QR scan and camera evidence. Never rely on color alone. Separate platform and tenant panels.
 

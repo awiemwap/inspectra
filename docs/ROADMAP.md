@@ -1,3 +1,26 @@
+# Accelerated roadmap (13 December 2026)
+Baseline v0.8.1 stable 12 December (363/363 tests, 96/96 UAT user-reported). Documentation sync only. Target conditional commercial release 31 December 2026.
+
+| Date (Dec) | Version | Scope | Priority |
+|---|---|---|---|
+| 13–14 | v0.9.0 | Dashboard & reporting | P0 |
+| 15–17 | v0.10.0 | Plans, entitlements, quotas, lifecycle foundation | P0 |
+| 18–19 | v0.11.0 | Public site, registration, free trial, essential onboarding and verification/reset | P0 |
+| 20 | v0.12.0 | Notifications & escalation | P0 essential / P1 advanced |
+| 21 | v0.13.0 | Subscription & manual billing | P0 |
+| 22–23 | v0.14.0 | REST/API authentication | P1 |
+| 24–26 | v0.15.0 | Flutter MVP | P1 |
+| 27–30 | v0.16.0 | Production hardening & pilot | P0 |
+| 31 | v1.0.0 | Commercial release only if gates pass | conditional |
+
+ACCELERATED_RELEASE_PLAN gives gates/cut line. Old numbering v0.10 notifications/v0.11 API/v0.12 Flutter/v0.13 offline/v0.14 subscription superseded. Offline sync v1.1+ if unstable; payment gateway, advanced WhatsApp/custom domain/SSO/report designer/AI/marketplace/IoT/ERP P2. Dates never override correctness.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.

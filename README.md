@@ -1,3 +1,27 @@
+# INSPECTRA — Integrated Safety Inspection & Corrective Action Management
+Commercial multi-tenant SaaS for safety assets, locations, QR, dynamic inspection templates, scheduling, inspections, evidence, GPS/geofencing, findings/risk, corrective/preventive actions, work orders, SLA and reports; recurring revenue through planned self-service subscriptions.
+
+## Current status
+v0.8.1 Development Stable (12 Dec 2026): user-reported 363/363 regression tests, 96/96 final UAT, zero UI integrity anomalies, 660 application and 1107 vendor locale keys with zero reported errors. No independent runtime verification in this planning package; not production ready.
+Implemented: v0.1 tenancy, v0.2 locations, v0.3 assets, v0.4 QR, v0.5 templates, v0.6 schedules, v0.7 execution, v0.8 corrective actions, v0.8.1 theme/branding/preferences/localization. Existing Finding Analytics/CSV is narrower than planned reports.
+Planned: v0.9 dashboard/reporting, v0.10 plans/entitlements/quotas, v0.11 public site/self-registration/free trial, v0.12 notifications, v0.13 subscription/manual billing, v0.14 REST, v0.15 Flutter MVP, v0.16 hardening/pilot, conditional v1.0.0 31 December. Offline may follow.
+Panels /admin platform and /app/{tenant} tenant. / currently welcome; commercial web planned; /api/v1 future. Laravel 13.46.0 / Filament 5.12.5 / Livewire 4.4.12 from composer.lock. Planning update changes documentation only, not source, schema or tag.
+
+## Local verification
+From /c/Projects/inspectra/backend in Git Bash:
+- /c/php84/php.exe artisan test
+- /c/php84/php.exe artisan inspectra:audit-localization --strict
+- /c/php84/php.exe artisan inspectra:audit-vendor-localization --strict
+- /c/php84/php.exe artisan inspectra:audit-ui-integrity (pause settings writes).
+Test SQLite memory safety guard mandatory; no destructive DB commands. Docs-only ZIP needs no migration, dependency install or build.
+Start AGENTS.md → docs/PROJECT_HANDOFF.md → docs/NEXT_TASK.md. Current plans: docs/ACCELERATED_RELEASE_PLAN.md, docs/ROADMAP_v0.9.0.md and four new SaaS specs. Read PRODUCTION_READINESS before go-live.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.

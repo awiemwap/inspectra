@@ -1,3 +1,26 @@
+# Open technical debt and commercial dependencies
+All original D01–D18 remain open except where future evidence demonstrates closure. D17 report snapshot/export/query work is P0 for v0.9 release quality; D18 subscription now P0, API/mobile P1, offline P2. Promote monitoring, scheduler and query/load hardening to commercial gate. No automatic closure from docs.
+| ID | Priority | Risk / closure evidence |
+|---|---|---|
+| D19 | P0 | Entitlement bypass across policy/service/Livewire/jobs/export/API; unregistered feature and revoked membership matrix PASS |
+| D20 | P0 | Atomic users/locations/assets/templates/storage quotas including reservations/bulk/import and current-read locks; disposable MySQL parallel test + reconciliation |
+| D21 | P0 | Legacy tenant subscription mapping, downgrade and disabled-feature completion rules; migration rehearsal and actual denial/retention tests |
+| D22 | P0 | Public auth and verified provisioning, duplicate requests, slug race, Turnstile outage, abuse, terms/privacy; adversarial UAT + DB rollback tests |
+| D23 | P0 | Trial UTC expiry independent of scheduler, grace/read-only/suspend transitions and reminders; clock-boundary tests |
+| D24 | P0 | Manual invoice immutable, payment double approval/replay, currency mismatch, private proof; transaction and audit tests |
+| D25 | P0 | SMTP TLS/verification/reset/notification delivery, scheduler/worker, failure/retry, monitoring; staging drill |
+| D26 | P0 | Privacy terms, retention/deletion, refund/tax and billing operations; approved explicit business/legal policies before customer acceptance |
+| D27 | P0 | Public deployment isolation from PatroliQR, backup/restore, load/EXPLAIN, dependency security, actual pilot |
+| D28 | P1 | API/mobile token/revocation and safe device evidence; feature parity and mobile UAT or defer |
+| D29 | P2 | Offline synchronization, advanced gateway/WhatsApp/integrations after release if not stable |
+| D30 | P1 | Two empty tracked-looking source artifacts (backend/1, and backend/2027-01-31,) investigate cleanup in own reviewed patch; no change here |
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Technical debt register
 All items open unless independently verified. P0 blocks production; P1 required before broad rollout; P2 improvement. Owner: project maintainer until assigned.
 

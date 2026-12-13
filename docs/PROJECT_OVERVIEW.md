@@ -1,3 +1,15 @@
+# Product overview — active commercial plan
+INSPECTRA: Integrated Safety Inspection & Corrective Action Management; scalable, secure, configurable, modular B2B recurring-revenue SaaS with minimal manual administration. Offices, factories, hotels, hospitals, warehouses. Shared database, separate platform/tenant panels, future one mobile app for authorized memberships. Safety categories APAR, hydrant, sprinkler, fire alarm, patrol; configurable asset templates support safety categories, not a claim that every dedicated module exists. Maintenance/incidents and broader life safety future scope.
+Existing: tenancy, locations (site/building/floor/area), assets/dynamic attributes, QR identity, immutable published templates, recurring/manual scheduling, assigned execution, draft/evidence/GPS/QR, independent review, risk/action planning, WO/SLA/verification, limited Finding Analytics/CSV, v0.8.1 themes/branding/preferences/localization.
+Planned: dashboard/report engine; code-owned feature registry with versioned configurable plans, overrides/add-ons/quotas; lifecycle; responsive public site, pricing, self-registration/email verification, transactional owner+tenant+trial provisioning, onboarding; manual invoices and verified payments; notifications; API/mobile/offline. No manual approval required for trial after verification.
+P0: secure core web, reports, entitlements/quotas, lifecycle, trial, onboarding, manual billing, essential email, hardening. API/mobile P1; offline/gateway, advanced WhatsApp, SSO/custom domains, report designer, AI, marketplace, IoT/ERP P2. Bilingual UI EN/ID, UTC persistence, tenant-local display where verified; initial reports explicit UTC. No automatic safety certification. Release 31 Dec conditional.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Project overview
 INSPECTRA targets offices, factories, hotels, hospitals and warehouses. One Android app for multiple customers. Core: tenants, memberships, roles, sites, locations, assets, inspections, findings and work orders. Modules: APAR, hydrant, sprinkler, fire alarm, safety patrol, maintenance, incidents and life safety. Commercial subscriptions and entitlements follow MVP. UI Indonesian; timezone per tenant; timestamps stored UTC. No real customer data during development.
 

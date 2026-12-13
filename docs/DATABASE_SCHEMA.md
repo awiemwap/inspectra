@@ -1,3 +1,36 @@
+# Current schema facts and proposed commercial schema
+## Existing (migration declarations; not live database)
+- Tenants ULID, unique slug, administrative status active/suspended/inactive, timezone. Users numeric ID, email_verified_at and is_super_admin. Membership unique (tenant_id,user_id). Separate future subscription status.
+- Sites → buildings → floors → areas; assets area_id/asset_type_id/is_active; no generic locations or parent_asset_id in implemented assets.
+- KPI actual chains: inspection_tasks(asset_id,due_at,status,assigned_user_id) → inspection_executions(task_id,status) → inspection_submissions(execution_id,revision,submitted_at) → inspection_reviews(submission_id,decision,reviewed_at). Approval decision approve with completed task; do not use submitted_at for approved completion. corrective_findings(submission_id,question_id,status,severity,opened_at); work_order_items(finding_id,work_order_id,status,original_due_at,due_at,remediated_at,sla_breached_at,attempt); work_order_reviews(item_id,attempt,decision,created_at). Join on tenant_id plus key.
+- Migrations 140000–140003: platform_ui_settings/platform_ui_setting_events; tenant_ui_settings/tenant_branding/tenant_branding_events; tenant_branding_assets/tenant_branding_asset_events; user_ui_preferences, tenant_user_ui_preferences, tenant_user_ui_policies and corresponding _events (dynamic names omitted by old inventory).
+
+## Proposed only — names/DDL to validate when implemented
+| Logical table | Fields / invariant |
+|---|---|
+| subscription_plans | code unique, label, active/publish state |
+| subscription_plan_versions | plan_id + revision unique, currency, integer minor-unit price, interval; immutable published version |
+| plan_feature_entitlements / plan_usage_quotas | plan_version_id + registry key unique; enabled or nonnegative limit, explicit unlimited |
+| tenant_subscriptions | tenant_id, version_id, lifecycle state, starts_at, ends_at, grace_ends_at, revision; one current subscription enforced, history retained |
+| tenant_feature_overrides / tenant_quota_overrides | tenant_id + registry key, explicit allow/deny/limit, reason, effective interval, revision; no conflicting active override |
+| subscription_add_ons / tenant_subscription_add_ons | versioned grants/capacity, valid interval, tenant linkage |
+| tenant_usage_counters / usage_reservations | tenant_id/key/period where metered, used/reserved, unique operation ID, reconciliation; atomic capacity |
+| subscription_events | tenant + subscription, actor/system, reason, previous/new state/version, UTC append-only |
+| registration_requests | unique idempotency key, verified user ref, payload hash (no password), slug intent, status/result, expiry |
+| terms_acceptances | user, tenant when provisioned, terms/privacy version, accepted_at, separate consent |
+| trial_records | tenant, trial version/time boundaries, abuse signals hashed/retained minimally, conversion history |
+| subscription_orders / invoices / invoice_lines | tenant, plan version, status, unique invoice number, immutable currency/quantity/price/total/time snapshot |
+| payment_submissions / payment_events | tenant+invoice composite ref, private proof/hash, amount/currency, transfer ref, review actor/status/reason/time; unique accepted activation |
+| onboarding_progress / notification_outbox | tenant/user or event dedup key, steps/times/result/retries, no secrets |
+
+Tenant-owned tables require tenant_id, composite (tenant_id,id) FK where applicable and tenant+status/date indexes; restrict history deletion. Global catalogs platform-authorized. UTC, integer money, immutable snapshots, locks and revisions, transactional idempotency. Backfill existing tenant subscriptions explicitly before fail-closed enforcement. Validate MySQL EXPLAIN; no speculative migrations. Historical conceptual names below are not actual tables.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Conceptual schema (not migrations)
 Business IDs ULID; tenant-owned rows tenant_id NOT NULL; unique (tenant_id,id) for composite references. Global users and tenants; tenant_users membership unique (tenant_id,user_id). Tenant-scoped roles/permissions and site access. Platform roles separate.
 - sites -> locations (parent_id, site_id; prohibit cycles)

@@ -1,3 +1,25 @@
+# INSPECTRA — Active development instructions (13 December 2026)
+
+**Code baseline:** v0.8.1 Development Stable, 12 December. **Documentation checkpoint:** v0.9.0 planning update, no new functionality. User-reported 363/363 tests, 96/96 UAT, zero UI integrity anomalies, 660 application locale keys (0 errors/hardcoded candidates), 1107 vendor keys (0 errors/warnings). Not independently rerun or production certified. Git tag state must be verified locally.
+
+- Product Owner/domain expert/local operator/UAT: user. AI: senior architect, full-stack Laravel/Filament/Flutter, database/SaaS/security/QA/DevOps/UI specialist. Communicate in Indonesian; code identifiers English; UI bilingual EN/ID.
+- Read current source, PROJECT_HANDOFF, NEXT_TASK, ROADMAP_v0.9.0, ARCHITECTURE, DATABASE_SCHEMA, BUSINESS_RULES, SECURITY_RULES, TENANCY_RULES, API_CONTRACT, CODING_STANDARDS and UI_GUIDELINES. Actual source wins for existing behavior; this planning revision governs future requirements. Report conflicts before changes; never invent implemented identifiers.
+- Target conditional commercial release 31 December. P0 secure web SaaS first; REST/mobile P1, offline v1.1+ if needed. ACCELERATED_RELEASE_PLAN replaces prior numbered plans. Read four SaaS specs before implementing.
+- Accelerated approach: consolidate cohesive increments, preserve existing logic, tests and contracts. Avoid unsolicited refactors, risky large patches, unnecessary questions and new dependencies/migrations without justification/approval. Every patch: inspect source/dependencies, implement actual code + tests, localization, docs, PHP lint/static verification, repo-relative incremental ZIP and integrity test, installation commands, local regression + targeted UAT, Git checkpoint on PASS. Stable release full UAT. Never claim unexecuted tests passed. Document assumptions.
+- Windows Git Bash C:/Projects/inspectra/backend; run /c/php84/php.exe explicitly (PHP 8.4), Laravel 13/Filament 5/Livewire 4, MySQL inspectra_dev, Node 24/Vite. Automated tests require testing env, SQLite :memory:, empty DB_URL and actual driver/database guard BEFORE migration. Never migrate:fresh or db:wipe on development DB. MySQL concurrency only disposable DB. Never commit secrets, vendor or private evidence.
+- Preserve TenantContext, TenantScope, BelongsToTenant, fresh membership/permissions, composite FK, tenant-scoped queries/jobs/cache/storage/exports/audit. Fail closed; no client-trusted tenant_id/user_id/role/feature/quota/subscription. Entitlement is conjunctive from v0.10; Owner no bypass, UI-only gating insufficient. Platform admin no default operational data access.
+- Preserve UI Foundation v0.8.1, EN/ID catalogs, theme/resolver, private branding and preference policy, corporate color; no executable tenant content or hardcoded labels.
+- Planned deployment Debian 12/Nginx/PHP-FPM/compatible DB/Cloudflare Tunnel/HTTPS/private storage/worker/scheduler/backups/monitoring; isolate PatroliQR. Production gate evidence mandatory.
+
+## Active task
+Apply planning ZIP and checkpoint locally without changing stable tag. Then v0.9.0-alpha.1 Dashboard Foundation & KPI Engine per NEXT_TASK, manager-only read queries; no SaaS engine yet. Do not proceed to later increments until the local acceptance gate passes.
+
+---
+
+# Historical reference — preserved from v0.8.1 documentation
+
+This section is retained for traceability (line endings normalized). Historical status, proposed names, milestone numbers and pending tasks are superseded by the active planning revision above; actual source determines implemented behavior. Existing security and business constraints remain binding unless explicitly superseded.
+
 # Current authoritative checkpoint — v0.8.1 development stable (2026-12-12)
 
 Alpha.7 user-reported local results: 363/363 automated tests, 96/96 final UAT, zero UI integrity anomalies, 660 application translation keys (zero errors and hardcoded candidates), 1107 vendor keys (zero errors/warnings). Alpha.6.3 includes Hotfix.1 correcting the test exception namespace. These are user-reported results, not independently rerun in this documentation build. Historical pending/target statements below are retained for traceability and superseded by this checkpoint. Stable tag is pending user commit/tag/push. Development stable is not production certification. Next: v0.9.0-alpha.1, read docs/PROJECT_HANDOFF.md and docs/ROADMAP_v0.9.0.md. No business source changes in this documentation package.
