@@ -30,12 +30,15 @@ final class BulkFindingPlanning
     public function apply(array $rows, string $mode, array $input): int
     {
         app(TenantPermissions::class)->authorize('inspections.verify');
+        app(\App\Services\Saas\CommercialGate::class)->authorize($mode === 'risk' ? 'findings.risk' : 'findings.corrective', 'write');
         Validator::make(['rows'=>$rows,'mode'=>$mode,'confirmed'=>$input['confirmed']??false], [
             'rows'=>'required|array|min:1|max:100','rows.*.id'=>'required|string|ulid|distinct:ignore_case',
             'rows.*.risk'=>'required|integer|min:0','rows.*.plan'=>'required|integer|min:0',
             'mode'=>'required|in:risk,plan','confirmed'=>'accepted'])->validate();
         usort($rows,fn($a,$b)=>strcmp($a['id'],$b['id']));
         return DB::transaction(function() use ($rows,$mode,$input) {
+            app(TenantPermissions::class)->authorize('inspections.verify');
+            app(\App\Services\Saas\CommercialGate::class)->authorize($mode === 'risk' ? 'findings.risk' : 'findings.corrective', 'write');
             // Lock in deterministic order before invoking existing individual services.
             foreach ($rows as $row) {
                 $f=CorrectiveFinding::query()->whereKey($row['id'])->lockForUpdate()->firstOrFail();

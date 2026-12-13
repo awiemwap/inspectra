@@ -7,7 +7,7 @@ final class AssetQrLabels {
     private const DIMENSIONS = ['30x30'=>[30,30], '40x50'=>[40,50], '50x70'=>[50,70], '70x100'=>[70,100]];
     public static function sizes(): array { return ['30x30'=>'30 × 30 mm','40x50'=>'40 × 50 mm','50x70'=>'50 × 70 mm','70x100'=>'70 × 100 mm']; }
     public function render(iterable $assets, string $size, bool $singlePage = false): string {
-        app(TenantPermissions::class)->authorize('assets.manage');
+        app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'read');
         if (!isset(self::DIMENSIONS[$size])) throw ValidationException::withMessages(['size'=>'Invalid label size.']);
         [$width,$height] = self::DIMENSIONS[$size];
         $labels=[]; $seen=[]; $renderer=app(AssetQrRenderer::class);

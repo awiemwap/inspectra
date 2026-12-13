@@ -48,9 +48,11 @@ final class ReportExportService
         $identity = $this->identity();
         $writer = app(ReportExportWriters::class);
         $format = $writer->format($format);
+        app(\App\Services\Saas\CommercialGate::class)->authorize('reports.'.$format, 'export');
         $document = $this->document($from, $to, $area, $type, $level);
         $bytes = $writer->encode($document, $format);
         // Revocation or subject change during encoding must not deliver data.
+        app(\App\Services\Saas\CommercialGate::class)->authorize('reports.'.$format, 'export');
         $this->guard($identity);
 
         $mime = match ($format) {

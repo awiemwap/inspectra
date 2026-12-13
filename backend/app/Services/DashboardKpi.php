@@ -7,6 +7,7 @@ use App\Tenancy\TenantPermissions;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -88,13 +89,16 @@ SQL;
 
     public function canView(): bool
     {
-        return app(TenantPermissions::class)->allows('inspections.verify');
+        return app(TenantPermissions::class)->roleAllows('inspections.verify') && (config('inspectra-commercial.enforce') === false
+                || app(\App\Services\Saas\CommercialGate::class)->allows('dashboard.advanced', 'read'));
     }
 
     public function authorize(): string
     {
         // Central commercial entitlement seam for v0.10.0.
-        app(TenantPermissions::class)->authorize('inspections.verify');
+        if (!$this->canView()) {
+            throw new AuthorizationException('Permission denied.');
+        }
 
         return app(TenantContext::class)->id();
     }

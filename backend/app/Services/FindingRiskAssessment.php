@@ -12,11 +12,11 @@ final class FindingRiskAssessment {
  return DB::table('finding_risk_assessments')->where('tenant_id',$f->tenant_id)->where('finding_id',$f->id)->orderByDesc('revision')->get()->all();
  }
  public function classify(string $id,mixed $likelihood,mixed $impact,mixed $notes,int $expectedRevision): void {
- app(TenantPermissions::class)->authorize('inspections.verify');
+ app(TenantPermissions::class)->authorize('inspections.verify'); app(\App\Services\Saas\CommercialGate::class)->authorize('findings.risk', 'write');
  $data=Validator::make(['likelihood'=>$likelihood,'impact'=>$impact,'notes'=>is_string($notes)?trim($notes):$notes],['likelihood'=>'required|integer|between:1,5','impact'=>'required|integer|between:1,5','notes'=>'required|string|max:2000'])->validate();
  DB::transaction(function()use($id,$data,$expectedRevision){
  $f=CorrectiveFinding::query()->whereKey($id)->lockForUpdate()->firstOrFail();
- app(TenantPermissions::class)->authorize('inspections.verify');
+ app(TenantPermissions::class)->authorize('inspections.verify'); app(\App\Services\Saas\CommercialGate::class)->authorize('findings.risk', 'write');
  abort_unless($f->status==='open',409);
  abort_if(DB::table('work_order_items')->where('tenant_id',$f->tenant_id)->where('finding_id',$f->id)->exists(),409,'Finding already assigned to a work order.');
  $key=['tenant_id'=>$f->tenant_id,'finding_id'=>$f->id];

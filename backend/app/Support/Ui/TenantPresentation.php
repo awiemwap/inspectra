@@ -26,6 +26,8 @@ final class TenantPresentation
     public function forTenant(string $id): array
     {
         abort_unless(auth()->user() instanceof User && app(TenantContext::class)->id() === $id, 403);
+        $gate = app(\App\Services\Saas\CommercialGate::class);
+        if (!$gate->allows('branding.custom', 'read')) return array_replace($this->platform(), ['tenant'=>$id]);
         $resolved = app(TenantBrandingSettings::class)->resolved();
         $theme = app(UserPreferences::class)->effectiveTheme($resolved);
         $theme['tokens']['primary'] = $resolved['primary_color'];
@@ -42,6 +44,6 @@ final class TenantPresentation
         }
         return ['theme'=>$theme,'tenant'=>$id,'name'=>$brand['brand_name']??'INSPECTRA',
             'tagline'=>$brand['tagline']??'', 'logo'=>$urls['logo'],'favicon'=>$urls['favicon'],
-            'hide'=>($brand['hide_powered_by']??false)===true];
+            'hide'=>($brand['hide_powered_by']??false)===true && $gate->allows('branding.remove_attribution', 'read')];
     }
 }

@@ -42,6 +42,8 @@ final class TenantBrandingSettings {
  }
  public function history(): array {return DB::table('tenant_branding_events')->where('tenant_id',$this->authorize(true))->orderByDesc('revision')->limit(20)->get()->all();}
  public function save(array $input,int $expected): void {
+  app(\App\Services\Saas\CommercialGate::class)->authorize('branding.custom','write');
+  if (($input['hide_powered_by']??false)===true) app(\App\Services\Saas\CommercialGate::class)->authorize('branding.remove_attribution','write');
   $id=$this->authorize(true);$clean=$this->clean($input);
   DB::transaction(function()use($id,$clean,$expected){abort_unless($this->authorize(true,true)===$id,403);$before=$this->snapshot($id);if($before['revision']!==$expected)throw ValidationException::withMessages(['branding'=>__('inspectra-ui.branding_conflict')]);if($before['settings']===$clean)return;
    $revision=$expected+1;$now=now();$ui=array_intersect_key($clean,PlatformThemeSettings::FIELDS);$brand=array_intersect_key($clean,array_flip(self::BRAND));

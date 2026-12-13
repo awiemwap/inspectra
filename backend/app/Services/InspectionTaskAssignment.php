@@ -11,7 +11,7 @@ final class InspectionTaskAssignment {
   app(TenantPermissions::class)->authorize('templates.view');
   $tenant=app(TenantContext::class)->id();
   $query->where('inspection_tasks.tenant_id',$tenant);
-  if (!app(TenantPermissions::class)->allows('schedules.manage') && !app(TenantPermissions::class)->allows('reports.view')) $query->where('assigned_user_id',auth()->id());
+  if (!app(TenantPermissions::class)->allows('schedules.manage', 'read') && !app(TenantPermissions::class)->allows('reports.view')) $query->where('assigned_user_id',auth()->id());
   return $query;
  }
  public function options(): array {

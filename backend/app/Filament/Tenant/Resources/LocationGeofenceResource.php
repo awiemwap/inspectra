@@ -22,7 +22,7 @@ class LocationGeofenceResource extends Resource {
  public static function getNavigationLabel(): string { return __('inspection-management.geofence_management'); }
  public const TARGETS=['site_id'=>Site::class,'building_id'=>Building::class,'area_id'=>Area::class,'asset_id'=>Asset::class];
  public static function canAccess(): bool {return static::canViewAny();}
- public static function canViewAny(): bool {return app(TenantPermissions::class)->allows('assets.manage');}
+ public static function canViewAny(): bool {return app(TenantPermissions::class)->allows('assets.manage') && app(\App\Services\Saas\CommercialGate::class)->allows('inspections.geofence', 'write');}
  public static function canCreate(): bool {return static::canViewAny();}
  public static function canEdit(Model $record): bool {return static::canCreate() && $record->tenant_id===app(TenantContext::class)->id();}
  public static function canView(Model $record): bool {return static::canEdit($record);}
@@ -36,7 +36,7 @@ class LocationGeofenceResource extends Resource {
  public static function targetLabel(Model $record): string {foreach(self::TARGETS as $key=>$model) if($record->$key) { $target=$model::find($record->$key); return __('inspection-management.'.str_replace('_id','',$key)).': '.($target?->code??''). ' '.($target?->name??''); } return __('inspection-management.unknown');}
  public static function table(Table $table): Table {return $table->columns([TextColumn::make('target')->label(__('inspection-management.target'))->state(fn(Model $record)=>self::targetLabel($record)),TextColumn::make('latitude')->formatStateUsing(fn($state)=>\App\Support\Ui\LocaleFormat::numeric($state,6))->label(__('inspection-management.latitude')),TextColumn::make('longitude')->formatStateUsing(fn($state)=>\App\Support\Ui\LocaleFormat::numeric($state,6))->label(__('inspection-management.longitude')),TextColumn::make('radius_meters')->formatStateUsing(fn($state)=>\App\Support\Ui\LocaleFormat::numeric($state,0))->label(__('inspection-management.radius_meters'))->suffix(' m'),TextColumn::make('max_accuracy_meters')->formatStateUsing(fn($state)=>\App\Support\Ui\LocaleFormat::numeric($state,0))->label(__('inspection-management.max_accuracy_meters'))->suffix(' m'),IconColumn::make('is_active')->label(__('inspection-management.is_active'))->boolean()])->filters([\Filament\Tables\Filters\TernaryFilter::make('is_active')->label(__('inspection-management.is_active'))])->recordActions([EditAction::make()]);}
  public static function persist(array $data,?Model $record=null): LocationGeofence {
-  app(TenantPermissions::class)->authorize('assets.manage'); $tenant=app(TenantContext::class)->id();
+  app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.geofence', 'write'); $tenant=app(TenantContext::class)->id();
   return DB::transaction(function()use($data,$record,$tenant){
    if($record){abort_unless(self::canEdit($record),403);$record=LocationGeofence::query()->lockForUpdate()->findOrFail($record->getKey());}
    $values=validator($data,['latitude'=>'required|numeric|between:-90,90','longitude'=>'required|numeric|between:-180,180','radius_meters'=>'required|integer|between:1,10000','max_accuracy_meters'=>'required|integer|between:1,1000','is_active'=>'required|boolean'])->validate();

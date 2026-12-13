@@ -12,6 +12,7 @@ final class InspectionQrVerification {
    $tenant=app(TenantContext::class)->id();
    $policy=DB::table('tenants')->where('id',$tenant)->lockForUpdate()->value('inspection_qr_policy');
    abort_unless(in_array($policy,['standard','location_only'],true),409);
+   if ($policy==='standard' || $payload!=='') app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'write');
    $asset=Asset::query()->lockForUpdate()->findOrFail($task->asset_id);
    $identity=AssetQrIdentity::query()->where('asset_id',$asset->id)->lockForUpdate()->first();
    $reason=null;

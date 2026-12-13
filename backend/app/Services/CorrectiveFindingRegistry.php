@@ -5,7 +5,7 @@ use App\Tenancy\TenantPermissions;
 use Illuminate\Database\Eloquent\Builder;
 final class CorrectiveFindingRegistry {
  public function query(): Builder {
-  app(TenantPermissions::class)->authorize('templates.view');
+  app(TenantPermissions::class)->authorize('templates.view'); app(\App\Services\Saas\CommercialGate::class)->authorize('findings.corrective', 'read');
   return CorrectiveFinding::query()->select('corrective_findings.*','a.code as asset_code','a.name as asset_name','t.id as task_id','s.revision as revision','f.detail as source_detail','ar.name as area_name')
    ->join('inspection_findings as f',fn($j)=>$j->on('f.tenant_id','=','corrective_findings.tenant_id')->on('f.submission_id','=','corrective_findings.submission_id')->on('f.question_id','=','corrective_findings.question_id'))
    ->join('inspection_submissions as s',fn($j)=>$j->on('s.tenant_id','=','f.tenant_id')->on('s.id','=','f.submission_id'))

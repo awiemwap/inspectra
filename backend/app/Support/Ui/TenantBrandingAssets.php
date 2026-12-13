@@ -23,6 +23,7 @@ final class TenantBrandingAssets {
  }
  public function remove(string $kind,int $expected): void {$this->change($this->authorize($kind,true),$kind,$expected,null,null);}
  private function change(string $id,string $kind,int $expected,?array $meta,?string $png): void {
+  app(\App\Services\Saas\CommercialGate::class)->authorize('branding.custom','write');
   // File creation and reconciliation share the tenant row lock. Never delete old data before commit.
   $created=null;$old=null;
   try{DB::transaction(function()use($id,$kind,$expected,$meta,$png,&$created,&$old){
@@ -38,7 +39,7 @@ final class TenantBrandingAssets {
  }
  public function history(string $kind): array {return DB::table('tenant_branding_asset_events')->where('tenant_id',$this->authorize($kind,true))->where('kind',$kind)->orderByDesc('revision')->limit(20)->get()->all();}
  public function image(string $kind): ?string {
-  $id=$this->authorize($kind);if(!$this->allowed($kind))return null;$m=$this->snapshot($id,$kind)['metadata'];if(!is_array($m)||!is_string($m['path']??null)||!self::validPath($m['path'],$id,$kind)||!is_string($m['sha256']??null))return null;
+  $id=$this->authorize($kind);if(!app(\App\Services\Saas\CommercialGate::class)->allows('branding.custom','read') || !$this->allowed($kind))return null;$m=$this->snapshot($id,$kind)['metadata'];if(!is_array($m)||!is_string($m['path']??null)||!self::validPath($m['path'],$id,$kind)||!is_string($m['sha256']??null))return null;
   try {$disk=Storage::disk('local');if(!$disk->exists($m['path'])||$disk->size($m['path'])>2097152)return null;$bytes=$disk->get($m['path']);return is_string($bytes)&&strlen($bytes)<=2097152&&hash_equals($m['sha256'],hash('sha256',$bytes))?$bytes:null;} catch (\League\Flysystem\FilesystemException $e) {return null;}
  }
 }

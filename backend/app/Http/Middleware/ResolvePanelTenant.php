@@ -35,6 +35,8 @@ final class ResolvePanelTenant
                 (string) $tenant->getKey()
             );
 
+            app(\App\Services\Saas\CommercialGate::class)->authorize(null, 'read');
+
             if ($panel = Filament::getCurrentPanel()) {
                 \App\Support\Ui\PanelTheme::applyTenant($panel);
             }

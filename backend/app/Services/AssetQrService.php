@@ -6,12 +6,12 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 final class AssetQrService {
     public function issue(Asset $asset): AssetQrIdentity {
-        app(TenantPermissions::class)->authorize('assets.manage');
+        app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'write');
         $tenant = app(TenantContext::class)->id();
         if ((string)$asset->tenant_id !== $tenant) throw new AuthorizationException('Cross-tenant QR issuance denied.');
         return DB::transaction(function () use ($asset) {
             $fresh = Asset::query()->lockForUpdate()->findOrFail($asset->getKey());
-            app(TenantPermissions::class)->authorize('assets.manage');
+            app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'write');
             if (!$fresh->is_active) throw new AuthorizationException('Inactive asset.');
             $existing = AssetQrIdentity::query()->where('asset_id',$fresh->id)->first();
             if ($existing) {
@@ -26,7 +26,7 @@ final class AssetQrService {
         }, 3);
     }
     public function resolve(string $payload): Asset {
-        app(TenantPermissions::class)->authorize('assets.view');
+        app(TenantPermissions::class)->authorize('assets.view'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'read');
         abort_unless(preg_match('/\Ainspectra:v1:([a-f0-9]{64})\z/', $payload, $matches),404);
         $identity = AssetQrIdentity::query()->where('token',$matches[1])->whereNull('revoked_at')->firstOrFail();
         return Asset::query()->where('is_active',true)->findOrFail($identity->asset_id);
@@ -34,12 +34,12 @@ final class AssetQrService {
     public function revoke(Asset $asset): AssetQrIdentity { return $this->change($asset,false); }
     public function regenerate(Asset $asset): AssetQrIdentity { return $this->change($asset,true); }
     private function change(Asset $asset, bool $rotate): AssetQrIdentity {
-        app(TenantPermissions::class)->authorize('assets.manage');
+        app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'write');
         $tenant = app(TenantContext::class)->id();
         abort_unless((string)$asset->tenant_id === $tenant,403);
         return DB::transaction(function () use ($asset,$rotate,$tenant) {
             $fresh = Asset::query()->lockForUpdate()->findOrFail($asset->id);
-            app(TenantPermissions::class)->authorize('assets.manage');
+            app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'write');
             if ($rotate && !$fresh->is_active) throw new AuthorizationException('Inactive asset.');
             $q = AssetQrIdentity::query()->where('asset_id',$fresh->id)->lockForUpdate()->firstOrFail();
             if (!$rotate && $q->revoked_at) return $q;

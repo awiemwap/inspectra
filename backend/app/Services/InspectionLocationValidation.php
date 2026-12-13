@@ -11,6 +11,7 @@ final class InspectionLocationValidation {
   return DB::transaction(function() use($taskId,$event,$sample) {
    $tenant=app(TenantContext::class)->id(); $task=InspectionTask::query()->lockForUpdate()->findOrFail($taskId);
    abort_unless(app(InspectionExecutionLifecycle::class)->canOpen($task),403);
+   app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.geofence', 'write');
    abort_unless($event==='start' ? $task->status==='pending' : $task->status==='in_progress',409);
    $execution=InspectionExecution::query()->where('task_id',$taskId)->first();
    if($event!=='start') abort_unless($execution && (int)$execution->inspector_id===(int)auth()->id() && $execution->status==='in_progress',409);

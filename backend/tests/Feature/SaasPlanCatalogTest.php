@@ -107,12 +107,12 @@ final class SaasPlanCatalogTest extends TestCase
         }
     }
 
-    public function test_migration_creates_empty_catalog_without_subscriptions_or_seed_prices(): void
+    public function test_migration_creates_empty_catalog_without_seed_assignments_or_prices(): void
     {
         $this->assertDatabaseCount('subscription_plans', 0);
         $this->assertDatabaseCount('subscription_plan_versions', 0);
         $this->assertDatabaseCount('subscription_plan_events', 0);
-        $this->assertFalse(Schema::hasTable('tenant_subscriptions'));
+        $this->assertDatabaseCount('tenant_subscriptions', 0);
     }
 
     public function test_registry_has_stable_complete_translated_keys(): void
@@ -194,7 +194,7 @@ final class SaasPlanCatalogTest extends TestCase
         $this->published();
         $this->assertDatabaseMissing('tenant_memberships', ['user_id' => $admin->id]);
         $this->assertFalse(app(TenantPermissions::class)->allows('dashboard.view'));
-        $this->assertFalse(Schema::hasTable('tenant_subscriptions'));
+        $this->assertDatabaseCount('tenant_subscriptions', 0);
     }
 
     public function test_revocation_freshly_denies_all_catalog_entrypoints(): void

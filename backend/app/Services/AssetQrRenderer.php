@@ -10,7 +10,7 @@ use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
 final class AssetQrRenderer {
     public function identity(Asset $asset): ?AssetQrIdentity {
-        app(TenantPermissions::class)->authorize('assets.manage');
+        app(TenantPermissions::class)->authorize('assets.manage'); app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr', 'read');
         if ((string)$asset->tenant_id !== app(TenantContext::class)->id()) throw new AuthorizationException('Cross-tenant QR access denied.');
         $fresh = Asset::query()->findOrFail($asset->getKey());
         if (!$fresh->is_active) throw new AuthorizationException('Inactive asset.');
