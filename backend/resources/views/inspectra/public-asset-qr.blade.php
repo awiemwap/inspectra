@@ -30,21 +30,54 @@
             </dl>
         </section>
         <section class="qr-public-card">
-            <h2>{{ __('core.public_qr_history') }}</h2>
+            <h2>{{ $asset['resultsEnabled'] ? __('core.public_qr_history_year') : __('core.public_qr_history') }}</h2>
             @if(!$asset['historyAvailable'])
                 <p>{{ __('core.public_qr_history_unavailable') }}</p>
-            @elseif(!$asset['history'])
-                <p>{{ __('core.public_qr_history_empty') }}</p>
             @else
-                <p class="qr-public-muted">{{ __('core.public_qr_history_limit') }}</p>
-                <ol class="qr-public-history">
-                    @foreach($asset['history'] as $row)
-                        <li>
-                            <div><strong>{{ $row['date'] }}</strong><span>{{ __('core.public_qr_reviewed_date', ['date'=>$row['reviewed']]) }}</span></div>
-                            <span class="qr-public-state">{{ __('core.public_qr_approved') }}</span>
-                        </li>
-                    @endforeach
-                </ol>
+                @if($asset['resultsEnabled'])
+                    <p class="qr-public-muted">{{ __('core.public_qr_period', ['from'=>\App\Support\Ui\LocaleFormat::timestamp($asset['from'],false),'through'=>\App\Support\Ui\LocaleFormat::timestamp($asset['through'],false)]) }}</p>
+                @else
+                    <p class="qr-public-muted">{{ __('core.public_qr_results_not_shared') }}</p>
+                @endif
+                @if(!$asset['history'])
+                    <p>{{ $asset['resultsEnabled'] ? __('core.public_qr_year_empty') : __('core.public_qr_history_empty') }}</p>
+                @else
+                    <p class="qr-public-muted">{{ $asset['resultsEnabled'] ? __('core.public_qr_year_limit') : __('core.public_qr_history_limit') }}</p>
+                    <ol class="qr-public-history">
+                        @foreach($asset['history'] as $row)
+                            <li>
+                                <div class="qr-public-date">
+                                    <strong><time datetime="{{ $row['date'] }}">{{ \App\Support\Ui\LocaleFormat::timestamp($row['date'],false) }}</time></strong>
+                                    <span>{{ __('core.public_qr_reviewed_date', ['date'=>\App\Support\Ui\LocaleFormat::timestamp($row['reviewed'],false)]) }}</span>
+                                    @if($asset['resultsEnabled'] && $row['pass'] !== null)
+                                        <span>{{ __('core.public_qr_result_counts', ['pass'=>$row['pass'],'fail'=>$row['fail'],'na'=>$row['na']]) }}</span>
+                                    @endif
+                                </div>
+                                @if($asset['resultsEnabled'])
+                                    @php
+                                    $resultLabel = match($row['result']) {
+                                        'no_failed' => __('core.public_qr_result_no_failed'),
+                                        'attention' => __('core.public_qr_result_attention'),
+                                        'not_scored' => __('core.public_qr_result_not_scored'),
+                                        default => __('core.public_qr_result_unavailable'),
+                                    };
+                                    @endphp
+                                    <span class="qr-public-state qr-public-result-{{ $row['result'] }}">{{ $resultLabel }}</span>
+                                @else
+                                    <span class="qr-public-state">{{ __('core.public_qr_approved') }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+                @if($asset['resultsEnabled'] && ($asset['page']>1 || $asset['more']))
+                    <nav class="qr-public-pagination" aria-label="{{ __('core.public_qr_history_year') }}">
+                        @if($asset['page']>1)<a href="?lang={{ app()->getLocale() }}&amp;page={{ $asset['page']-1 }}">{{ __('core.public_qr_previous') }}</a>@endif
+                        <span>{{ __('core.public_qr_page', ['page'=>$asset['page']]) }}</span>
+                        @if($asset['more'])<a href="?lang={{ app()->getLocale() }}&amp;page={{ $asset['page']+1 }}">{{ __('core.public_qr_next') }}</a>@endif
+                    </nav>
+                @endif
+                @if($asset['limited'])<p class="qr-public-muted">{{ __('core.public_qr_page_limit') }}</p>@endif
             @endif
             <p class="qr-public-note">{{ __('core.public_qr_disclaimer') }}</p>
         </section>

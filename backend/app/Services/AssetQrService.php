@@ -48,10 +48,34 @@ final class AssetQrService {
                 app(\App\Services\Saas\CommercialGate::class)->authorize('inspections.qr','write');
                 abort_unless(config('inspectra-public-qr.enabled') === true && $fresh->is_active && !$qr->revoked_at && AssetQrPayload::url((string)$qr->id,$qr->token) !== null,403);
             }
-            if ((bool)$qr->public_enabled === $enabled) return;
+            if ((bool)$qr->public_enabled === $enabled && ($enabled || !$qr->public_results_enabled)) return;
             $qr->public_enabled = $enabled;
+            if (!$enabled) $qr->public_results_enabled = false;
             $qr->saveOrFail();
             DB::table('asset_qr_events')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$tenant,'asset_id'=>$fresh->id,'user_id'=>auth()->id(),'event'=>$enabled?'public_enabled':'public_disabled','previous_token_hash'=>hash('sha256',$qr->token),'created_at'=>now()]);
+        },3);
+    }
+    /** Explicit Owner consent for the broader, one-year, outcome-only public projection. */
+    public function setPublicResults(Asset $asset, bool $enabled): void {
+        $permissions = app(TenantPermissions::class);
+        abort_unless($permissions->roleAllows('tenant.settings'),403);
+        $tenant = app(TenantContext::class)->id();
+        abort_unless((string)$asset->tenant_id === $tenant,403);
+        DB::transaction(function () use ($asset,$enabled,$permissions,$tenant) {
+            $fresh = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+            abort_unless($permissions->roleAllows('tenant.settings') && app(TenantContext::class)->id() === $tenant,403);
+            $qr = AssetQrIdentity::query()->where('asset_id',$fresh->id)->lockForUpdate()->firstOrFail();
+            if ($enabled) {
+                $permissions->authorize('assets.manage');
+                $gate=app(\App\Services\Saas\CommercialGate::class);
+                $gate->authorize('inspections.qr','write');
+                $gate->authorize('inspections.execute','read');
+                abort_unless(config('inspectra-public-qr.enabled') === true && $fresh->is_active && $qr->public_enabled && !$qr->revoked_at && AssetQrPayload::url((string)$qr->id,$qr->token) !== null,403);
+            }
+            if ((bool)$qr->public_results_enabled === $enabled) return;
+            $qr->public_results_enabled = $enabled;
+            $qr->saveOrFail();
+            DB::table('asset_qr_events')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$tenant,'asset_id'=>$fresh->id,'user_id'=>auth()->id(),'event'=>$enabled?'results_enabled':'results_disabled','previous_token_hash'=>hash('sha256',$qr->token),'created_at'=>now()]);
         },3);
     }
     public function revoke(Asset $asset): AssetQrIdentity { return $this->change($asset,false); }
@@ -69,6 +93,8 @@ final class AssetQrService {
             DB::table('asset_qr_events')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$tenant,'asset_id'=>$fresh->id,'user_id'=>auth()->id(),'event'=>$rotate?'regenerated':'revoked','previous_token_hash'=>hash('sha256',$q->token),'created_at'=>now()]);
             if ($rotate) { $q->token=bin2hex(random_bytes(32)); $q->revoked_at=null; }
             else $q->revoked_at=now();
+            // Rotated/revoked identities need fresh consent to broaden their public disclosure.
+            $q->public_results_enabled=false;
             $q->saveOrFail(); return $q;
         },3);
     }

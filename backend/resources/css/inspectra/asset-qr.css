@@ -16,10 +16,11 @@
     .dark .inspectra-qr-link {color:#93c5fd}
 }
 
-/* Sticky final cell only in the asset registry: group trigger is our marker.
+/* Sticky final cells only in the asset and inspection task registries: group trigger is our marker.
    Native horizontal scrolling remains available for data, not a long action strip. */
 @media screen {
-    body:has(.inspectra-theme-marker) td:has(.inspectra-asset-row-actions) {
+    body:has(.inspectra-theme-marker) td:has(.inspectra-asset-row-actions),
+    body:has(.inspectra-theme-marker) td:has(.inspectra-task-row-actions) {
         position:sticky;
         inset-inline-end:0;
         z-index:2;

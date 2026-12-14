@@ -23,3 +23,11 @@ dd {margin:.3rem 0 0;font-weight:600}
 .qr-public-note {background:var(--canvas);border:1px solid var(--line);border-radius:.65rem;padding:.75rem}
 a:focus-visible {outline:3px solid var(--primary);outline-offset:3px}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--canvas:#0f172a;--surface:#182235;--ink:#f1f5f9;--muted:#cbd5e1;--line:#33445b;--primary:#93c5fd;--good:#a7f3d0;--good-bg:#064e3b;}}
+
+/* Only the public read-only page. Result colors signal recorded checklist outcome, not fitness. */
+.qr-public-date {flex:1 1 14rem;min-width:0}
+.qr-public-result-attention {color:#92400e;background:#fef3c7;border:1px solid #fde68a}
+.qr-public-result-not_scored,.qr-public-result-unavailable {color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}
+.qr-public-pagination {display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1rem 0;font-size:.875rem}
+.qr-public-pagination a {padding:.45rem .75rem;border:1px solid var(--line);border-radius:.55rem;color:var(--primary);text-decoration:underline;text-underline-offset:.2em}
+@media(prefers-color-scheme:dark){.qr-public-result-attention{color:#fde68a;background:#78350f;border-color:#92400e}.qr-public-result-not_scored,.qr-public-result-unavailable{color:#e2e8f0;background:#334155;border-color:#64748b}}

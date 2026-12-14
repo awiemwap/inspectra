@@ -38,6 +38,18 @@ class AssetResource extends AssetBaseResource {
                     app(\App\Services\AssetQrService::class)->setPublic($record,false);
                     \Filament\Notifications\Notification::make()->title(__('core.public_qr_status_off'))->success()->send();
                 }),
+            \Filament\Actions\Action::make('enablePublicResults')->label(__('core.public_qr_results_enable'))->icon('heroicon-o-chart-bar-square')
+                ->visible(fn ($record) => $owner() && $manage() && config('inspectra-public-qr.enabled') === true && $record->is_active && app(\App\Services\Saas\CommercialGate::class)->allows('inspections.execute','read') && \App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->whereNull('revoked_at')->where('public_enabled',true)->where('public_results_enabled',false)->exists())
+                ->requiresConfirmation()->modalDescription(__('core.public_qr_results_confirm'))->action(function ($record) {
+                    app(\App\Services\AssetQrService::class)->setPublicResults($record,true);
+                    \Filament\Notifications\Notification::make()->title(__('core.public_qr_results_on'))->success()->send();
+                }),
+            \Filament\Actions\Action::make('disablePublicResults')->label(__('core.public_qr_results_disable'))->icon('heroicon-o-lock-closed')
+                ->visible(fn ($record) => $owner() && \App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->where('public_results_enabled',true)->exists())
+                ->requiresConfirmation()->action(function ($record) {
+                    app(\App\Services\AssetQrService::class)->setPublicResults($record,false);
+                    \Filament\Notifications\Notification::make()->title(__('core.public_qr_results_off'))->success()->send();
+                }),
             ...array_map(fn ($format) => \Filament\Actions\Action::make('downloadQr'.strtoupper($format))->label(__('core.download').' '.strtoupper($format))->icon('heroicon-o-arrow-down-tray')->visible(fn ($record) => $manage() && $record->is_active && $renderer()->identity($record) !== null)->action(function ($record) use ($format,$renderer) {
                 $bytes = $renderer()->render($record,$format);
                 return response()->streamDownload(fn () => print($bytes),'inspectra-'.$record->id.'.'.$format,['Content-Type'=>$format === 'svg' ? 'image/svg+xml' : 'image/png','Cache-Control'=>'no-store']);

@@ -158,6 +158,117 @@ final class PublicAssetQrTest extends TestCase
         $this->assertCount(1,$data['history']);$this->assertSame(['date','reviewed'],array_keys($data['history'][0]));
         $this->get($this->path($qr).'?lang=en')->assertOk()->assertSee('Routine inspection history')->assertSee('Approved')
             ->assertDontSee('PRIVATE QUESTION')->assertDontSee('PRIVATE SCHEDULE')->assertDontSee('PRIVATE REVIEW NOTE')->assertDontSee($inspector->user->email);
+        // Enabling the broader scope also preserves the approved scheduled record.
+        $this->login($owner);app(AssetQrService::class)->setPublicResults($a,true);$this->guest();
+        $expanded=app(PublicAssetQr::class)->lookup($qr->id,$proof);
+        $this->assertCount(1,$expanded['history']);$this->assertSame('no_failed',$expanded['history'][0]['result']);
+    }
+
+    public function test_expanded_public_results_require_separate_owner_consent_and_reset_when_disabled(): void {
+        [$owner,$asset,$qr]=$this->fixture();$service=app(AssetQrService::class);
+        $this->publish($asset);$this->assertFalse($qr->fresh()->public_results_enabled);
+        $service->setPublicResults($asset,true);$this->assertTrue($qr->fresh()->public_results_enabled);
+        $this->assertDatabaseHas('asset_qr_events',['asset_id'=>$asset->id,'event'=>'results_enabled']);
+        $service->setPublicResults($asset,false);$this->assertFalse($qr->fresh()->public_results_enabled);
+        $this->assertDatabaseHas('asset_qr_events',['asset_id'=>$asset->id,'event'=>'results_disabled']);
+        $service->setPublicResults($asset,true);$service->setPublic($asset,false);
+        $this->assertFalse($qr->fresh()->public_results_enabled);
+        $service->setPublic($asset,true);$this->assertFalse($qr->fresh()->public_results_enabled);
+        $service->setPublicResults($asset,true);$url=$this->url($qr);
+        $rotated=$service->regenerate($asset);
+        $this->assertFalse($rotated->public_results_enabled);$this->assertNotSame($url,$this->url($rotated));
+        $admin=TenantMembership::factory()->create(['tenant_id'=>$owner->tenant_id,'role'=>'admin']);$this->login($admin);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $service->setPublicResults($asset,true);
+    }
+
+    // Real manual assignment and execution, not a simulated approval.
+    private function manualSetup(): array {
+        [$owner,$asset,$qr,$type]=$this->fixture();$this->publish($asset);
+        $template=InspectionTemplate::create(['code'=>'APAR','name'=>'APAR']);
+        $version=InspectionTemplateVersion::create(['template_id'=>$template->id,'version'=>1,'title'=>'APAR']);
+        $question=InspectionQuestion::create(['version_id'=>$version->id,'key'=>'condition','label'=>'PRIVATE QUESTION','type'=>'pass_fail_na','position'=>1,'config'=>['allow_na'=>true]]);
+        $version=app(InspectionTemplateLifecycle::class)->publish($version);
+        $assignment=InspectionAssignment::create(['asset_type_id'=>$type->id,'version_id'=>$version->id]);
+        $inspector=TenantMembership::factory()->create(['tenant_id'=>$owner->tenant_id,'role'=>'inspector']);
+        LocationGeofence::create(['asset_id'=>$asset->id,'latitude'=>-7.8,'longitude'=>112,'radius_meters'=>50,'max_accuracy_meters'=>30]);
+        return [$owner,$asset,$qr,$assignment,$inspector,$question,$version];
+    }
+
+    private function manualTask($asset,$assignment,$inspector,string $date): InspectionTask {
+        return app(\App\Services\ManualInspectionTasks::class)->create(['asset_id'=>$asset->id,'assignment_id'=>$assignment->id,'due_date'=>$date,'priority'=>'normal','assigned_user_id'=>$inspector->user_id]);
+    }
+
+    public function test_manual_approved_result_appears_only_after_opt_in_and_real_review(): void {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 10:00:00','UTC'));
+        [$owner,$asset,$qr,$assignment,$inspector,$question]=$this->manualSetup();
+        $task=$this->manualTask($asset,$assignment,$inspector,'2026-12-14');
+        app(AssetQrService::class)->setPublicResults($asset,true);
+        $proof=AssetQrPayload::proof((string)$qr->id,$qr->token);
+        $this->login($inspector);
+        $sample=['latitude'=>-7.8,'longitude'=>112,'accuracy_meters'=>10,'captured_at'=>now('UTC')->toIso8601String()];
+        $e=app(InspectionExecutionLifecycle::class)->start($task->id,$sample,$this->url($qr));
+        session()->put('inspectra.checklist.'.$e->id,['tenant'=>$e->tenant_id,'user'=>(int)$inspector->user_id,'expires'=>time()+1800]);
+        app(InspectionDraft::class)->save($e->id,[$question->id=>'fail']);
+        app(InspectionSubmission::class)->submit($e->id,$sample,$this->url($qr));
+        $this->assertSame([],app(PublicAssetQr::class)->lookup($qr->id,$proof)['history']);
+        $this->login($owner);$service=app(InspectionSubmission::class);$submission=$service->reviewData($task->id)['submission'];
+        $service->review($task->id,$submission->id,'approve','PRIVATE REVIEW NOTE');
+        $this->guest();$data=app(PublicAssetQr::class)->lookup($qr->id,$proof);
+        $this->assertTrue($data['resultsEnabled']);$this->assertSame([['date'=>'2026-12-14','reviewed'=>'2026-12-14','result'=>'attention','pass'=>0,'fail'=>1,'na'=>0]],$data['history']);
+        $this->get($this->path($qr).'?lang=id')->assertOk()->assertSee('Perlu perhatian')->assertSee('2026-12-14')
+            ->assertDontSee('PRIVATE QUESTION')->assertDontSee('PRIVATE REVIEW NOTE')->assertDontSee($inspector->user->email)->assertDontSee($submission->id)->assertDontSee($qr->token);
+        $this->get($this->path($qr).'?lang=en')->assertOk()->assertSee('Needs attention')->assertSee('One-year inspection history');
+        $this->login($owner);app(AssetQrService::class)->setPublicResults($asset,false);$this->guest();
+        $this->assertSame([],app(PublicAssetQr::class)->lookup($qr->id,$proof)['history']);
+        $this->travelBack();
+    }
+
+    /** Historical fixtures only: exact UTC window, approved latest revision, ordering and page boundary. */
+    private function archivedResult($task,$inspector,$owner,string $date,array $summary,string $decision='approve',string $status='completed'): string {
+        $tenant=$task->tenant_id;$execution=(string)\Illuminate\Support\Str::ulid();$sid=(string)\Illuminate\Support\Str::ulid();
+        DB::table('inspection_tasks')->where('id',$task->id)->update(['status'=>$status]);
+        DB::table('inspection_executions')->insert(['id'=>$execution,'tenant_id'=>$tenant,'task_id'=>$task->id,'version_id'=>$task->version_id,'inspector_id'=>$inspector->user_id,'status'=>$status,'template_snapshot'=>'{"questions":[]}','started_at'=>$date,'submitted_at'=>$date,'created_at'=>$date,'updated_at'=>$date]);
+        DB::table('inspection_submissions')->insert(['id'=>$sid,'tenant_id'=>$tenant,'execution_id'=>$execution,'revision'=>1,'inspector_id'=>$inspector->user_id,'summary'=>json_encode($summary),'answer_manifest'=>'{}','submitted_at'=>$date]);
+        DB::table('inspection_reviews')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$tenant,'submission_id'=>$sid,'reviewer_id'=>$owner->user_id,'decision'=>$decision,'notes'=>'PRIVATE HISTORY','reviewed_at'=>$date]);
+        return $sid;
+    }
+
+    public function test_year_window_pagination_and_other_asset_and_returned_history_exclusion(): void {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 10:00:00','UTC'));
+        [$owner,$asset,$qr,$assignment,$inspector]=$this->manualSetup();app(AssetQrService::class)->setPublicResults($asset,true);
+        $pass=['pass'=>1,'fail'=>0,'na'=>0,'missing'=>0,'total'=>1,'score'=>100,'private'=>'PRIVATE SUMMARY'];
+        // 26 approved rows including the exact tenant-local calendar boundary, oldest first fixtures.
+        $this->archivedResult($this->manualTask($asset,$assignment,$inspector,'2025-12-14'),$inspector,$owner,'2025-12-13 17:00:00',$pass);
+        for($i=1;$i<=25;$i++) {
+            $day=sprintf('2026-11-%02d',$i);
+            $this->archivedResult($this->manualTask($asset,$assignment,$inspector,$day),$inspector,$owner,$day.' 06:00:00',$pass);
+        }
+        $this->archivedResult($this->manualTask($asset,$assignment,$inspector,'2025-12-13'),$inspector,$owner,'2025-12-13 16:59:59',$pass);
+        $this->archivedResult($this->manualTask($asset,$assignment,$inspector,'2026-12-15'),$inspector,$owner,'2026-12-15 06:00:00',$pass);
+        $this->archivedResult($this->manualTask($asset,$assignment,$inspector,'2026-12-12'),$inspector,$owner,'2026-12-12 06:00:00',$pass,'return','in_progress');
+        // Even an anomalous completed task cannot publish an older approval over a newer revision.
+        $oldId=$this->archivedResult($this->manualTask($asset,$assignment,$inspector,'2026-12-11'),$inspector,$owner,'2026-12-11 06:00:00',$pass);
+        $old=DB::table('inspection_submissions')->where('id',$oldId)->first();
+        DB::table('inspection_submissions')->insert(['id'=>(string)\Illuminate\Support\Str::ulid(),'tenant_id'=>$old->tenant_id,'execution_id'=>$old->execution_id,'revision'=>2,'inspector_id'=>$old->inspector_id,'summary'=>json_encode($pass),'answer_manifest'=>'{}','submitted_at'=>'2026-12-11 07:00:00']);
+        $other=Asset::create(['asset_type_id'=>$asset->asset_type_id,'area_id'=>$asset->area_id,'code'=>'OTHER','name'=>'OTHER ASSET']);
+        $this->archivedResult($this->manualTask($other,$assignment,$inspector,'2026-12-13'),$inspector,$owner,'2026-12-13 06:00:00',$pass);
+        $this->guest();$proof=AssetQrPayload::proof((string)$qr->id,$qr->token);$svc=app(PublicAssetQr::class);
+        $first=$svc->lookup($qr->id,$proof);$second=$svc->lookup($qr->id,$proof,2);
+        $this->assertCount(25,$first['history']);$this->assertTrue($first['more']);$this->assertSame('2026-11-25',$first['history'][0]['date']);
+        $this->assertCount(1,$second['history']);$this->assertFalse($second['more']);$this->assertSame('2025-12-14',$second['history'][0]['date']);
+        $this->assertSame('no_failed',$second['history'][0]['result']);
+        $this->get($this->path($qr).'?lang=en&page=2')->assertOk()->assertSee('No scored items failed')->assertSee('2025-12-14')->assertDontSee('PRIVATE SUMMARY')->assertDontSee('PRIVATE HISTORY');
+        $this->get($this->path($qr).'?page[]=2')->assertOk();
+        $this->travelBack();
+    }
+
+    public function test_public_outcome_uses_counts_and_never_treats_approval_as_pass(): void {
+        $counts=['pass'=>0,'fail'=>0,'na'=>1,'missing'=>0,'total'=>1];
+        $this->assertSame('not_scored',PublicAssetQr::result(json_encode($counts))['result']);
+        $this->assertSame('attention',PublicAssetQr::result(json_encode(['pass'=>1,'fail'=>1,'na'=>0,'missing'=>0,'total'=>2]))['result']);
+        $this->assertSame('unavailable',PublicAssetQr::result('{"pass":100,"private":"SECRET"}')['result']);
+        $this->assertSame('unavailable',PublicAssetQr::result(json_encode(['pass'=>2,'fail'=>0,'na'=>0,'missing'=>0,'total'=>1]))['result']);
     }
 
     public function test_public_get_has_no_mutating_endpoint(): void {

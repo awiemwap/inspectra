@@ -15,7 +15,9 @@ final class PublicAssetQrController
         if (!is_string($locale) || !in_array($locale,['id','en'],true)) $locale='id';
         app()->setLocale($locale);
         try {
-            $asset = $service->lookup($identity,$proof);
+            $input=$request->query('page',1);
+            $page=is_scalar($input)?filter_var($input,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>PublicAssetQr::MAX_PAGE]]):false;
+            $asset = $service->lookup($identity,$proof,$page===false?1:$page);
             return response()->view('inspectra.public-asset-qr', ['asset'=>$asset], $asset === null ? 404 : 200, [
                 'Cache-Control'=>'private, no-store, max-age=0',
                 'X-Robots-Tag'=>'noindex, nofollow, noarchive',
