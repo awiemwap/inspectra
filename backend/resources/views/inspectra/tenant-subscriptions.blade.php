@@ -38,7 +38,7 @@
             <p class="text-xs break-all">{{ $detail['tenant']->id }}</p>
             <p class="font-semibold">{{ __('inspectra-ui.saas_sub_effective') }}: {{ \App\Services\Saas\CommercialLabels::get('state', $policy['state']) }}</p>
             @if($sub)
-                <p class="text-sm">{{ __('inspectra-ui.saas_sub_source') }} · {{ $detail['policy']['version']['settings']['name'] ?? '' }} #{{ $sub['plan_version_id'] }} · {{ __('inspectra-ui.saas_sub_revision') }} {{ $sub['revision'] }}</p>
+                <p class="text-sm">{{ \App\Services\Saas\CommercialLabels::get('source', $sub['source']) }} · {{ $detail['policy']['version']['settings']['name'] ?? '' }} #{{ $sub['plan_version_id'] }} · {{ __('inspectra-ui.saas_sub_revision') }} {{ $sub['revision'] }}</p>
                 <p class="text-sm">{{ $sub['starts_at'] }} → {{ $sub['ends_at'] }} → {{ $sub['grace_ends_at'] }} UTC</p>
                 @if($revision !== $sub['revision'])
                     <p class="text-danger-600">{{ __('inspectra-ui.saas_conflict') }}</p>
@@ -82,8 +82,10 @@
                 @if(!$sub)
                     <x-filament::button wire:click="dryRun" wire:loading.attr="disabled">{{ __('inspectra-ui.saas_sub_dry_run') }}</x-filament::button>
                 @elseif(in_array($sub['state'], ['active','trial'], true))
+                    @if($sub['source'] !== 'manual_payment')
                     <x-filament::button wire:click="change('extend')" wire:confirm="{{ __('inspectra-ui.saas_sub_confirm_change') }}">{{ __('inspectra-ui.saas_sub_extend') }}</x-filament::button>
                     <x-filament::button wire:click="change('switch')" wire:confirm="{{ __('inspectra-ui.saas_sub_confirm_change') }}">{{ __('inspectra-ui.saas_sub_switch') }}</x-filament::button>
+                    @endif
                     <x-filament::button color="danger" wire:click="change('suspend')" wire:confirm="{{ __('inspectra-ui.saas_sub_confirm_change') }}">{{ __('inspectra-ui.saas_sub_suspend') }}</x-filament::button>
                 @elseif($sub['state'] === 'suspended')
                     <x-filament::button wire:click="change('resume')" wire:confirm="{{ __('inspectra-ui.saas_sub_confirm_change') }}">{{ __('inspectra-ui.saas_sub_resume') }}</x-filament::button>
@@ -96,7 +98,7 @@
                 <div class="mt-4 rounded-lg border border-gray-300 dark:border-gray-700 p-3 space-y-2">
                     <p class="font-semibold">{{ __('inspectra-ui.saas_sub_dry_run') }}: {{ $preview['name'] }} v{{ $preview['version_number'] }}</p>
                     <p>{{ $preview['assignment']['starts_at'] }} → {{ $preview['assignment']['ends_at'] }} → {{ $preview['assignment']['grace_ends_at'] }} UTC</p>
-                    <p>{{ \App\Services\Saas\CommercialLabels::get('state', $preview['effective_state']) }} · {{ __('inspectra-ui.saas_sub_source') }}</p>
+                    <p>{{ \App\Services\Saas\CommercialLabels::get('state', $preview['effective_state']) }} · {{ \App\Services\Saas\CommercialLabels::get('source', $preview['assignment']['source']) }}</p>
                     <x-filament::button wire:click="confirmAssignment" wire:confirm="{{ __('inspectra-ui.saas_sub_confirm_change') }}" wire:loading.attr="disabled">{{ __('inspectra-ui.saas_sub_assign') }}</x-filament::button>
                 </div>
             @endif

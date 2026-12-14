@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Services\Saas\CommercialRules;
+use App\Services\Saas\BillingTerms;
+use App\Services\Saas\BillingService;
 use App\Services\Saas\SubscriptionPolicy;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -40,23 +42,25 @@ final class AuditSaasSubscriptions extends Command
                 return false;
             }
             if ($field === 'subscription_id') {
-                if (($after['revision'] ?? null) !== $revision || !in_array($after['source'] ?? null, ['legacy_assignment','self_registration'], true)) return false;
+                if (($after['revision'] ?? null) !== $revision || !in_array($after['source'] ?? null, ['legacy_assignment','self_registration','manual_payment'], true)) return false;
                 $historical = CommercialRules::subscriptionSnapshot((object) $after);
                 app(SubscriptionPolicy::class)->validatePlan($historical, app(SubscriptionPolicy::class)->version($historical['plan_version_id']));
-                if ($revision === 0 && $historical['state'] !== $historical['base_state']) return false;
+                if ($revision === 0 && ($historical['source'] === 'manual_payment' || $historical['state'] !== $historical['base_state'])) return false;
                 if ($revision === 0 && $historical['source'] === 'self_registration' && !DB::table('tenant_memberships')->where('tenant_id',$historical['tenant_id'])->where('user_id',$event->actor_id)->exists()) return false;
                 if ($revision > 0) {
                     if ($before['state'] === 'archived') return false;
                     $allowed = match ($event->action) {
                         'extend' => ['revision', 'ends_at', 'grace_ends_at'], 'switch' => ['revision', 'plan_version_id'],
+                        'paid_activation' => ['revision','plan_version_id','state','base_state','source','starts_at','ends_at','grace_ends_at'],
                         default => ['revision', 'state'],
                     };
                     if (!$this->same(array_diff_key($before, array_flip($allowed)), array_diff_key($after, array_flip($allowed)))) return false;
                     $live = in_array($before['state'], ['trial', 'active'], true);
                     if (!(match ($event->action) {
-                        'extend' => $live && $after['ends_at'] >= $before['ends_at'] && $after['grace_ends_at'] >= $before['grace_ends_at']
+                        'extend' => $before['source'] !== 'manual_payment' && $live && $after['ends_at'] >= $before['ends_at'] && $after['grace_ends_at'] >= $before['grace_ends_at']
                             && ($after['ends_at'] !== $before['ends_at'] || $after['grace_ends_at'] !== $before['grace_ends_at']),
-                        'switch' => $live && $after['plan_version_id'] !== $before['plan_version_id'],
+                        'switch' => $before['source'] !== 'manual_payment' && $live && $after['plan_version_id'] !== $before['plan_version_id'],
+                        'paid_activation' => $this->paidActivation($event,$before,$after),
                         'suspend' => $live && $after['state'] === 'suspended',
                         'resume' => $before['state'] === 'suspended' && $after['state'] === $before['base_state'],
                         'archive' => $after['state'] === 'archived' && ($before['state'] === 'suspended'
@@ -74,6 +78,21 @@ final class AuditSaasSubscriptions extends Command
             $revision++;
         }
         return $revision === $last + 1 && $this->same($prev, $snapshot);
+    }
+
+    private function paidActivation(object $event,array $before,array $after): bool
+    {
+        if (!preg_match('/\APaid invoice ([0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25})\z/', $event->reason,$m)) return false;
+        $invoice=DB::table('billing_invoices')->where('tenant_id',$event->tenant_id)->where('id',$m[1])->first();
+        $payment=DB::table('billing_verified_payments')->where('tenant_id',$event->tenant_id)->where('invoice_id',$m[1])->first();
+        if (!$invoice || !$payment || $invoice->status !== 'paid' || (int)$invoice->subscription_id !== $before['id']
+            || (int)$invoice->subscription_revision !== $before['revision'] || (int)$invoice->plan_version_id !== $after['plan_version_id']
+            || (int)$payment->applied_revision !== $after['revision'] || (int)$payment->verified_by !== (int)$event->actor_id
+            || $payment->verified_at !== $event->created_at || $payment->currency !== $invoice->currency
+            || (int)$payment->amount_minor !== (int)$invoice->amount_minor) return false;
+        $version=app(SubscriptionPolicy::class)->version($after['plan_version_id']);
+        BillingService::validateQuote($invoice,$version);
+        return $this->same(BillingTerms::period($before,$version,$event->created_at),$after);
     }
 
     public function handle(): int
@@ -104,7 +123,7 @@ final class AuditSaasSubscriptions extends Command
                 $sub = CommercialRules::subscriptionSnapshot($row);
                 $version = app(SubscriptionPolicy::class)->version($sub['plan_version_id']);
                 app(SubscriptionPolicy::class)->validatePlan($sub, $version);
-                if (!$this->chain($sub, 'tenant_subscription_events', 'subscription_id', $sub['revision'], 'assign', ['extend', 'switch', 'suspend', 'resume', 'archive'])) $errors++;
+                if (!$this->chain($sub, 'tenant_subscription_events', 'subscription_id', $sub['revision'], 'assign', ['extend', 'switch', 'suspend', 'resume', 'archive', 'paid_activation'])) $errors++;
                 // Per-tenant current state and future overlapping override windows.
                 $grants = [];
                 $now = CommercialRules::now();

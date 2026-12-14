@@ -28,3 +28,13 @@ Route::middleware(['throttle:10,1', \App\Http\Middleware\ResolveLocale::class])-
     Route::post('/member-invitations', [\App\Http\Controllers\MemberInvitationController::class,'accept'])
         ->name('inspectra.invitation.accept');
 });
+
+// Billing evidence is private, POST-only and independently authorized.
+Route::middleware(['auth','throttle:10,1', \App\Http\Middleware\ResolveLocale::class])
+    ->where(['tenant'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','invoice'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}'])
+    ->group(function () {
+        Route::post('/app/{tenant}/billing/{invoice}/submit',[\App\Http\Controllers\BillingController::class,'submit'])->name('inspectra.billing.submit');
+        Route::post('/app/{tenant}/billing/{invoice}/cancel',[\App\Http\Controllers\BillingController::class,'cancel'])->name('inspectra.billing.cancel');
+        Route::post('/app/{tenant}/billing/{invoice}/proof',[\App\Http\Controllers\BillingController::class,'proof'])->name('inspectra.billing.proof');
+        Route::post('/admin/billing/{invoice}/proof',[\App\Http\Controllers\BillingController::class,'adminProof'])->name('inspectra.billing.admin-proof');
+    });

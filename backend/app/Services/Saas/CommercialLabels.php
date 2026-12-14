@@ -44,7 +44,20 @@ final class CommercialLabels
             'unlimited' => 'inspectra-ui.saas_sub_mode_unlimited',
             'increase' => 'inspectra-ui.saas_sub_mode_increase',
         ],
+        'billing' => [
+            'pending' => 'inspectra-ui.billing_pending',
+            'review' => 'inspectra-ui.billing_review',
+            'paid' => 'inspectra-ui.billing_paid',
+            'rejected' => 'inspectra-ui.billing_rejected',
+            'cancelled' => 'inspectra-ui.billing_cancelled',
+        ],
+        'source' => [
+            'legacy_assignment' => 'inspectra-ui.saas_sub_source',
+            'self_registration' => 'inspectra-ui.billing_source_trial',
+            'manual_payment' => 'inspectra-ui.billing_source_paid',
+        ],
         'action' => [
+            'paid_activation' => 'inspectra-ui.billing_source_paid',
             'assign' => 'inspectra-ui.saas_sub_action_assign',
             'extend' => 'inspectra-ui.saas_sub_action_extend',
             'switch' => 'inspectra-ui.saas_sub_action_switch',

@@ -38,12 +38,12 @@ final class TenantSubscriptionCatalog
         return app(SubscriptionPolicy::class)->version(CommercialRules::number($id, SaasRegistry::MAX_LIMIT, 'versionId'));
     }
 
-    private function event(string $table, string $subject, int $actor, string $action, string $reason, ?array $before, array $after, int $revision): void
+    private function event(string $table, string $subject, int $actor, string $action, string $reason, ?array $before, array $after, int $revision, ?string $at = null): void
     {
         DB::table($table)->insert(['tenant_id' => $after['tenant_id'], $subject => $after['id'],
             'actor_id' => $actor, 'action' => $action, 'reason' => $reason, 'revision' => $revision,
             'before_snapshot' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
-            'after_snapshot' => json_encode($after, JSON_THROW_ON_ERROR), 'created_at' => CommercialRules::now()]);
+            'after_snapshot' => json_encode($after, JSON_THROW_ON_ERROR), 'created_at' => $at ?? CommercialRules::now()]);
     }
 
     private function mapping(object $tenant, mixed $versionId, mixed $start, mixed $end, mixed $grace): array
@@ -102,6 +102,7 @@ final class TenantSubscriptionCatalog
             $after = $before;
             switch ($action) {
                 case 'extend':
+                    if ($before['source'] === 'manual_payment') CommercialRules::reject('subscription');
                     if (!$live || $tenant->status !== 'active') CommercialRules::reject();
                     $window = CommercialRules::window($before['starts_at'], $input['ends_at'] ?? null, CommercialRules::date($input['grace_ends_at'] ?? null));
                     if ($window['ends_at'] < $before['ends_at'] || $window['grace_ends_at'] < $before['grace_ends_at']
@@ -109,6 +110,7 @@ final class TenantSubscriptionCatalog
                     $after = array_replace($after, $window);
                     break;
                 case 'switch':
+                    if ($before['source'] === 'manual_payment') CommercialRules::reject('subscription');
                     if (!$live || $tenant->status !== 'active') CommercialRules::reject();
                     $version = $this->version($input['version_id'] ?? null);
                     if ($before['plan_version_id'] === $version['id']) CommercialRules::reject('versionId');
@@ -137,6 +139,34 @@ final class TenantSubscriptionCatalog
             $this->event('tenant_subscription_events', 'subscription_id', $actor, $action, $reason, $before, $after, $after['revision']);
             return $after;
         });
+    }
+
+    /** Internal only: approval evidence and subscription transition MUST commit together. */
+    public function applyVerifiedPayment(string $tenantId, string $invoiceId): array
+    {
+        if (DB::transactionLevel() < 1) throw new \LogicException('Billing transaction required.');
+        $actor = $this->actor();
+        $this->lockActor($actor);
+        $tenant = $this->tenant($tenantId, true);
+        $row = $this->sub($tenantId, true);
+        $invoice = DB::table('billing_invoices')->where('tenant_id',$tenantId)->where('id',$invoiceId)->lockForUpdate()->first();
+        $payment = DB::table('billing_verified_payments')->where('tenant_id',$tenantId)->where('invoice_id',$invoiceId)->lockForUpdate()->first();
+        if (!$row || !$invoice || !$payment || $tenant->status !== 'active' || $invoice->status !== 'review'
+            || $payment->applied_revision !== null || (int)$payment->verified_by !== $actor
+            || (int)$payment->amount_minor !== (int)$invoice->amount_minor || $payment->currency !== $invoice->currency
+            || (int)$invoice->subscription_id !== (int)$row->id || (int)$invoice->subscription_revision !== (int)$row->revision) CommercialRules::reject('invoice','inspectra-ui.saas_conflict');
+        $before = CommercialRules::subscriptionSnapshot($row);
+        app(SubscriptionPolicy::class)->validatePlan($before,$this->version($before['plan_version_id']));
+        $version = $this->version($invoice->plan_version_id);
+        BillingService::validateQuote($invoice,$version);
+        $after = BillingTerms::period($before,$version,CommercialRules::date($payment->verified_at));
+        app(SubscriptionPolicy::class)->validatePlan($after,$version);
+        $this->validateProjection($after,$version);
+        if (DB::table('tenant_subscriptions')->where('tenant_id',$tenantId)->where('id',$before['id'])->where('revision',$before['revision'])
+            ->update(array_diff_assoc($after,$before)+['updated_at'=>$payment->verified_at]) !== 1) CommercialRules::reject('invoice');
+        $this->event('tenant_subscription_events','subscription_id',$actor,'paid_activation','Paid invoice '.$invoiceId,$before,$after,$after['revision'],$payment->verified_at);
+        DB::table('billing_verified_payments')->where('invoice_id',$invoiceId)->update(['applied_revision'=>$after['revision']]);
+        return $after;
     }
 
     /** Bound live/future grants; reject ambiguous/overflowing current or future configuration. */
