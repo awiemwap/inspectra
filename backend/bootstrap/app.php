@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -15,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontReport(\App\Services\Api\ApiFailure::class);
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if (!$request->is('api/v1/*')) return null;
+            return \App\Services\Api\ApiFailure::response($e)
+                ?? response()->json(['error'=>['code'=>'server_error','details'=>(object)[]]],500,['Cache-Control'=>'no-store, private']);
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

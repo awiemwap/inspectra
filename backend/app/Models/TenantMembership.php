@@ -9,8 +9,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TenantMembership extends Model {
     use HasFactory, HasUlids;
     public function save(array $options = []) {
-        if (!\App\Services\Saas\AtomicQuota::enabled()) return parent::save($options);
+        if (!\App\Services\Saas\AtomicQuota::enabled()) return \Illuminate\Support\Facades\DB::transaction(fn()=>parent::save($options));
         return app(\App\Services\Saas\AtomicQuota::class)->saveMembership($this, fn () => parent::save($options));
+    }
+    protected static function booted(): void {
+        static::updated(function(self $m): void {
+            if($m->wasChanged(['role','status','user_id','tenant_id'])) \App\Services\Api\ApiTokens::revokeMembership($m->id);
+        });
+        static::deleted(fn(self $m)=>\App\Services\Api\ApiTokens::revokeMembership($m->id));
     }
     protected $guarded = ['*'];
     protected $attributes = ['role' => 'viewer', 'status' => 'inactive'];

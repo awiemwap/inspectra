@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: 382fd4b5-d157-42fe-8694-91093899da0b
+
+localResources:
+  collections:
+    - ../docs/api/INSPECTRA-v0.14.postman_collection.json
+  specs:
+    - ../docs/api/v1.openapi.json

@@ -23,7 +23,7 @@ final class TenantPermissions {
     }
     public function allows(string $permission, ?string $operationOverride = null): bool {
         if (!$this->roleAllows($permission)) return false;
-        if ($permission === 'subscription.manage' || config('inspectra-commercial.enforce') === false) return true;
+        if ($permission === 'subscription.manage' || (config('inspectra-commercial.enforce') === false && !app(\App\Services\Api\ApiContext::class)->active())) return true;
         [$feature, $operation] = match ($permission) {
             'dashboard.view' => ['dashboard.basic', 'read'],
             'assets.view' => ['assets.core', 'read'],

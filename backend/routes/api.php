@@ -1,0 +1,33 @@
+<?php
+
+use App\Http\Controllers\Api\{AuthController,InspectionController};
+use App\Http\Middleware\MobileBearer;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->name('inspectra.api.')->group(function(){
+    Route::post('/auth/login',[AuthController::class,'login'])->middleware('throttle:10,1')->name('login');
+    Route::middleware(['throttle:180,1',MobileBearer::class])->group(function(){
+        Route::get('/me',[AuthController::class,'me'])->name('me');
+        Route::get('/tenants',[AuthController::class,'tenants'])->name('tenants');
+        Route::get('/auth/devices',[AuthController::class,'devices'])->name('devices');
+        Route::delete('/auth/devices/{device}',[AuthController::class,'revoke'])->where('device','[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}')->name('revoke');
+        Route::post('/auth/logout',[AuthController::class,'logout'])->name('logout');
+        Route::post('/auth/logout-all',[AuthController::class,'logoutAll'])->name('logout-all');
+        Route::prefix('tenants/{tenant}')->where(['tenant'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','asset'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','task'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','execution'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','question'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','finding'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','order'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}'])->group(function(){
+            Route::get('/assets',[InspectionController::class,'assets'])->name('assets');
+            Route::get('/assets/{asset}',[InspectionController::class,'asset'])->name('asset');
+            Route::post('/qr/resolve',[InspectionController::class,'resolveQr'])->name('qr');
+            Route::get('/tasks',[InspectionController::class,'tasks'])->name('tasks');
+            Route::get('/tasks/{task}',[InspectionController::class,'showTask'])->name('task');
+            Route::post('/tasks/{task}/start',[InspectionController::class,'start'])->name('start');
+            Route::get('/executions/{execution}',[InspectionController::class,'showExecution'])->name('execution');
+            Route::put('/executions/{execution}/draft',[InspectionController::class,'draft'])->name('draft');
+            Route::put('/executions/{execution}/evidence/{question}',[InspectionController::class,'evidence'])->name('evidence');
+            Route::get('/findings',[InspectionController::class,'findings'])->name('findings');
+            Route::get('/findings/{finding}',[InspectionController::class,'finding'])->name('finding');
+            Route::get('/work-orders',[InspectionController::class,'workOrders'])->name('work-orders');
+            Route::get('/work-orders/{order}',[InspectionController::class,'workOrder'])->name('work-order');
+            Route::post('/executions/{execution}/submit',[InspectionController::class,'submit'])->name('submit');
+        });
+    });
+});

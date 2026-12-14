@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(\App\Support\Ui\TranslationMonitor::class);
+        $this->app->scoped(\App\Services\Api\ApiContext::class);
     }
 
     /**

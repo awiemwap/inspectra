@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 /** Logical payload bytes, not database or filesystem overhead. */
 final class StorageQuota
 {
-    public static function enabled(): bool { return config('inspectra-commercial.storage_enforce', false) === true; }
+    public static function enabled(): bool { return app(\App\Services\Api\ApiContext::class)->active() || config('inspectra-commercial.storage_enforce', false) === true; }
 
     public function lock(string $tenant): void
     {

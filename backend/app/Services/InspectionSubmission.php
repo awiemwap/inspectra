@@ -33,7 +33,8 @@ final class InspectionSubmission {
    $this->transition($task,$e,'in_progress','submitted',['submitted_at'=>$now]);return null;
   },3);
   if($result)$this->invalid($result[0],$result[1]);
-  session()->forget('inspectra.checklist.'.$id);
+  $api=app(\App\Services\Api\ApiContext::class);
+  if ($api->active()) $api->forgetGrant($id); else session()->forget('inspectra.checklist.'.$id);
  }
  private function transition($task,$e,string $from,string $to,array $extra=[]): void {
   foreach(['inspection_tasks'=>$task->id,'inspection_executions'=>$e->id] as $table=>$id){$fields=['status'=>$to,'updated_at'=>now('UTC')];if($table==='inspection_executions')$fields+=$extra;abort_unless(DB::table($table)->where('tenant_id',$e->tenant_id)->where('id',$id)->where('status',$from)->update($fields)===1,409);}

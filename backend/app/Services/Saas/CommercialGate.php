@@ -12,6 +12,11 @@ final class CommercialGate
         if (!in_array($operation, ['read', 'write', 'export'], true)
             || ($feature !== null && !isset(SaasRegistry::FEATURES[$feature]))) return false;
         if (!app(TenantPermissions::class)->roleAllows('dashboard.view')) return false;
+        $api=app(\App\Services\Api\ApiContext::class);
+        if ($api->active()) {
+            $policy=$api->policy();
+            return ($policy['can_'.$operation] ?? false) === true && ($feature === null || ($policy['features'][$feature] ?? false) === true);
+        }
         if (config('inspectra-commercial.enforce') === false) return true;
         $policy = app(SubscriptionPolicy::class)->forCurrentTenant();
         $key = 'can_'.$operation;

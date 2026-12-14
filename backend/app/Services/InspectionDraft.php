@@ -8,6 +8,8 @@ final class InspectionDraft {
  public function authorized(string $id): InspectionExecution {
   $e=InspectionExecution::query()->findOrFail($id);
   app(InspectionChecklist::class)->snapshot($e);
+  $api=app(\App\Services\Api\ApiContext::class);
+  if($api->active()){ $api->authorize('inspections.execute','write'); abort_unless($api->hasGrant($id),403); return $e; }
   $g=session()->get('inspectra.checklist.'.$id);
   abort_unless(is_array($g)&&($g['tenant']??null)===$e->tenant_id&&($g['user']??null)===(int)auth()->id()&&($g['expires']??0)>=time(),403);
   return $e;

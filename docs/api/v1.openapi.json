@@ -1,0 +1,799 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "INSPECTRA Mobile API",
+    "version": "0.14.0-candidate"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000/api/v1",
+      "description": "Local UAT only"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Password login and tenant selection",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "device_name": {
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "device_name"
+                ]
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Current token and entitlements",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        }
+      }
+    },
+    "/tenants": {
+      "get": {
+        "summary": "Bound tenant",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        }
+      }
+    },
+    "/auth/devices": {
+      "get": {
+        "summary": "Own devices",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        }
+      }
+    },
+    "/auth/devices/{device}": {
+      "delete": {
+        "summary": "Revoke own device",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revoke current token",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        }
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "summary": "Revoke bound tenant devices",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/assets": {
+      "get": {
+        "summary": "List active assets",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/assets/{asset}": {
+      "get": {
+        "summary": "Active asset details",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/tasks": {
+      "get": {
+        "summary": "Assigned tasks",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/tasks/{task}": {
+      "get": {
+        "summary": "Assigned task detail",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/executions/{execution}": {
+      "get": {
+        "summary": "Current checklist and revision",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "execution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/findings": {
+      "get": {
+        "summary": "Authorized findings",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/findings/{finding}": {
+      "get": {
+        "summary": "Finding summary",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "finding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/work-orders": {
+      "get": {
+        "summary": "Authorized work orders (limit 100)",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/work-orders/{order}": {
+      "get": {
+        "summary": "Work order and item status",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant}/qr/resolve": {
+      "post": {
+        "summary": "Resolve active asset QR",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "qr": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "qr"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/tasks/{task}/start": {
+      "post": {
+        "summary": "Start or resume",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "sample": {
+                    "type": "object",
+                    "required": [
+                      "latitude",
+                      "longitude",
+                      "accuracy_meters",
+                      "captured_at"
+                    ],
+                    "properties": {
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "accuracy_meters": {
+                        "type": "number"
+                      },
+                      "captured_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "is_mock_location": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "qr": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "operation_id",
+                  "sample"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/executions/{execution}/draft": {
+      "put": {
+        "summary": "Replace scalar draft",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "execution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "answers": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "operation_id",
+                  "revision",
+                  "answers"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/executions/{execution}/evidence/{question}": {
+      "put": {
+        "summary": "Store or remove evidence",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "execution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "question",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "image": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 7000000
+                  }
+                },
+                "required": [
+                  "operation_id",
+                  "revision",
+                  "image"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/executions/{execution}/submit": {
+      "post": {
+        "summary": "Submit inspection",
+        "responses": {
+          "200": {
+            "description": "Successful data envelope"
+          },
+          "default": {
+            "description": "Structured API error; see v1.md"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "execution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "sample": {
+                    "type": "object",
+                    "required": [
+                      "latitude",
+                      "longitude",
+                      "accuracy_meters",
+                      "captured_at"
+                    ],
+                    "properties": {
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "accuracy_meters": {
+                        "type": "number"
+                      },
+                      "captured_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "is_mock_location": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "qr": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "operation_id",
+                  "sample",
+                  "revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

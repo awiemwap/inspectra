@@ -62,10 +62,11 @@ final class OwnerMembers
             $q=DB::table('tenant_memberships')->where('tenant_id',$tenant)->where('id',$id);
             $before=$q->lockForUpdate()->first();
             abort_unless($before && $before->role!=='owner' && (string)$before->user_id!==(string)auth()->id(),403);
-            if($action==='remove') { $q->delete(); $this->audit($tenant,$id,$action,$before,null); return; }
+            if($action==='remove') { \App\Services\Api\ApiTokens::revokeMembership($id); $q->delete(); $this->audit($tenant,$id,$action,$before,null); return; }
             if($action==='role') { abort_unless(in_array($role,self::ROLES,true),422); $update=['role'=>$role]; }
             else { $status=$action==='activate'?'active':'inactive'; if($before->status===$status)return; if($status==='active')$this->capacity($tenant,$policy); $update=['status'=>$status]; if($status==='active'&&!$before->joined_at)$update['joined_at']=now(); }
             $q->update($update+['updated_at'=>now()]);
+            \App\Services\Api\ApiTokens::revokeMembership($id);
             $this->audit($tenant,$id,$action,$before,$q->first());
         });
     }

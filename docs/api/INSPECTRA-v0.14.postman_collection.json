@@ -1,0 +1,428 @@
+{
+  "info": {
+    "name": "INSPECTRA v0.14 UAT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local dummy UAT. Do not export/share with real credentials or tokens. Set new operation_id for each distinct write; use exact same data on retry."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/v1"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tenant",
+      "value": ""
+    },
+    {
+      "key": "device",
+      "value": ""
+    },
+    {
+      "key": "asset",
+      "value": ""
+    },
+    {
+      "key": "task",
+      "value": ""
+    },
+    {
+      "key": "execution",
+      "value": ""
+    },
+    {
+      "key": "question",
+      "value": ""
+    },
+    {
+      "key": "finding",
+      "value": ""
+    },
+    {
+      "key": "order",
+      "value": ""
+    },
+    {
+      "key": "operation_id",
+      "value": ""
+    },
+    {
+      "key": "revision",
+      "value": ""
+    },
+    {
+      "key": "qr",
+      "value": ""
+    },
+    {
+      "key": "captured_at",
+      "value": ""
+    },
+    {
+      "key": "image",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Password login and tenant selection",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_name\": \"Postman UAT\",\n  \"tenant_id\": \"{{tenant}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const d = pm.response.json().data;",
+              "  pm.collectionVariables.set('token', d.access_token);",
+              "  pm.collectionVariables.set('tenant', d.tenant.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Current token and entitlements",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/me"
+      }
+    },
+    {
+      "name": "Bound tenant",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants"
+      }
+    },
+    {
+      "name": "Own devices",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/devices"
+      }
+    },
+    {
+      "name": "Revoke own device",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/devices/{{device}}"
+      }
+    },
+    {
+      "name": "Revoke current token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/logout"
+      }
+    },
+    {
+      "name": "Revoke bound tenant devices",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/logout-all"
+      }
+    },
+    {
+      "name": "List active assets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/assets"
+      }
+    },
+    {
+      "name": "Active asset details",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/assets/{{asset}}"
+      }
+    },
+    {
+      "name": "Assigned tasks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/tasks"
+      }
+    },
+    {
+      "name": "Assigned task detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/tasks/{{task}}"
+      }
+    },
+    {
+      "name": "Current checklist and revision",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/executions/{{execution}}"
+      }
+    },
+    {
+      "name": "Authorized findings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/findings"
+      }
+    },
+    {
+      "name": "Finding summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/findings/{{finding}}"
+      }
+    },
+    {
+      "name": "Authorized work orders (limit 100)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/work-orders"
+      }
+    },
+    {
+      "name": "Work order and item status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/work-orders/{{order}}"
+      }
+    },
+    {
+      "name": "Resolve active asset QR",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/qr/resolve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"qr\": \"{{qr}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Start or resume",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/tasks/{{task}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operation_id\": \"{{operation_id}}\",\n  \"sample\": {\n    \"latitude\": -7.8,\n    \"longitude\": 112,\n    \"accuracy_meters\": 10,\n    \"captured_at\": \"{{captured_at}}\",\n    \"is_mock_location\": false\n  },\n  \"qr\": \"{{qr}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Replace scalar draft",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/executions/{{execution}}/draft",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operation_id\": \"{{operation_id}}\",\n  \"revision\": \"{{revision}}\",\n  \"answers\": {\n    \"{{question}}\": \"pass\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Store or remove evidence",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/executions/{{execution}}/evidence/{{question}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operation_id\": \"{{operation_id}}\",\n  \"revision\": \"{{revision}}\",\n  \"image\": \"{{image}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Submit inspection",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/tenants/{{tenant}}/executions/{{execution}}/submit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operation_id\": \"{{operation_id}}\",\n  \"revision\": \"{{revision}}\",\n  \"sample\": {\n    \"latitude\": -7.8,\n    \"longitude\": 112,\n    \"accuracy_meters\": 10,\n    \"captured_at\": \"{{captured_at}}\",\n    \"is_mock_location\": false\n  },\n  \"qr\": \"{{qr}}\"\n}"
+        }
+      }
+    }
+  ]
+}
