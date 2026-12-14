@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
-use App\Models\{Asset,InspectionExecution,InspectionTask};
+use App\Models\{Asset,AssetType,InspectionExecution,InspectionTask};
 use App\Services\{AssetQrService,InspectionDraft,InspectionEvidence,InspectionExecutionLifecycle,InspectionSubmission};
 use App\Services\Api\{ApiContext,ApiFailure,ApiOperations};
 use App\Tenancy\TenantPermissions;
@@ -35,6 +35,13 @@ final class InspectionController
         $this->api()->authorize('assets.core');app(TenantPermissions::class)->authorize('assets.view');
         return $this->page($r,Asset::query()->where('is_active',true)->orderBy('id'),fn($a)=>$this->assetData($a));
     }
+    /** Tenant-defined types; APAR classification is selected explicitly, never inferred from names. */
+    public function assetTypes(Request $r): array
+    {
+        $this->api()->authorize('assets.core');app(TenantPermissions::class)->authorize('assets.view');
+        return $this->page($r,AssetType::query()->where('is_active',true)->with('category')->orderBy('name')->orderBy('id'),
+            fn($type)=>['id'=>$type->id,'code'=>$type->code,'name'=>$type->name,'category'=>$type->category?->name]);
+    }
     public function asset(string $tenant,string $asset): array
     {
         $this->api()->authorize('assets.core');app(TenantPermissions::class)->authorize('assets.view');
@@ -62,8 +69,17 @@ final class InspectionController
     public function tasks(Request $r): array
     {
         $this->inspector();
-        $d=$r->validate(['status'=>'sometimes|in:pending,in_progress,submitted,completed,cancelled']);
-        return $this->page($r,InspectionTask::query()->where('assigned_user_id',auth()->id())->when(isset($d['status']),fn($q)=>$q->where('status',$d['status']))->orderBy('due_at')->orderBy('id'),fn($t)=>$this->taskData($t));
+        $ulid='[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}';
+        $d=$r->validate(['status'=>'sometimes|in:pending,in_progress,submitted,completed,cancelled',
+            'asset_type_ids'=>['sometimes','string','max:674','regex:/\A'.$ulid.'(?:,'.$ulid.'){0,24}\z/'],
+            'asset_id'=>['sometimes','string','regex:/\A'.$ulid.'\z/']]);
+        $query=InspectionTask::query()->where('assigned_user_id',auth()->id())->when(isset($d['status']),fn($q)=>$q->where('status',$d['status']));
+        if(isset($d['asset_type_ids'])) {
+            $types=explode(',',$d['asset_type_ids']);
+            $query->whereHas('asset',fn($q)=>$q->where('is_active',true)->whereIn('asset_type_id',$types));
+        }
+        if(isset($d['asset_id'])) $query->where('asset_id',$d['asset_id']);
+        return $this->page($r,$query->orderBy('due_at')->orderBy('id'),fn($t)=>$this->taskData($t));
     }
     public function showTask(string $tenant,string $task): array
     {

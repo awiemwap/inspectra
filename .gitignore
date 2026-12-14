@@ -24,3 +24,10 @@ service-account*.json
 *.dump
 .idea/
 .vscode/
+
+# Flutter generated/local artifacts
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/key.properties
+mobile/.metadata.bak

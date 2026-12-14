@@ -43,6 +43,20 @@ tools = (ROOT/'lib/field_tools.dart').read_text()
 assert 'getCurrentPosition' in tools and 'p.timestamp.toUtc()' in tools and 'p.isMocked' in tools
 assert 'ImageSource.camera' in tools and '5000000' in tools
 
+settings = (ROOT/'lib/server_settings.dart').read_text()
+assert "u.scheme!='https'" in settings and "u.authority.contains('@')" in settings
+assert 'await api.probe()' in settings and 'api.close()' in settings
+assert 'base!=verified' in settings
+main = (ROOT/'lib/main.dart').read_text()
+assert "SecureVault(key:'inspectra.mobile.server.v1')" in main
+assert main.index('await old.clear()') < main.index('await servers.save(base)')
+assert 'session=bind(base)' in main
+apar = (ROOT/'lib/apar.dart').read_text()
+assert "'asset_type_ids':selected.join(',')" in apar
+assert "!types.contains(id(asset['asset_type_id']))" in apar
+assert 'TaskPage(session:widget.session,taskId:' in apar
+assert 'AparTypePreference.forSession' in apar
+
 def check_balanced_dart(source, filename):
     # Lexical balancing including interpolation, comments and raw strings; no semantic claim.
     n=len(source)

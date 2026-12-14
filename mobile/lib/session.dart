@@ -10,7 +10,8 @@ abstract class Vault {
 
 class SecureVault implements Vault {
   final _storage = const FlutterSecureStorage();
-  static const _key = 'inspectra.mobile.session.v1';
+  final String _key;
+  SecureVault({String key = 'inspectra.mobile.session.v1'}) : _key = key;
   @override
   Future<String?> read() => _storage.read(key: _key);
   @override

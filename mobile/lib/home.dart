@@ -5,6 +5,7 @@ import 'l10n.dart';
 import 'field_tools.dart';
 import 'checklist.dart';
 import 'theme.dart';
+import 'apar.dart';
 
 class HomePage extends StatefulWidget {
   final Session session;
@@ -52,6 +53,13 @@ class _HomePageState extends State<HomePage> {
     } finally {
       if (mounted) setState(() => scanning = false);
     }
+  }
+
+  void apar() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AparPage(session: widget.session)),
+    );
   }
 
   void orders() {
@@ -130,6 +138,7 @@ class _HomePageState extends State<HomePage> {
             onAssets: () => setState(() => selected = 1),
             onFindings: () => setState(() => selected = 2),
             onOrders: orders,
+            onApar: apar,
           ),
           1 => RecordList(
             key: const ValueKey('assets'),
@@ -179,6 +188,7 @@ class TaskList extends StatefulWidget {
   final String user;
   final VoidCallback? onScan;
   final VoidCallback onAssets, onFindings, onOrders;
+  final VoidCallback? onApar;
   const TaskList({
     super.key,
     required this.session,
@@ -187,6 +197,7 @@ class TaskList extends StatefulWidget {
     required this.onAssets,
     required this.onFindings,
     required this.onOrders,
+    this.onApar,
   });
   @override
   State<TaskList> createState() => _TaskListState();
@@ -313,6 +324,33 @@ class _TaskListState extends State<TaskList> {
           ),
         ),
         SectionTitle(tr(context, 'Akses cepat', 'Quick access')),
+        if (widget.session.role == 'inspector' && widget.onApar != null)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(14),
+              leading: const IconTile(
+                Icons.fire_extinguisher,
+                color: Corporate.red,
+                size: 50,
+              ),
+              title: Text(
+                tr(context, 'Inspeksi APAR', 'Fire extinguisher inspections'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                tr(
+                  context,
+                  'Pindai dan buka tugas pemeriksaan APAR',
+                  'Scan and open assigned extinguisher tasks',
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: Corporate.blue),
+              onTap: widget.onApar,
+            ),
+          ),
         LayoutBuilder(
           builder: (context, box) {
             final width = (box.maxWidth - 10) / 2;
@@ -1158,6 +1196,15 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                       ),
+              ),
+              ListTile(
+                leading: const IconTile(Icons.dns_outlined),
+                title: Text(tr(context, 'Alamat server', 'Server address')),
+                subtitle: Text(
+                  '${widget.session.api.base.origin}\n${tr(context, 'Keluar untuk mengganti server', 'Sign out to change server')}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: busy ? null : () => logout(),
               ),
               ListTile(
                 leading: const IconTile(Icons.logout, color: Corporate.red),

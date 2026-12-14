@@ -14,6 +14,7 @@ Route::prefix('v1')->name('inspectra.api.')->group(function(){
         Route::post('/auth/logout',[AuthController::class,'logout'])->name('logout');
         Route::post('/auth/logout-all',[AuthController::class,'logoutAll'])->name('logout-all');
         Route::prefix('tenants/{tenant}')->where(['tenant'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','asset'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','task'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','execution'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','question'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','finding'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','order'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}'])->group(function(){
+            Route::get('/asset-types',[InspectionController::class,'assetTypes'])->name('asset-types');
             Route::get('/assets',[InspectionController::class,'assets'])->name('assets');
             Route::get('/assets/{asset}',[InspectionController::class,'asset'])->name('asset');
             Route::post('/qr/resolve',[InspectionController::class,'resolveQr'])->name('qr');

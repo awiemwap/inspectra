@@ -1,7 +1,7 @@
 name: inspectra_mobile
 description: INSPECTRA online field inspection client.
 publish_to: none
-version: 0.15.1+151
+version: 0.15.2+152
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.38.0'

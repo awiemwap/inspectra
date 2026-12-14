@@ -7,6 +7,7 @@ import 'l10n.dart';
 import 'home.dart';
 import 'field_tools.dart';
 import 'theme.dart';
+import 'server_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ class InspectraApp extends StatefulWidget {
 class _InspectraAppState extends State<InspectraApp> {
   final nav = GlobalKey<NavigatorState>();
   Session? session;
+  final servers = ServerPreference(
+    SecureVault(key: 'inspectra.mobile.server.v1'),
+  );
   bool loading = true;
   bool storageBlocked = false;
   Object? restoreError;
@@ -30,27 +34,81 @@ class _InspectraAppState extends State<InspectraApp> {
   @override
   void initState() {
     super.initState();
-    try {
-      final api = Api.configured();
-      final s = Session(api, SecureVault());
-      api.onUnauthorized = () async {
-        try {
-          await s.clear();
-        } catch (e) {
+    initialize();
+  }
+
+  Session bind(Uri base) {
+    final api = Api(base);
+    final s = Session(api, SecureVault());
+    api.onUnauthorized = () async {
+      if (!identical(session, s)) return;
+      try {
+        await s.clear();
+      } catch (e) {
+        if (identical(session, s)) {
           storageBlocked = true;
           restoreError = const ApiError(0, 'secure_storage_failed');
         }
-        if (mounted) {
-          nav.currentState?.popUntil((r) => r.isFirst);
-          setState(() => loading = false);
-        }
-      };
-      session = s;
-      restore();
+      }
+      if (mounted && identical(session, s)) {
+        nav.currentState?.popUntil((r) => r.isFirst);
+        setState(() => loading = false);
+      }
+    };
+    return s;
+  }
+
+  Future<void> initialize() async {
+    try {
+      final base = await servers.read();
+      if (!mounted) return;
+      session = bind(base);
+      await restore();
     } catch (e) {
-      loading = false;
-      restoreError = e;
+      if (mounted)
+        setState(() {
+          loading = false;
+          storageBlocked = true;
+          restoreError = e;
+        });
     }
+  }
+
+  void openServerSettings() {
+    if (session?.profile != null || loading) return;
+    nav.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => ServerSettingsPage(
+          current: session?.api.base,
+          onSave: switchServer,
+        ),
+      ),
+    );
+  }
+
+  Future<void> switchServer(Uri base) async {
+    if (session?.profile != null || loading)
+      throw const ApiError(0, 'session_mismatch');
+    // Clear old local credentials BEFORE committing the new origin. Never reuse tokens.
+    final old = session;
+    try {
+      if (old == null) {
+        await SecureVault().clear();
+      } else {
+        await old.clear();
+      }
+      await servers.save(base);
+    } catch (_) {
+      throw const ApiError(0, 'secure_storage_failed');
+    }
+    if (!mounted) return;
+    old?.api.close();
+    setState(() {
+      session = bind(base);
+      loading = false;
+      storageBlocked = false;
+      restoreError = null;
+    });
   }
 
   Future<void> restore() async {
@@ -223,6 +281,23 @@ class _InspectraAppState extends State<InspectraApp> {
                           ),
                         ),
                       ],
+                      if (session == null)
+                        FilledButton.icon(
+                          onPressed: () async {
+                            setState(() => loading = true);
+                            await initialize();
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: Text(tr(c, 'Coba lagi', 'Retry')),
+                        ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: openServerSettings,
+                        icon: const Icon(Icons.dns_outlined),
+                        label: Text(
+                          tr(c, 'Pengaturan server', 'Server settings'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -232,9 +307,11 @@ class _InspectraAppState extends State<InspectraApp> {
         }
         if (session!.profile == null)
           return LoginPage(
+            key: ValueKey(session!.api.base.toString()),
             session: session!,
             onLogin: changed,
             onLanguage: flip,
+            onServerSettings: openServerSettings,
           );
         return HomePage(
           key: ValueKey(
@@ -252,11 +329,13 @@ class _InspectraAppState extends State<InspectraApp> {
 class LoginPage extends StatefulWidget {
   final Session session;
   final VoidCallback onLogin, onLanguage;
+  final VoidCallback? onServerSettings;
   const LoginPage({
     super.key,
     required this.session,
     required this.onLogin,
     required this.onLanguage,
+    this.onServerSettings,
   });
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -715,13 +794,27 @@ class _LoginPageState extends State<LoginPage> {
                             message(context, connectionError!),
                             code: diagnosticCode(connectionError!),
                           ),
+                        if (widget.onServerSettings != null)
+                          OutlinedButton.icon(
+                            onPressed: busy || testing
+                                ? null
+                                : widget.onServerSettings,
+                            icon: const Icon(Icons.settings_outlined),
+                            label: Text(
+                              tr(
+                                context,
+                                'Pengaturan server',
+                                'Server settings',
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'INSPECTRA • v0.15.1',
+                  'INSPECTRA • v0.15.2',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Color(0xffd6e5fa),

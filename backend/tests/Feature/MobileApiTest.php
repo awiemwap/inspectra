@@ -201,6 +201,59 @@ final class MobileApiTest extends TestCase
         $this->requestApi('GET',$this->path($other,'/tasks/'.$task->id),$this->token($other))->assertNotFound();
         $this->requestApi('POST',$this->path($owner,'/tasks/'.$task->id.'/start'),$this->token($owner),$this->startPayload($qr))->assertForbidden();
     }
+    public function test_asset_types_are_active_paginated_and_tenant_scoped(): void
+    {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();
+        $this->asMember($owner);$type=$asset->type;
+        $second=AssetType::create(['asset_category_id'=>$type->asset_category_id,'code'=>'CO2','name'=>'CO2']);
+        $inactive=AssetType::create(['asset_category_id'=>$type->asset_category_id,'code'=>'OLD','name'=>'Old','is_active'=>false]);
+        [,,$otherOwner]=$this->fixture();$this->asMember($otherOwner);
+        $cat=AssetCategory::create(['code'=>'OTHER','name'=>'Other tenant']);
+        $foreign=AssetType::create(['asset_category_id'=>$cat->id,'code'=>'OTHER','name'=>'Other type']);
+        $token=$this->token($m);$path=$this->path($m,'/asset-types');
+        $this->requestApi('GET',$path.'?per_page=1',$token)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$second->id)->assertJsonPath('meta.has_more',true);
+        $this->requestApi('GET',$path.'?per_page=1&page=2',$token)->assertOk()->assertJsonPath('data.0.id',$type->id)->assertJsonPath('data.0.category','Fire')->assertJsonPath('meta.has_more',false);
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonCount(2,'data')->assertJsonMissing(['id'=>$inactive->id])->assertJsonMissing(['id'=>$foreign->id]);
+        $this->requestApi('GET',$this->path($otherOwner,'/asset-types'),$token)->assertNotFound();
+    }
+    public function test_asset_types_requires_assets_entitlement_and_bearer(): void
+    {
+        [, $m]=$this->fixture('viewer',true,true,['assets.core','inspections.templates','inspections.scheduling','inspections.execute','inspections.qr','inspections.geofence','findings.risk','findings.corrective','work_orders.core','work_orders.sla']);
+        $this->getJson('/api/v1'.$this->path($m,'/asset-types'))->assertUnauthorized();
+        $this->requestApi('GET',$this->path($m,'/asset-types'),$this->token($m))->assertForbidden();
+    }
+    public function test_apar_filter_is_applied_before_pagination_and_combines_asset_status(): void
+    {
+        [$m,$owner,$task,,,,$asset]=$this->taskFixture();$this->asMember($owner);
+        $type=$asset->type;
+        $otherType=AssetType::create(['asset_category_id'=>$type->asset_category_id,'code'=>'HYD','name'=>'Hydrant']);
+        $otherAsset=Asset::create(['asset_type_id'=>$otherType->id,'area_id'=>$asset->area_id,'code'=>'H','name'=>'Hydrant']);
+        $assignment=InspectionAssignment::create(['asset_type_id'=>$otherType->id,'version_id'=>$task->version_id]);
+        $otherTask=app(\App\Services\ManualInspectionTasks::class)->create(['asset_id'=>$otherAsset->id,'assignment_id'=>$assignment->id,'due_date'=>'2026-12-01','priority'=>'normal','assigned_user_id'=>$m->user_id]);
+        $token=$this->token($m);$path=$this->path($m,'/tasks');
+        $this->requestApi('GET',$path.'?per_page=1',$token)->assertOk()->assertJsonPath('data.0.id',$otherTask->id)->assertJsonPath('meta.has_more',true);
+        $this->requestApi('GET',$path.'?per_page=1&asset_type_ids='.$type->id,$token)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$task->id)->assertJsonPath('meta.has_more',false);
+        $this->requestApi('GET',$path.'?asset_type_ids='.$type->id.','.$otherType->id,$token)->assertOk()->assertJsonCount(2,'data');
+        $this->requestApi('GET',$path.'?asset_type_ids='.$type->id.'&asset_id='.$otherAsset->id,$token)->assertOk()->assertJsonCount(0,'data');
+        $this->requestApi('GET',$path.'?asset_type_ids='.$type->id.'&asset_id='.$asset->id.'&status=pending',$token)->assertOk()->assertJsonPath('data.0.id',$task->id);
+        $this->requestApi('GET',$path.'?asset_type_ids='.$type->id.'&status=completed',$token)->assertOk()->assertJsonCount(0,'data');
+    }
+    public function test_filtered_tasks_never_expand_assignment_or_tenant_scope(): void
+    {
+        [$m,$owner,$task,,,,$asset]=$this->taskFixture();$other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'inspector']);
+        $token=$this->token($other);$path=$this->path($other,'/tasks');
+        $this->requestApi('GET',$path.'?asset_type_ids='.$asset->asset_type_id.'&asset_id='.$asset->id,$token)->assertOk()->assertJsonCount(0,'data');
+        $this->requestApi('GET',$this->path($owner,'/tasks?asset_id='.$asset->id),$this->token($owner))->assertForbidden();
+        $token=$this->token($m);$path=$this->path($m,'/tasks');
+        $this->requestApi('GET',$path.'?asset_type_ids='.(string)Str::ulid(),$token)->assertOk()->assertJsonCount(0,'data');
+    }
+    public function test_apar_filters_reject_unbounded_or_malformed_ids(): void
+    {
+        [$m,,,,,,$asset]=$this->taskFixture();$token=$this->token($m);$path=$this->path($m,'/tasks');
+        foreach(['asset_type_ids=bad','asset_type_ids[]=bad','asset_id=bad','asset_type_ids='.implode(',',array_fill(0,26,$asset->asset_type_id))] as $query)
+            $this->requestApi('GET',$path.'?'.$query,$token)->assertUnprocessable();
+    }
+
     public function test_start_idempotent_and_conflicting_payload_denied(): void
     {
         [$m,,$task,$qr]=$this->taskFixture();$token=$this->token($m);$p=$this->path($m,'/tasks/'.$task->id.'/start');$d=$this->startPayload($qr);

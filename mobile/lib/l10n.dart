@@ -13,6 +13,36 @@ String message(BuildContext c, Object error) {
     );
   final e = error;
   switch (e.code) {
+    case 'apar_backend_required':
+      return tr(
+        c,
+        'Backend belum mendukung menu APAR. Administrator perlu memasang v0.15.2.',
+        'The backend does not support the extinguisher menu. Ask the administrator to deploy v0.15.2.',
+      );
+    case 'apar_type_required':
+      return tr(
+        c,
+        'Pilih satu hingga 25 jenis APAR.',
+        'Choose one to 25 extinguisher types.',
+      );
+    case 'apar_wrong_type':
+      return tr(
+        c,
+        'QR aset ini bukan jenis APAR yang Anda pilih.',
+        'This QR asset is not one of the selected extinguisher types.',
+      );
+    case 'apar_filter_mismatch':
+      return tr(
+        c,
+        'Server belum mendukung filter APAR yang benar. Perbarui backend.',
+        'The server did not apply the extinguisher filter. Upgrade the backend.',
+      );
+    case 'asset_types_limit':
+      return tr(
+        c,
+        'Jenis aset terlalu banyak untuk pemilih APAR. Hubungi administrator.',
+        'Too many asset types for the extinguisher selector. Contact the administrator.',
+      );
     case 'invalid_base':
       return tr(
         c,
@@ -239,6 +269,11 @@ String diagnosticCode(Object error) {
     'session_verification_failed',
     'session_mismatch',
     'secure_storage_failed',
+    'apar_backend_required',
+    'apar_type_required',
+    'apar_wrong_type',
+    'apar_filter_mismatch',
+    'asset_types_limit',
     'unexpected_public_me',
     'invalid_response',
     'unauthenticated',

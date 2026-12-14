@@ -67,6 +67,16 @@ Uri validatedBase(String input, {bool allowDebugHttp = false}) {
   return u;
 }
 
+/// Build default for first install or explicit reset. Runtime edits are HTTPS only.
+Uri configuredApiBase() => validatedBase(
+  const String.fromEnvironment(
+    'INSPECTRA_API_BASE',
+    defaultValue: productionApiBase,
+  ),
+  allowDebugHttp:
+      kDebugMode && const bool.fromEnvironment('INSPECTRA_ALLOW_DEV_HTTP'),
+);
+
 String operationId() {
   final random = Random.secure();
   final b = List<int>.generate(16, (_) => random.nextInt(256));
@@ -102,16 +112,7 @@ class Api {
   String? token;
   Future<void> Function()? onUnauthorized;
   Api(this.base, {http.Client? client}) : _client = client ?? http.Client();
-  factory Api.configured() => Api(
-    validatedBase(
-      const String.fromEnvironment(
-        'INSPECTRA_API_BASE',
-        defaultValue: productionApiBase,
-      ),
-      allowDebugHttp:
-          kDebugMode && const bool.fromEnvironment('INSPECTRA_ALLOW_DEV_HTTP'),
-    ),
-  );
+  factory Api.configured() => Api(configuredApiBase());
 
   Future<Json> request(
     String method,

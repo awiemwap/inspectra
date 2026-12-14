@@ -13,10 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(
-        at: ['127.0.0.1', '::1'],
-        headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO
-    );
+        // Same-host Cloudflare Tunnel: trust only the local proxy's original scheme.
+        // Keep the actual deployment's trusted-proxy configuration if cloudflared is not local.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1'], headers: Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport(\App\Services\Api\ApiFailure::class);
