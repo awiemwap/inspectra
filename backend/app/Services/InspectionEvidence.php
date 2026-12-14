@@ -20,11 +20,13 @@ final class InspectionEvidence {
  public function store(string $id,string $qid,?string $data): void {
   DB::transaction(function()use($id,$qid,$data){
    $draft=app(InspectionDraft::class);$e=$draft->authorized($id);
+   $quota=app(\App\Services\Saas\StorageQuota::class);if($quota::enabled())$quota->lock($e->tenant_id);
    InspectionTask::query()->whereKey($e->task_id)->lockForUpdate()->firstOrFail(); InspectionExecution::query()->whereKey($id)->lockForUpdate()->firstOrFail();$e=$draft->authorized($id);
    $q=array_column($e->template_snapshot['questions'],null,'id')[$qid]??null;
    abort_unless($q && in_array($q['type'],['photo','signature'],true),422);
    $value=$data===null?null:$this->encode($data,$q['type']);
    $key=['tenant_id'=>$e->tenant_id,'execution_id'=>$id,'question_id'=>$qid,'version_id'=>$e->version_id];$query=DB::table('inspection_answers')->where($key);$now=now('UTC');$fields=['value'=>$value===null?null:json_encode($value,JSON_THROW_ON_ERROR),'updated_at'=>$now];
+   if($quota::enabled())$quota->check($e->tenant_id,$quota::imageBytes($query->lockForUpdate()->value('value')),$value['bytes']??0,'inspections.execute');
    if($query->exists())$query->update($fields);elseif($value!==null)DB::table('inspection_answers')->insert($key+$fields+['id'=>(string)Str::ulid(),'created_at'=>$now]);
   },3);
  }

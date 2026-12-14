@@ -61,7 +61,7 @@ final class TenantSubscriptionTest extends TestCase
     private function catalog(): TenantSubscriptionCatalog { return app(TenantSubscriptionCatalog::class); }
     private function policy(): SubscriptionPolicy { return app(SubscriptionPolicy::class); }
 
-    private function published(string $slug = 'test-plan', string $interval = 'monthly', int $limit = 10, bool $allFeatures = false): array
+    private function published(string $slug = 'test-plan', string $interval = 'monthly', int $limit = 10, bool $allFeatures = false, array $countLimits = []): array
     {
         $p = app(PlanCatalog::class);
         $v = $p->create($slug, 'Test plan', 'Create');
@@ -74,6 +74,10 @@ final class TenantSubscriptionTest extends TestCase
         unset($f);
         foreach ($d['quotas'] as &$q) {
             if ($q['key'] === 'users.max') $q['limit'] = $limit;
+            if (array_key_exists($q['key'], $countLimits)) {
+                $q['mode'] = $countLimits[$q['key']] === null ? 'unlimited' : 'limited';
+                $q['limit'] = $countLimits[$q['key']];
+            }
         }
         unset($q);
         $v = $p->save($v['plan_id'], $v['id'], $v['edit_revision'], $d, 'Save');
@@ -554,5 +558,302 @@ final class TenantSubscriptionTest extends TestCase
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-02 00:00:00','UTC'));
         $this->assertTrue($gate->allows('dashboard.basic','read'));
         $this->assertFalse($gate->allows('dashboard.basic','write'));
+    }
+
+    private function quotaFixture(array $limits = [], string $role = 'owner', bool $features = true): array
+    {
+        config(['inspectra-commercial.quota_enforce' => false]);
+        $admin = $this->admin();
+        $tenant = Tenant::factory()->create();
+        $version = $this->published('quota-'.strtolower((string) \Illuminate\Support\Str::ulid()), 'monthly', 1, $features,
+            $limits + ['locations.max'=>1, 'assets.max'=>1, 'templates.max'=>1]);
+        $this->assign($tenant->id, $version['id']);
+        $member = TenantMembership::factory()->create(['tenant_id'=>$tenant->id,'role'=>$role,'status'=>'active']);
+        $this->actingAs($member->user);
+        app(TenantContext::class)->activate($member->user, $tenant->id);
+        config(['inspectra-commercial.enforce'=>true, 'inspectra-commercial.quota_enforce'=>true]);
+        return [$tenant, $admin, $member];
+    }
+
+    private function quotaSite(string $code): \App\Models\Site
+    {
+        return \App\Models\Site::create(['code'=>$code,'name'=>$code]);
+    }
+
+    private function quotaParents(): array
+    {
+        $data = ['code'=>'PARENT','name'=>'Parent'];
+        $site = $this->quotaSite('SITE');
+        $building = \App\Models\Building::create($data + ['site_id'=>$site->id]);
+        $floor = \App\Models\Floor::create($data + ['building_id'=>$building->id]);
+        $area = \App\Models\Area::create($data + ['floor_id'=>$floor->id]);
+        $category = \App\Models\AssetCategory::create($data);
+        $type = \App\Models\AssetType::create($data + ['asset_category_id'=>$category->id]);
+        return ['area_id'=>$area->id,'asset_type_id'=>$type->id];
+    }
+
+    public function test_quota_site_boundary_inactive_still_counts_and_edit_allowed(): void
+    {
+        [$tenant] = $this->quotaFixture();
+        $site = $this->quotaSite('FIRST');
+        $site->update(['is_active'=>false,'name'=>'Updated']);
+        $this->invalid(fn () => $this->quotaSite('SECOND'), 'quota');
+        $this->assertDatabaseCount('sites', 1);
+        $this->assertDatabaseHas('sites', ['id'=>$site->id,'tenant_id'=>$tenant->id,'name'=>'Updated']);
+    }
+
+    public function test_quota_zero_and_unlimited(): void
+    {
+        $this->quotaFixture(['locations.max'=>0,'templates.max'=>null]);
+        $this->invalid(fn () => $this->quotaSite('ZERO'), 'quota');
+        foreach (['A','B'] as $code) \App\Models\InspectionTemplate::create(['code'=>$code,'name'=>$code]);
+        $this->assertDatabaseCount('sites', 0);
+        $this->assertDatabaseCount('inspection_templates', 2);
+    }
+
+    public function test_quota_asset_boundary_inactive_row_remains_counted(): void
+    {
+        $this->quotaFixture();
+        $parents = $this->quotaParents();
+        $asset = \App\Models\Asset::create(['code'=>'A','name'=>'A'] + $parents);
+        $asset->update(['is_active'=>false]);
+        $this->invalid(fn () => \App\Models\Asset::create(['code'=>'B','name'=>'B'] + $parents), 'quota');
+        $this->assertDatabaseCount('assets', 1);
+    }
+
+    public function test_quota_template_root_boundary(): void
+    {
+        $this->quotaFixture();
+        $template = \App\Models\InspectionTemplate::create(['code'=>'A','name'=>'A']);
+        $template->update(['name'=>'New name']);
+        $this->invalid(fn () => \App\Models\InspectionTemplate::create(['code'=>'B','name'=>'B']), 'quota');
+        $this->assertDatabaseCount('inspection_templates', 1);
+    }
+
+    public function test_quota_membership_inactive_and_reactivation(): void
+    {
+        [$tenant,$admin,$member] = $this->quotaFixture();
+        $this->actingAs($admin);
+        $inactive = TenantMembership::factory()->create(['tenant_id'=>$tenant->id,'status'=>'inactive']);
+        $this->invalid(fn () => $inactive->forceFill(['status'=>'active'])->saveOrFail(), 'quota');
+        $this->assertDatabaseHas('tenant_memberships',['id'=>$inactive->id,'status'=>'inactive']);
+        $member->forceFill(['status'=>'inactive'])->saveOrFail();
+        $inactive->refresh()->forceFill(['status'=>'active'])->saveOrFail();
+        $this->invalid(fn () => $member->forceFill(['status'=>'active'])->saveOrFail(), 'quota');
+        $this->assertSame(1, DB::table('tenant_memberships')->where('tenant_id',$tenant->id)->where('status','active')->count());
+    }
+
+    public function test_quota_active_membership_insert_denied_even_for_super_admin(): void
+    {
+        [$tenant,$admin] = $this->quotaFixture();
+        $this->actingAs($admin);
+        $this->invalid(fn () => TenantMembership::factory()->create(['tenant_id'=>$tenant->id,'status'=>'active']), 'quota');
+        $this->assertDatabaseCount('tenant_memberships', 1);
+    }
+
+    public function test_quota_tenant_isolation(): void
+    {
+        [$a] = $this->quotaFixture();
+        $this->quotaSite('FIRST');
+        [$b] = $this->quotaFixture();
+        $this->quotaSite('FIRST');
+        $this->invalid(fn () => $this->quotaSite('SECOND'), 'quota');
+        $this->assertDatabaseHas('sites',['tenant_id'=>$a->id,'code'=>'FIRST']);
+        $this->assertDatabaseHas('sites',['tenant_id'=>$b->id,'code'=>'FIRST']);
+        $this->assertDatabaseCount('sites', 2);
+    }
+
+    public function test_quota_rollback_releases_capacity(): void
+    {
+        $this->quotaFixture();
+        DB::beginTransaction();
+        try { $this->quotaSite('ROLLBACK'); }
+        finally { DB::rollBack(); }
+        $this->quotaSite('SUCCESS');
+        $this->assertDatabaseCount('sites', 1);
+        $this->assertDatabaseMissing('sites',['code'=>'ROLLBACK']);
+    }
+
+    public function test_quota_current_grant_and_expiry_over_limit_preserves_data(): void
+    {
+        [$tenant,$admin,$member] = $this->quotaFixture();
+        $this->quotaSite('A');
+        $this->actingAs($admin);
+        $this->grant($tenant,'quota_addon','locations.max','increase',1,self::START,'2026-12-14 00:00:00');
+        $this->actingAs($member->user);
+        $site = $this->quotaSite('B');
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 00:00:00','UTC'));
+        $this->invalid(fn () => $this->quotaSite('C'), 'quota');
+        $site->update(['name'=>'Retained']);
+        $this->assertDatabaseCount('sites', 2);
+    }
+
+    public function test_quota_never_replaces_role_or_feature(): void
+    {
+        $this->quotaFixture(['locations.max'=>null], 'viewer');
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->quotaSite('DENIED');
+    }
+
+    public function test_quota_unlimited_does_not_bypass_missing_feature(): void
+    {
+        $this->quotaFixture(['locations.max'=>null], 'owner', false);
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->quotaSite('DENIED');
+    }
+
+    public function test_quota_expired_subscription_denies_capacity_even_if_unlimited(): void
+    {
+        $this->quotaFixture(['locations.max'=>null]);
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-02 00:00:00','UTC'));
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->quotaSite('DENIED');
+    }
+
+    public function test_quota_default_off_preserves_legacy_unmapped_create(): void
+    {
+        config(['inspectra-commercial.enforce'=>false,'inspectra-commercial.quota_enforce'=>false]);
+        $member = TenantMembership::factory()->create(['role'=>'owner']);
+        $this->actingAs($member->user);
+        app(TenantContext::class)->activate($member->user,$member->tenant_id);
+        $this->quotaSite('LEGACY');
+        $this->assertDatabaseCount('sites', 1);
+    }
+
+    public function test_quota_unmapped_denied_even_with_commercial_flag_off(): void
+    {
+        config(['inspectra-commercial.enforce'=>false,'inspectra-commercial.quota_enforce'=>false]);
+        $member = TenantMembership::factory()->create(['role'=>'owner']);
+        $this->actingAs($member->user);
+        app(TenantContext::class)->activate($member->user,$member->tenant_id);
+        config(['inspectra-commercial.quota_enforce'=>true]);
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->quotaSite('DENIED');
+    }
+
+    public function test_subscription_inventory_displays_pinned_name_and_unmapped_stays_null(): void
+    {
+        [$tenant] = $this->mapped();
+        $unmapped = Tenant::factory()->create();
+        $rows = collect($this->catalog()->inventory('', false, 1))->keyBy('id');
+        $this->assertSame('Test plan', $rows[$tenant->id]->plan_name);
+        $this->assertNull($rows[$unmapped->id]->plan_name);
+        $this->assertNull($rows[$unmapped->id]->plan_version_id);
+    }
+
+    public function test_quota_membership_stale_instance_cannot_reactivate_over_limit(): void
+    {
+        [$tenant,$admin,$member] = $this->quotaFixture();
+        $this->actingAs($admin);
+        $pending = TenantMembership::factory()->create(['tenant_id'=>$tenant->id,'status'=>'inactive']);
+        $stale = $pending->fresh();
+        $member->forceFill(['status'=>'inactive'])->saveOrFail();
+        $pending->forceFill(['status'=>'active'])->saveOrFail();
+        $pending->forceFill(['status'=>'inactive'])->saveOrFail();
+        $member->forceFill(['status'=>'active'])->saveOrFail();
+        $this->invalid(fn () => $stale->forceFill(['status'=>'active'])->saveOrFail(), 'quota');
+        $this->assertDatabaseHas('tenant_memberships',['id'=>$pending->id,'status'=>'inactive']);
+    }
+    public function test_trial_registration_disabled_by_default(): void
+    {
+        $this->get('/register')->assertNotFound();
+    }
+
+    public function test_trial_registration_creates_pinned_owner_and_requires_verification(): void
+    {
+        $this->admin();
+        $v = $this->published('public-trial', 'trial', 1, true);
+        auth()->logout();
+        config(['inspectra-commercial.registration'=>true,'inspectra-commercial.enforce'=>true,
+            'inspectra-commercial.quota_enforce'=>true,'inspectra-commercial.storage_enforce'=>true,
+            'inspectra-commercial.trial_version'=>$v['id'],'inspectra-commercial.trial_days'=>14]);
+        $u = app(\App\Services\Saas\TrialRegistration::class)->register(['name'=>'New owner','company'=>'New company',
+            'email'=>'new@example.com','password'=>'a-strong-password-123','password_confirmation'=>'a-strong-password-123']);
+        $m = DB::table('tenant_memberships')->where('user_id',$u->id)->first();
+        $sub = DB::table('tenant_subscriptions')->where('tenant_id',$m->tenant_id)->first();
+        $this->assertSame('owner',$m->role);
+        $this->assertSame('self_registration',$sub->source);
+        $this->assertSame($v['id'],(int)$sub->plan_version_id);
+        $this->assertTrue($u->requiresTrialVerification());
+        $this->assertNull($u->email_verified_at);
+        $this->assertSame(0,Artisan::call('inspectra:audit-saas-subscriptions'));
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(TenantContext::class)->activate($u,$m->tenant_id);
+    }
+
+    public function test_storage_image_payload_bytes_are_decoded_not_base64_length(): void
+    {
+        $this->assertSame(3,\App\Services\Saas\StorageQuota::imageBytes(json_encode(['data'=>base64_encode('abc'),'bytes'=>3])));
+        $this->assertSame(0,\App\Services\Saas\StorageQuota::imageBytes(json_encode('ordinary answer')));
+        $this->expectException(\UnexpectedValueException::class);
+        \App\Services\Saas\StorageQuota::imageBytes(json_encode(['data'=>base64_encode('abc'),'bytes'=>2]));
+    }
+
+    public function test_cutover_check_rejects_unmapped_active_tenant(): void
+    {
+        Tenant::factory()->create();
+        $this->assertSame(1,Artisan::call('inspectra:check-saas-cutover'));
+    }
+
+    public function test_usage_snapshot_is_tenant_scoped(): void
+    {
+        $this->admin();
+        $a=Tenant::factory()->create();$b=Tenant::factory()->create();
+        \App\Models\TenantMembership::factory()->create(['tenant_id'=>$b->id,'status'=>'active']);
+        $usage=app(\App\Services\Saas\UsageSnapshot::class)->admin($a->id);
+        $this->assertSame(0,$usage['rows'][0]['used']);
+        $this->assertSame('unmapped',$usage['state']);
+    }
+    public function test_storage_zero_limit_denies_growth_and_allows_no_growth(): void
+    {
+        $this->admin();$tenant=Tenant::factory()->create();
+        $v=$this->published('storage-zero','monthly',10,true,['storage.bytes'=>0]);
+        $this->assign($tenant->id,$v['id']);
+        $user=User::factory()->create();
+        TenantMembership::factory()->create(['tenant_id'=>$tenant->id,'user_id'=>$user->id,'role'=>'owner','status'=>'active']);
+        $this->actingAs($user);app(TenantContext::class)->activate($user,$tenant->id);
+        config(['inspectra-commercial.storage_enforce'=>true]);
+        $guard=app(\App\Services\Saas\StorageQuota::class);
+        DB::transaction(fn()=>$guard->check($tenant->id,0,0,'branding.custom'));
+        $this->expectException(ValidationException::class);
+        DB::transaction(fn()=>$guard->check($tenant->id,0,1,'branding.custom'));
+    }
+    public function test_owner_members_create_and_release_seat(): void
+    {
+        [$tenant,$admin,$owner]=$this->quotaFixture(['users.max'=>2]);
+        $service=app(\App\Services\Saas\OwnerMembers::class);
+        $data=['name'=>'New member','email'=>'new-member@example.test','role'=>'inspector','password'=>'LongPassword123!','password_confirmation'=>'LongPassword123!'];
+        $id=$service->create($data);
+        $this->assertSame(2,$service->listing()['used']);
+        try {$service->create(array_replace($data,['email'=>'second@example.test']));$this->fail('Quota bypass');} catch (ValidationException $e) {$this->assertArrayHasKey('quota',$e->errors());}
+        $this->assertDatabaseMissing('users',['email'=>'second@example.test']);
+        $service->change($id,'deactivate');
+        $this->assertSame(1,$service->listing()['used']);
+        $service->change($id,'activate');
+        $service->change($id,'role','viewer');
+        $service->change($id,'remove');
+        $this->assertDatabaseMissing('tenant_memberships',['id'=>$id]);
+        $this->assertDatabaseHas('users',['email'=>'new-member@example.test']);
+        $this->assertSame(5,DB::table('tenant_member_events')->where('tenant_id',$tenant->id)->count());
+    }
+    public function test_owner_members_cannot_remove_owner(): void
+    {
+        [$tenant,$admin,$owner]=$this->quotaFixture(['users.max'=>2]);
+        $this->expectException(HttpException::class);
+        app(\App\Services\Saas\OwnerMembers::class)->change($owner->id,'remove');
+    }
+    public function test_owner_members_denies_admin_role(): void
+    {
+        $this->quotaFixture(['users.max'=>2],'admin');
+        $this->expectException(HttpException::class);
+        app(\App\Services\Saas\OwnerMembers::class)->listing();
+    }
+    public function test_owner_members_denies_cross_tenant_target(): void
+    {
+        $this->quotaFixture(['users.max'=>2]);
+        config(['inspectra-commercial.quota_enforce'=>false]);
+        $other=TenantMembership::factory()->create();
+        $this->expectException(HttpException::class);
+        app(\App\Services\Saas\OwnerMembers::class)->change($other->id,'remove');
     }
 }

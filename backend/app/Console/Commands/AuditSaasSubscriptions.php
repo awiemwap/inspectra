@@ -40,10 +40,11 @@ final class AuditSaasSubscriptions extends Command
                 return false;
             }
             if ($field === 'subscription_id') {
-                if (($after['revision'] ?? null) !== $revision || ($after['source'] ?? null) !== 'legacy_assignment') return false;
+                if (($after['revision'] ?? null) !== $revision || !in_array($after['source'] ?? null, ['legacy_assignment','self_registration'], true)) return false;
                 $historical = CommercialRules::subscriptionSnapshot((object) $after);
                 app(SubscriptionPolicy::class)->validatePlan($historical, app(SubscriptionPolicy::class)->version($historical['plan_version_id']));
                 if ($revision === 0 && $historical['state'] !== $historical['base_state']) return false;
+                if ($revision === 0 && $historical['source'] === 'self_registration' && !DB::table('tenant_memberships')->where('tenant_id',$historical['tenant_id'])->where('user_id',$event->actor_id)->exists()) return false;
                 if ($revision > 0) {
                     if ($before['state'] === 'archived') return false;
                     $allowed = match ($event->action) {

@@ -1,3 +1,6 @@
+## Current checkpoint — v0.11.0 cumulative candidate (14 December 2026)
+Owner reported alpha.4: 522 tests / 2683 assertions and all audits clean; two unmapped tenants. Alpha.4 UAT/concurrency not confirmed. Candidate adds logical storage quota, usage views, cutover readiness check and opt-in self-registration with email verification. Six new tests (target 528); app localization static audit 1012 keys, zero errors/warnings. One additive users column. All enforcement/signup flags default OFF. No payment, trial conversion or production certification. See docs/releases/v0.11.0-candidate.md for scope, limitations, migration, UAT and release gates. Historical instructions below superseded where conflicting. Never tag stable before runtime acceptance.
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

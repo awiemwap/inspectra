@@ -1,3 +1,6 @@
+## Current candidate — v0.10.0-alpha.4 (13 December 2026 WIB)
+Alpha.3.1 owner reports tests and all audits PASS, two tenants unmapped; expected baseline 506, exact independently verified count unavailable. Alpha.4 candidate implements atomic count quotas for active memberships, retained sites/assets, root inspection templates, and pinned plan names in admin mapping list. Default both commercial and quota enforcement OFF; enable only on mapped disposable dev tenants. No migration/dependencies/storage quota/automatic assignment. 16 new tests (target 522 from 506), 1 locale key (target 995 app keys), all runtime checks pending. Read docs/releases/v0.10.0-alpha.4.md for install, 20 UAT and MariaDB race/rollback/snapshot gate. Next alpha.4.1 storage reservation/reconciliation, then alpha.4.2 usage/coverage and alpha.5 cutover. Do not tag/deploy before PASS. Raw SQL/bulk writes must not bypass guarded models. Historical directions superseded.
+
 <!-- Latest checkpoint: v0.10.0-alpha.3 enforcement preview; see docs/releases/v0.10.0-alpha.3.md. Default OFF; complete alpha.3.1 coverage before cutover or quota. 500 baseline owner-reported; 502 expected, unverified. -->
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 

@@ -12,3 +12,11 @@ Route::post('/app/{tenant}/report-download', \App\Http\Controllers\ReportDownloa
     ->middleware(['auth', 'throttle:10,1', \App\Http\Middleware\ResolveLocale::class])
     ->where('tenant', '[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}')
     ->name('inspectra.reports.download');
+
+Route::middleware(['guest', 'throttle:5,1', \App\Http\Middleware\ResolveLocale::class])->group(function () {
+    Route::get('/register', [\App\Http\Controllers\TrialRegistrationController::class,'show'])->name('inspectra.trial.register');
+    Route::post('/register', [\App\Http\Controllers\TrialRegistrationController::class,'store']);
+    Route::get('/trial/notice', [\App\Http\Controllers\TrialRegistrationController::class,'notice'])->name('inspectra.trial.notice');
+    Route::post('/trial/resend', [\App\Http\Controllers\TrialRegistrationController::class,'resend'])->name('inspectra.trial.resend');
+});
+Route::get('/trial/verify/{user}/{hash}', [\App\Http\Controllers\TrialRegistrationController::class,'verify'])->middleware(['signed','throttle:10,1'])->name('inspectra.trial.verify');

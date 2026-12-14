@@ -7,6 +7,7 @@ final class TenantContext {
     private ?TenantMembership $membership = null;
     public function activate(User $user, string $tenantId): void {
         $this->clear();
+        if (!$user->email_verified_at && $user->requiresTrialVerification()) throw new AuthorizationException('Email verification required.');
         $membership = TenantMembership::query()->with('tenant')->where('user_id', $user->getKey())->where('tenant_id', $tenantId)->first();
         if (!$membership || $membership->status !== MembershipStatus::Active || $membership->tenant?->status !== TenantStatus::Active) {
             throw new AuthorizationException('Tenant access denied.');

@@ -1,3 +1,8 @@
+## Current checkpoint — v0.12.0-alpha.1 candidate (14 December 2026 WIB)
+Product Owner confirmed v0.11.1: 532 automated tests / 2708 assertions PASS, browser verification PASS; app 1021/vendor 1107 translation keys, no errors; UI and SaaS audits zero anomalies, 4 plans/4 versions, mapped 1/unmapped 2/errors 0 (informational before cutover). This is reported baseline, not an independent rerun. Alpha.1 actual incremental source adds private notification inbox, overdue assigned inspection and SLA reminders, trial ending/expired owner reminders, opt-in verified-recipient generic email database outbox, dedupe, retry, status and scheduler entries. One additive migration; no dependency changes. Flags default OFF; no auto mapping. 17 added tests, target 549; 14 added locale keys, target 1035. Runtime PHP/SQLite/MariaDB/SMTP/browser acceptance pending. See docs/releases/v0.12.0-alpha.1.md for install/24 UAT, safety limits, and Git checkpoint. Only advance after PASS. Alpha.2: escalation, paged inbox, notification hardening/retention/recovery and secure invitations with reserved seats; not yet implemented. Prior historical instructions below superseded where they conflict. Never migrate:fresh on inspectra_dev or deploy a candidate.
+
+---
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

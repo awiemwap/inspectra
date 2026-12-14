@@ -1,3 +1,8 @@
+## v0.12.0-alpha.1 addition (candidate)
+tenant_notifications: ULID PK, tenant_id and user_id restricted foreign keys, allowlisted kind, subject_id (inspection task, work order item or subscription ID as string), UTC due/created/read times, SHA-256 dedupe_key unique per tenant+user, mail_state (disabled/pending/sent/failed/cancelled), attempts, next/sent times. Inbox and delivery indexes. Polymorphic reference is checked against tenant-scoped current subject rows and recipient on generation/access/delivery, not an arbitrary URL. No raw email, body, transport exception or credential persisted. In-app acknowledgment is metadata only; no workflow writes. No retention deletion or automatic remapping. See release notes for exact semantics and MariaDB tests; do not blindly roll back history.
+
+---
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

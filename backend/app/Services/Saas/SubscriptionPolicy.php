@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\DB;
 /** Preview only; alpha.2 does not replace RBAC or gate existing operations. */
 final class SubscriptionPolicy
 {
-    public function version(int $id): array
+    public function version(int $id, bool $lock = false): array
     {
-        $row = DB::table('subscription_plan_versions')->where('id', $id)->where('status', 'published')->first();
+        $query = DB::table('subscription_plan_versions')->where('id', $id)->where('status', 'published');
+        $row = ($lock ? $query->sharedLock() : $query)->first();
         if (!$row) CommercialRules::reject('versionId');
         return app(PlanCatalog::class)->snapshot($row);
     }
@@ -104,24 +105,36 @@ final class SubscriptionPolicy
             && ($policy['features'][$feature] ?? false) === true;
     }
 
-    private function resolve(string $tenantId): array
+    private function resolve(string $tenantId, bool $lock = false): array
     {
-        $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+        $query = DB::table('tenants')->where('id', $tenantId);
+        $tenant = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_unless($tenant, 404);
-        $row = DB::table('tenant_subscriptions')->where('tenant_id', $tenantId)->first();
+        $query = DB::table('tenant_subscriptions')->where('tenant_id', $tenantId);
+        $row = ($lock ? $query->lockForUpdate() : $query)->first();
         if (!$row) return $this->blank($tenant->status === 'active' ? 'unmapped' : 'administratively_blocked');
         try {
             $sub = CommercialRules::subscriptionSnapshot($row);
-            $version = $this->version($sub['plan_version_id']);
+            $version = $this->version($sub['plan_version_id'], $lock);
             $now = CommercialRules::now();
             $grants = DB::table('tenant_commercial_grants')->where('tenant_id', $tenantId)
                 ->where('starts_at', '<=', $now)->where('ends_at', '>', $now)
                 ->where(fn ($q) => $q->whereNull('revoked_at')->orWhere('revoked_at', '>', $now))
-                ->orderBy('id')->cursor()->map(fn ($g) => CommercialRules::grantSnapshot($g));
+                ->orderBy('id');
+            $grants = ($lock ? $grants->lockForUpdate() : $grants)->cursor()->map(fn ($g) => CommercialRules::grantSnapshot($g));
             return $this->evaluate($tenant->status, $sub, $version, $grants, $now);
         } catch (\Illuminate\Validation\ValidationException | \Symfony\Component\HttpKernel\Exception\HttpException | \JsonException | \LogicException | \TypeError $e) {
             return $this->blank('invalid');
         }
+    }
+
+    /** Internal quota writer only: caller already holds the tenant row lock and authorized the actor. */
+    public function forLockedQuota(string $tenantId): array
+    {
+        if (DB::transactionLevel() < 1) throw new \LogicException('Quota transaction required.');
+        $policy = $this->resolve($tenantId, true);
+        unset($policy['version'], $policy['subscription']);
+        return $policy;
     }
 
     public function forAdmin(string $tenantId): array

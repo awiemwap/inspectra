@@ -19,3 +19,7 @@ Schedule::command(
     ->name('inspectra-generate-tasks-demo-a')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// Independent opt-in flags inside each command; no mail from the generator.
+Schedule::command('inspectra:notifications:generate')->everyFifteenMinutes()->withoutOverlapping(30);
+Schedule::command('inspectra:notifications:deliver --limit=50')->everyMinute()->withoutOverlapping(30);

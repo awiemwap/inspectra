@@ -225,7 +225,8 @@ final class TenantSubscriptionCatalog
         $this->actor();
         $search = app(SaasRegistry::class)->text($search, 80, 'search', false);
         $q = DB::table('tenants as t')->leftJoin('tenant_subscriptions as s', 's.tenant_id', '=', 't.id')
-            ->select('t.id', 't.name', 't.slug', 't.status', 's.plan_version_id');
+            ->leftJoin('subscription_plan_versions as v', 'v.id', '=', 's.plan_version_id')
+            ->select('t.id', 't.name', 't.slug', 't.status', 's.plan_version_id', 'v.name as plan_name');
         if ($search !== '') $q->where(fn ($q) => $q->where('t.id', $search)->orWhere('t.name', 'like', '%'.$search.'%')->orWhere('t.slug', 'like', '%'.$search.'%'));
         if ($unmapped) $q->whereNull('s.id');
         return $q->orderBy('t.id')->offset($this->offset($page))->limit(26)->get()->all();

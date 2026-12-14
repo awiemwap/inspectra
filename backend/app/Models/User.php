@@ -20,7 +20,11 @@ class User extends Authenticatable implements FilamentUser, \Filament\Models\Con
     public function tenantMemberships(): \Illuminate\Database\Eloquent\Relations\HasMany {
         return $this->hasMany(TenantMembership::class);
     }
+    public function requiresTrialVerification(): bool {
+        return (bool) $this->getAttribute('trial_verification_required');
+    }
     public function canAccessPanel(Panel $panel): bool {
+        if ($panel->getId() === 'app' && !$this->email_verified_at && $this->requiresTrialVerification()) return false;
         return match ($panel->getId()) {
             'admin' => $this->is_super_admin === true,
             'app' => $this->activeTenants()->exists(),
@@ -34,6 +38,6 @@ class User extends Authenticatable implements FilamentUser, \Filament\Models\Con
         return $panel->getId() === 'app' ? $this->activeTenants()->orderBy('name')->get() : collect();
     }
     public function canAccessTenant(\Illuminate\Database\Eloquent\Model $tenant): bool {
-        return $tenant instanceof Tenant && $this->activeTenants()->whereKey($tenant->getKey())->exists();
+        return ($this->email_verified_at || !$this->requiresTrialVerification()) && $tenant instanceof Tenant && $this->activeTenants()->whereKey($tenant->getKey())->exists();
     }
 }

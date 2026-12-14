@@ -30,6 +30,7 @@ final class TenantBrandingAssets {
    abort_unless($this->authorize($kind,true,true)===$id,403);if($meta!==null)abort_unless($this->allowed($kind),403);
    $before=$this->snapshot($id,$kind);if($before['revision']!==$expected)throw ValidationException::withMessages(['asset'=>__('inspectra-ui.brand_asset_conflict')]);
    if($meta===null&&$before['metadata']===null)return;
+   app(\App\Services\Saas\StorageQuota::class)->check($id,(int)($before['metadata']['size']??0),strlen($png??''),'branding.custom');
    if($meta!==null){$created=$meta['path'];if(!Storage::disk('local')->put($created,$png,['visibility'=>'private']))throw new \RuntimeException('Branding storage write failed.');}
    $old=$before['metadata']['path']??null;$revision=$expected+1;$now=now();$json=$meta===null?null:json_encode($meta,JSON_THROW_ON_ERROR);
    $q=DB::table('tenant_branding_assets')->where('tenant_id',$id)->where('kind',$kind);$values=['revision'=>$revision,'metadata'=>$json,'updated_at'=>$now];if($q->exists())$q->update($values);else DB::table('tenant_branding_assets')->insert($values+['tenant_id'=>$id,'kind'=>$kind,'created_at'=>$now]);

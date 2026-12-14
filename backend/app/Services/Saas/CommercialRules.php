@@ -91,7 +91,7 @@ final class CommercialRules
         $window = self::window($row->starts_at, $row->ends_at, $row->grace_ends_at);
         if (!in_array($row->base_state, ['trial', 'active'], true)
             || !in_array($row->state, [$row->base_state, 'suspended', 'archived'], true)
-            || $row->source !== 'legacy_assignment') {
+            || !in_array($row->source, ['legacy_assignment','self_registration'], true) || ($row->source === 'self_registration' && $row->base_state !== 'trial')) {
             self::reject();
         }
         return ['id' => (int) $row->id, 'tenant_id' => $row->tenant_id, 'plan_version_id' => (int) $row->plan_version_id,

@@ -1,3 +1,15 @@
+## v0.12.0-alpha.1 (candidate, 2026-12-14)
+- Private tenant notification inbox, trial ending/expired and overdue inspection/SLA reminders; scoped current role, subject and entitlement checks.
+- Opt-in email outbox with per-recipient deduplication, bounded retries, freshness cancellation, scheduler and read-only status; no new dependencies.
+- Additive tenant_notifications migration, 14 EN/ID keys, 17 focused tests. Baseline 532 user-confirmed; target 549 pending local acceptance.
+- Secure invitation/reserved seat workflow, advanced escalation, retention and production readiness deferred.
+
+## Current checkpoint — v0.11.0 cumulative candidate (14 December 2026)
+Owner reported alpha.4: 522 tests / 2683 assertions and all audits clean; two unmapped tenants. Alpha.4 UAT/concurrency not confirmed. Candidate adds logical storage quota, usage views, cutover readiness check and opt-in self-registration with email verification. Six new tests (target 528); app localization static audit 1012 keys, zero errors/warnings. One additive users column. All enforcement/signup flags default OFF. No payment, trial conversion or production certification. See docs/releases/v0.11.0-candidate.md for scope, limitations, migration, UAT and release gates. Historical instructions below superseded where conflicting. Never tag stable before runtime acceptance.
+
+## Current candidate — v0.10.0-alpha.4 (13 December 2026 WIB)
+Alpha.3.1 owner reports tests and all audits PASS, two tenants unmapped; expected baseline 506, exact independently verified count unavailable. Alpha.4 candidate implements atomic count quotas for active memberships, retained sites/assets, root inspection templates, and pinned plan names in admin mapping list. Default both commercial and quota enforcement OFF; enable only on mapped disposable dev tenants. No migration/dependencies/storage quota/automatic assignment. 16 new tests (target 522 from 506), 1 locale key (target 995 app keys), all runtime checks pending. Read docs/releases/v0.10.0-alpha.4.md for install, 20 UAT and MariaDB race/rollback/snapshot gate. Next alpha.4.1 storage reservation/reconciliation, then alpha.4.2 usage/coverage and alpha.5 cutover. Do not tag/deploy before PASS. Raw SQL/bulk writes must not bypass guarded models. Historical directions superseded.
+
 <!-- Latest checkpoint: v0.10.0-alpha.3 enforcement preview; see docs/releases/v0.10.0-alpha.3.md. Default OFF; complete alpha.3.1 coverage before cutover or quota. 500 baseline owner-reported; 502 expected, unverified. -->
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
@@ -209,3 +221,6 @@ Consolidated documentation only; Alpha.7 implementation plus all preceding hotfi
 
 ## v0.10.0-alpha.3.1 candidate update
 Baseline 502 PASS (user verified); candidate target 506, runtime pending. See docs/releases/v0.10.0-alpha.3.1.md for scope, limitations and UAT. Keep enforcement disabled outside development validation. Do not advance to quota enforcement until acceptance.
+
+## v0.11.1 candidate
+Owner member management; see docs/releases/v0.11.1-candidate.md. Runtime acceptance pending.

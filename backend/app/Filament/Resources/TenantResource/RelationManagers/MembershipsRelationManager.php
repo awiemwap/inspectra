@@ -30,14 +30,14 @@ class MembershipsRelationManager extends RelationManager {
                 $record = new TenantMembership(); $record->tenant_id = $tenant->getKey(); $record->user_id = User::findOrFail($data['user_id'])->getKey();
                 $record->role = TenantRole::from($data['role']); $record->status = MembershipStatus::from($data['status']);
                 if ($record->status === MembershipStatus::Active) { $record->joined_at = now(); }
-                $record->saveOrFail(); return $record;
+                \App\Support\Ui\QuotaFormFeedback::run(fn () => $record->saveOrFail()); return $record;
             }),
         ])->recordActions([
             EditAction::make()->using(function(Model $record,array $data): Model {
                 abort_unless(auth()->user()?->is_super_admin === true && (string)$record->tenant_id === (string)$this->getOwnerRecord()->getKey(),403);
                 $record->role = TenantRole::from($data['role']); $record->status = MembershipStatus::from($data['status']);
                 if ($record->status === MembershipStatus::Active && !$record->joined_at) { $record->joined_at = now(); }
-                $record->saveOrFail(); return $record;
+                \App\Support\Ui\QuotaFormFeedback::run(fn () => $record->saveOrFail()); return $record;
             }),
         ]);
     }

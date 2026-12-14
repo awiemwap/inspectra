@@ -18,7 +18,7 @@
             @forelse(array_slice($tenants, 0, 25) as $tenant)
                 <div wire:key="saas-tenant-{{ $tenant->id }}" class="flex flex-wrap items-center gap-2">
                     <x-filament::button wire:click="selectTenant('{{ $tenant->id }}')" :color="$selected === $tenant->id ? 'primary' : 'gray'">{{ $tenant->name }} ({{ $tenant->slug }})</x-filament::button>
-                    <span class="text-xs">{{ \App\Services\Saas\CommercialLabels::get('state', $tenant->status) }} · {{ $tenant->plan_version_id === null ? __('inspectra-ui.saas_sub_state_unmapped') : '#'.$tenant->plan_version_id }}</span>
+                    <span class="text-xs">{{ \App\Services\Saas\CommercialLabels::get('state', $tenant->status) }} · {{ $tenant->plan_version_id === null ? __('inspectra-ui.saas_sub_state_unmapped') : trim(($tenant->plan_name ?? '').' #'.$tenant->plan_version_id) }}</span>
                 </div>
             @empty
                 <p>{{ __('inspectra-ui.saas_sub_empty') }}</p>
@@ -38,7 +38,7 @@
             <p class="text-xs break-all">{{ $detail['tenant']->id }}</p>
             <p class="font-semibold">{{ __('inspectra-ui.saas_sub_effective') }}: {{ \App\Services\Saas\CommercialLabels::get('state', $policy['state']) }}</p>
             @if($sub)
-                <p class="text-sm">{{ __('inspectra-ui.saas_sub_source') }} · #{{ $sub['plan_version_id'] }} · {{ __('inspectra-ui.saas_sub_revision') }} {{ $sub['revision'] }}</p>
+                <p class="text-sm">{{ __('inspectra-ui.saas_sub_source') }} · {{ $detail['policy']['version']['settings']['name'] ?? '' }} #{{ $sub['plan_version_id'] }} · {{ __('inspectra-ui.saas_sub_revision') }} {{ $sub['revision'] }}</p>
                 <p class="text-sm">{{ $sub['starts_at'] }} → {{ $sub['ends_at'] }} → {{ $sub['grace_ends_at'] }} UTC</p>
                 @if($revision !== $sub['revision'])
                     <p class="text-danger-600">{{ __('inspectra-ui.saas_conflict') }}</p>
@@ -182,5 +182,13 @@
                 @endforeach
             </x-filament::section>
         @endif
+    @endif
+    @if($usage !== null)
+        <x-filament::section>
+            <x-slot name="heading">{{ __('inspectra-ui.saas_usage') }}</x-slot>
+            @foreach($usage['rows'] as $row)
+                <p>{{ $row['label'] }}: {{ number_format($row['used']) }} / {{ $row['limit'] === null ? __('inspectra-ui.saas_usage_unlimited') : number_format($row['limit']) }}</p>
+            @endforeach
+        </x-filament::section>
     @endif
 </x-filament-panels::page>

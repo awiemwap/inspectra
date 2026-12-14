@@ -139,6 +139,7 @@ final class TenantSubscriptions extends Page
         return ['tenants' => $catalog->inventory($this->appliedSearch, $this->appliedUnmapped, $this->tenantPage),
             'versions' => $catalog->published($this->versionPage),
             'detail' => $this->selected === null ? null : $catalog->detail($this->selected, $this->grantPage),
+            'usage' => $this->selected === null ? null : app(\App\Services\Saas\UsageSnapshot::class)->admin($this->selected),
             'features' => SaasRegistry::FEATURES, 'quotas' => SaasRegistry::QUOTAS, 'kinds' => CommercialRules::KINDS];
     }
 }
