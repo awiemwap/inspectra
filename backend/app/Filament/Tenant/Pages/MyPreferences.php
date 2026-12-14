@@ -5,6 +5,9 @@ use App\Tenancy\TenantContext;
 use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 class MyPreferences extends Page {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'preferences';
  protected string $view='inspectra.my-preferences';
  protected static ?string $slug='my-preferences';
  #[Locked] public string $subject='';

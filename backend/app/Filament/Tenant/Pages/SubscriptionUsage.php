@@ -7,6 +7,9 @@ use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 final class SubscriptionUsage extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-pie';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'subscription';
     protected string $view = 'inspectra.subscription-usage';
     protected static ?string $slug = 'subscription-usage';
     #[Locked] public string $subject = '';

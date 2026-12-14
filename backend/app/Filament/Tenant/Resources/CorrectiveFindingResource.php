@@ -11,11 +11,13 @@ use Filament\Actions\{Action,BulkAction};
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\{Builder,Model};
 final class CorrectiveFindingResource extends Resource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-exclamation-triangle';
+    protected static ?int $navigationSort = 10;
  protected static ?string $model=CorrectiveFinding::class;
  protected static bool $isScopedToTenant=false;
- protected static string|\UnitEnum|null $navigationGroup='Finding Management';
+ protected static string|\UnitEnum|null $navigationGroup='findings';
  protected static ?string $navigationLabel='Finding Registry';
- public static function getNavigationGroup(): string|\UnitEnum|null{return __('findings.finding_management');}
+ public static function getNavigationGroup(): string|\UnitEnum|null{return 'findings';}
  public static function getNavigationLabel(): string{return __('findings.finding_registry');}
  public static function getModelLabel(): string{return __('work-orders.finding');}
  public static function getPluralModelLabel(): string{return __('findings.finding_registry');}

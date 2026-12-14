@@ -16,9 +16,9 @@ class MembershipsRelationManager extends RelationManager {
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool { return auth()->user()?->is_super_admin === true; }
     public function form(Schema $schema): Schema {
         return $schema->components([
-            Select::make('user_id')->label(__('core.user'))->searchable()->getSearchResultsUsing(fn(string $search): array => User::query()->where('email','like','%'.$search.'%')->limit(30)->pluck('email','id')->all())->getOptionLabelUsing(fn($value) => User::find($value)?->email)->required()->exists('users','id')->disabledOn('edit'),
-            Select::make('role')->label(__('core.role'))->options(\App\Support\Ui\CoreLabels::options(TenantRole::cases()))->default('viewer')->required(),
-            Select::make('status')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(MembershipStatus::cases()))->default('inactive')->required(),
+            Select::make('user_id')->prefixIcon('heroicon-o-user')->label(__('core.user'))->searchable()->getSearchResultsUsing(fn(string $search): array => User::query()->where('email','like','%'.$search.'%')->limit(30)->pluck('email','id')->all())->getOptionLabelUsing(fn($value) => User::find($value)?->email)->required()->exists('users','id')->disabledOn('edit'),
+            Select::make('role')->prefixIcon('heroicon-o-shield-check')->label(__('core.role'))->options(\App\Support\Ui\CoreLabels::options(TenantRole::cases()))->default('viewer')->required(),
+            Select::make('status')->prefixIcon('heroicon-o-check-circle')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(MembershipStatus::cases()))->default('inactive')->required(),
         ]);
     }
     public function table(Table $table): Table {

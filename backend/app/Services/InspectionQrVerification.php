@@ -19,8 +19,8 @@ final class InspectionQrVerification {
    if(!$asset->is_active) $reason='inactive_asset';
    elseif($policy==='standard'||$payload!=='') {
     if($payload==='') $reason='qr_required';
-    elseif(!preg_match('/\Ainspectra:v1:([a-f0-9]{64})\z/',$payload,$m)) $reason='invalid_qr';
-    elseif(!$identity||$identity->revoked_at||!hash_equals($identity->token,$m[1])) $reason='qr_mismatch_or_revoked';
+    elseif(!($parsed=AssetQrPayload::parse($payload))) $reason='invalid_qr';
+    elseif(!$identity||$identity->revoked_at||!AssetQrPayload::matches($parsed,(string)$identity->id,$identity->token)) $reason='qr_mismatch_or_revoked';
    }
    DB::table('inspection_qr_events')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$tenant,'task_id'=>$task->id,'inspector_id'=>auth()->id(),'event_type'=>$submit?'submit':($task->status==='pending'?'start':'resume'),'policy'=>$policy,'result'=>$reason?'denied':($payload===''?'skipped':'allowed'),'reason'=>$reason,'received_at'=>now('UTC')]);
    return $reason;

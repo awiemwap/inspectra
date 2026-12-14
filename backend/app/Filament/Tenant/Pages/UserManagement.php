@@ -6,6 +6,9 @@ use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 final class UserManagement extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'workspace';
     protected string $view='inspectra.user-management';
     protected static ?string $slug='user-management';
     #[Locked] public string $subject='';

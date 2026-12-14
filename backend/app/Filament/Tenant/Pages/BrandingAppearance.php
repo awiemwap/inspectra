@@ -7,6 +7,9 @@ use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
 final class BrandingAppearance extends Page {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-paint-brush';
+    protected static ?int $navigationSort = 20;
+    protected static string|\UnitEnum|null $navigationGroup = 'workspace';
  use WithFileUploads;
  protected string $view='inspectra.branding-appearance';
  protected static ?string $slug='branding-appearance';

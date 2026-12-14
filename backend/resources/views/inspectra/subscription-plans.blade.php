@@ -1,35 +1,35 @@
 <x-filament-panels::page>
     <p class="text-sm text-gray-600 dark:text-gray-300">{{ __('inspectra-ui.saas_catalog_help') }}</p>
     @error('catalog') <p class="text-sm text-danger-600" role="alert">{{ $message }}</p> @enderror
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-plus-circle" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.saas_create_plan') }}</x-slot>
-        <form wire:submit="createPlan" class="space-y-3">
+        <form wire:submit="createPlan" class="inspectra-action-form space-y-3">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_slug') }}
-                    <x-filament::input.wrapper><x-filament::input wire:model="newSlug" maxlength="80" required /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper prefix-icon="heroicon-o-tag"><x-filament::input wire:model="newSlug" maxlength="80" required /></x-filament::input.wrapper>
                     @error('newSlug') <span role="alert" class="text-danger-600">{{ $message }}</span> @enderror
                 </label>
                 <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_name') }}
-                    <x-filament::input.wrapper><x-filament::input wire:model="newName" maxlength="120" required /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper prefix-icon="heroicon-o-identification"><x-filament::input wire:model="newName" maxlength="120" required /></x-filament::input.wrapper>
                     @error('newName') <span role="alert" class="text-danger-600">{{ $message }}</span> @enderror
                 </label>
             </div>
             <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_reason') }}
-                <x-filament::input.wrapper><x-filament::input wire:model="createReason" maxlength="250" required /></x-filament::input.wrapper>
+                <x-filament::input.wrapper prefix-icon="heroicon-o-chat-bubble-left-ellipsis"><x-filament::input wire:model="createReason" maxlength="250" required /></x-filament::input.wrapper>
                 @error('createReason') <span role="alert" class="text-danger-600">{{ $message }}</span> @enderror
             </label>
-            <x-filament::button type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.saas_create_draft') }}</x-filament::button>
+            <x-filament::button icon="heroicon-o-plus-circle" type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.saas_create_draft') }}</x-filament::button>
         </form>
     </x-filament::section>
 
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-rectangle-stack" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.saas_plan_list') }}</x-slot>
         <form wire:submit="applySearch" class="flex flex-wrap items-end gap-2 mb-3">
             <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_search') }}
-                <x-filament::input.wrapper><x-filament::input wire:model="search" maxlength="80" /></x-filament::input.wrapper>
+                <x-filament::input.wrapper prefix-icon="heroicon-o-magnifying-glass"><x-filament::input wire:model="search" maxlength="80" /></x-filament::input.wrapper>
                 @error('search') <span role="alert" class="text-danger-600">{{ $message }}</span> @enderror
             </label>
-            <x-filament::button type="submit" color="gray">{{ __('inspectra-ui.saas_search') }}</x-filament::button>
+            <x-filament::button icon="heroicon-o-magnifying-glass" type="submit" color="gray">{{ __('inspectra-ui.saas_search') }}</x-filament::button>
         </form>
         <div class="flex flex-wrap gap-2">
             @forelse($plans['rows'] as $plan)
@@ -46,11 +46,11 @@
     </x-filament::section>
 
     @if($versions !== null)
-        <x-filament::section>
+        <x-filament::section icon="heroicon-o-document-duplicate" icon-color="primary" icon-size="md">
             <x-slot name="heading">{{ __('inspectra-ui.saas_versions') }} — {{ $versions['plan']->slug }}</x-slot>
             <p class="text-sm mb-2">{{ __('inspectra-ui.saas_select_hint') }}</p>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
+                <table class="inspectra-data-table w-full text-sm text-left">
                     <thead><tr>
                         <th class="p-2">{{ __('inspectra-ui.saas_version') }}</th>
                         <th class="p-2">{{ __('inspectra-ui.saas_name') }}</th>
@@ -78,7 +78,7 @@
     @endif
 
     @if($selectedVersion !== null)
-        <x-filament::section>
+        <x-filament::section icon="heroicon-o-rectangle-stack" icon-color="primary" icon-size="md">
             <x-slot name="heading">{{ __('inspectra-ui.saas_details') }}</x-slot>
             <div class="flex flex-wrap items-center gap-2 mb-3">
                 <x-filament::badge :color="$status === 'published' ? 'success' : 'warning'">{{ $statuses[$status] }}</x-filament::badge>
@@ -89,20 +89,20 @@
             <div wire:key="saas-editor-{{ $selectedVersion }}-{{ $revision }}" class="space-y-4">
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_name') }}
-                        <x-filament::input.wrapper><x-filament::input wire:model="draft.name" maxlength="120" :disabled="$readonly" /></x-filament::input.wrapper>
+                        <x-filament::input.wrapper prefix-icon="heroicon-o-identification"><x-filament::input wire:model="draft.name" maxlength="120" :disabled="$readonly" /></x-filament::input.wrapper>
                     </label>
                     <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_currency') }}
-                        <x-filament::input.wrapper><x-filament::input.select wire:model="draft.currency" :disabled="$readonly">
+                        <x-filament::input.wrapper prefix-icon="heroicon-o-banknotes"><x-filament::input.select wire:model="draft.currency" :disabled="$readonly">
                             @foreach($currencies as $currency) <option value="{{ $currency }}">{{ $currency }}</option> @endforeach
                         </x-filament::input.select></x-filament::input.wrapper>
                     </label>
                     <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_interval') }}
-                        <x-filament::input.wrapper><x-filament::input.select wire:model="draft.billing_interval" :disabled="$readonly">
+                        <x-filament::input.wrapper prefix-icon="heroicon-o-calendar-days"><x-filament::input.select wire:model="draft.billing_interval" :disabled="$readonly">
                             @foreach($intervals as $value => $label) <option value="{{ $value }}">{{ $label }}</option> @endforeach
                         </x-filament::input.select></x-filament::input.wrapper>
                     </label>
                     <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_price') }}
-                        <x-filament::input.wrapper><x-filament::input type="text" inputmode="numeric" wire:model="draft.price_minor" :disabled="$readonly" maxlength="13" /></x-filament::input.wrapper>
+                        <x-filament::input.wrapper prefix-icon="heroicon-o-banknotes"><x-filament::input type="text" inputmode="numeric" wire:model="draft.price_minor" :disabled="$readonly" maxlength="13" /></x-filament::input.wrapper>
                         <span class="text-xs text-gray-500">{{ __('inspectra-ui.saas_price_help') }}</span>
                     </label>
                 </div>
@@ -133,13 +133,13 @@
                         <div class="grid grid-cols-1 items-end gap-2 md:grid-cols-3" wire:key="saas-quota-{{ $selectedVersion }}-{{ $idx }}">
                             <div class="text-sm font-medium">{{ __($quotaDefinitions[$entry['key']]) }}<p class="text-xs text-gray-500">{{ $entry['key'] }}</p></div>
                             <label class="block text-sm">{{ __('inspectra-ui.saas_quota_mode') }}
-                                <x-filament::input.wrapper><x-filament::input.select wire:model="draft.quotas.{{ $idx }}.mode" :disabled="$readonly">
+                                <x-filament::input.wrapper prefix-icon="heroicon-o-adjustments-horizontal"><x-filament::input.select wire:model="draft.quotas.{{ $idx }}.mode" :disabled="$readonly">
                                     <option value="limited">{{ __('inspectra-ui.saas_limited') }}</option>
                                     <option value="unlimited">{{ __('inspectra-ui.saas_unlimited') }}</option>
                                 </x-filament::input.select></x-filament::input.wrapper>
                             </label>
                             <label class="block text-sm">{{ __('inspectra-ui.saas_limit') }}
-                                <x-filament::input.wrapper><x-filament::input type="text" inputmode="numeric" wire:model="draft.quotas.{{ $idx }}.limit" :disabled="$readonly" maxlength="16" /></x-filament::input.wrapper>
+                                <x-filament::input.wrapper prefix-icon="heroicon-o-adjustments-horizontal"><x-filament::input type="text" inputmode="numeric" wire:model="draft.quotas.{{ $idx }}.limit" :disabled="$readonly" maxlength="16" /></x-filament::input.wrapper>
                             </label>
                         </div>
                     @endforeach
@@ -150,7 +150,7 @@
                     @endif
                 @endforeach
                 <label class="block text-sm font-medium">{{ __('inspectra-ui.saas_reason') }}
-                    <x-filament::input.wrapper><x-filament::input wire:model="reason" maxlength="250" /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper prefix-icon="heroicon-o-chat-bubble-left-ellipsis"><x-filament::input wire:model="reason" maxlength="250" /></x-filament::input.wrapper>
                     @error('reason') <span role="alert" class="text-danger-600">{{ $message }}</span> @enderror
                 </label>
                 <div class="flex flex-wrap gap-2">
@@ -164,10 +164,10 @@
                 </div>
             </div>
         </x-filament::section>
-        <x-filament::section>
+        <x-filament::section icon="heroicon-o-rectangle-stack" icon-color="primary" icon-size="md">
             <x-slot name="heading">{{ __('inspectra-ui.saas_audit') }}</x-slot>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
+                <table class="inspectra-data-table w-full text-sm text-left">
                     <thead><tr>
                         <th class="p-2">{{ __('inspectra-ui.saas_revision') }}</th>
                         <th class="p-2">{{ __('inspectra-ui.saas_actions') }}</th>

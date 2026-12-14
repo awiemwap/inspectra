@@ -1,5 +1,8 @@
 @import '../../../vendor/filament/filament/resources/css/theme.css';
 @import '../inspectra/design-tokens.css';
+@import '../inspectra/enterprise-ui.css';
+@import '../inspectra/navigation-polish.css';
+@import '../inspectra/asset-qr.css';
 @source '../../../app/Filament/**/*';
 @source '../../../resources/views/**/*';
 

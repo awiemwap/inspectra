@@ -1,2 +1,2 @@
 @props(['message' => null])
-<p>{{ $message ?? __('inspectra-ui.empty') }}</p>
+<p class="inspectra-empty-state">{{ $message ?? __('inspectra-ui.empty') }}</p>

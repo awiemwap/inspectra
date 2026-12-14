@@ -13,7 +13,7 @@
 @endforeach
 </div>
 @foreach(['severity'=>'Severity','aging'=>'Open aging (days)','trend'=>'Opened month / currently closed','pic'=>'PIC ID performance','repeat'=>'Recurring asset / question / reason'] as $key=>$label)
-<x-filament::section><x-slot name="heading">{{ __('inspectra-ui.' . $key) }}</x-slot>
+<x-filament::section icon="heroicon-o-chart-bar" icon-color="primary" icon-size="md"><x-slot name="heading">{{ __('inspectra-ui.' . $key) }}</x-slot>
 @if(count($report[$key]) > 0)
 @foreach($report[$key] as $k=>$v)
 <div class="py-1">{{ $k }}: {{ is_array($v)?implode(' / ', $v):$v }}</div>
@@ -23,7 +23,7 @@
 @endif
 </x-filament::section>
 @endforeach
-<x-filament::section><x-slot name="heading">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.history') }}</x-slot><label>{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.select') }}<select wire:model.live="findingId" class="block rounded border w-full"><option value="">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.choose') }}</option>
+<x-filament::section icon="heroicon-o-clock" icon-color="primary" icon-size="md"><x-slot name="heading">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.history') }}</x-slot><label>{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.select') }}<select wire:model.live="findingId" class="block rounded border w-full"><option value="">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.choose') }}</option>
 @foreach($report['rows'] as $r)
 <option value="{{ $r['id'] }}">{{ $r['asset'] }} — {{ $r['question'] }} — {{ \App\Support\Ui\FindingLabels::state($r['status']) }}</option>
 @endforeach
@@ -32,7 +32,7 @@
 <h3 class="font-bold mt-3">{{ $table }}</h3><pre class="whitespace-pre-wrap break-all text-xs">{{ json_encode($records, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE) }}</pre>
 @endforeach
 </x-filament::section>
-<x-filament::section><x-slot name="heading">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.report') }}</x-slot><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>
+<x-filament::section icon="heroicon-o-document-chart-bar" icon-color="primary" icon-size="md"><x-slot name="heading">{{ \App\Support\Ui\TranslationMonitor::translate('inspectra-ui.report') }}</x-slot><div class="overflow-x-auto"><table class="inspectra-data-table w-full text-sm"><thead><tr>
 @foreach([__('findings.asset'),__('findings.area'),__('findings.question'),__('findings.severity'),__('findings.status'),__('findings.opened_utc'),'WO','PIC','SLA',__('findings.attempt'),__('findings.age')] as $h)
 <th class="text-left p-2">{{ $h }}</th>
 @endforeach

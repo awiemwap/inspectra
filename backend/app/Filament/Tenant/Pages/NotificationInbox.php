@@ -9,6 +9,9 @@ use Livewire\Attributes\Locked;
 
 final class NotificationInbox extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-bell-alert';
+    protected static ?int $navigationSort = 20;
+    protected static string|\UnitEnum|null $navigationGroup = 'monitoring';
     protected string $view = 'inspectra.notification-inbox';
     protected static ?string $slug = 'notifications';
     #[Locked] public string $subject = '';

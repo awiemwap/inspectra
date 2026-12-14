@@ -2,6 +2,8 @@
 namespace App\Filament\Tenant\Resources;
 use App\Filament\Tenant\Resources\AssetTypeResource\Pages;
 class AssetTypeResource extends AssetBaseResource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
+    protected static ?int $navigationSort = 30;
     protected static ?string $model = \App\Models\AssetType::class;
     protected static ?string $parentField = 'asset_category_id';
     protected static ?string $parentModel = \App\Models\AssetCategory::class;

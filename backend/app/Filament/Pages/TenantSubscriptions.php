@@ -12,6 +12,9 @@ use Livewire\Attributes\Locked;
 
 final class TenantSubscriptions extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
+    protected static ?int $navigationSort = 20;
+    protected static string|\UnitEnum|null $navigationGroup = 'subscription';
     protected string $view = 'inspectra.tenant-subscriptions';
     protected static ?string $slug = 'tenant-subscriptions';
 

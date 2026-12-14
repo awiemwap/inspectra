@@ -1,4 +1,4 @@
-<x-filament::section>
+<x-filament::section icon="heroicon-o-presentation-chart-line" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.perf_executive') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.perf_executive_help') }}</p>
     <div class="inspectra-ui inspectra-metric-grid">
@@ -40,7 +40,7 @@
         <x-inspectra.empty-state :message="__('inspectra-ui.perf_no_priority')" />
     @else
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="inspectra-data-table w-full text-sm">
                 <thead><tr>
                     <th scope="col" class="text-left p-2">{{ __('inspectra-ui.perf_location') }}</th>
                     <th scope="col" class="text-right p-2">{{ __('inspectra-ui.ops_open_critical') }}</th>

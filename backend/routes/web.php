@@ -38,3 +38,8 @@ Route::middleware(['auth','throttle:10,1', \App\Http\Middleware\ResolveLocale::c
         Route::post('/app/{tenant}/billing/{invoice}/proof',[\App\Http\Controllers\BillingController::class,'proof'])->name('inspectra.billing.proof');
         Route::post('/admin/billing/{invoice}/proof',[\App\Http\Controllers\BillingController::class,'adminProof'])->name('inspectra.billing.admin-proof');
     });
+
+// Public capability URL, strictly read-only: no user, tenant route binding or membership activation.
+Route::get('/asset-qr/{identity}/{proof}', \App\Http\Controllers\PublicAssetQrController::class)
+    ->where(['identity'=>\App\Services\AssetQrPayload::ID_PATTERN,'proof'=>'[a-f0-9]{64}'])
+    ->middleware('throttle:60,1')->name('inspectra.asset-qr.public');

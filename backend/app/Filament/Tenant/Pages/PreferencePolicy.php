@@ -2,6 +2,9 @@
 namespace App\Filament\Tenant\Pages;
 use App\Support\Ui\UserPreferences;
 final class PreferencePolicy extends MyPreferences {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
+    protected static ?int $navigationSort = 30;
+    protected static string|\UnitEnum|null $navigationGroup = 'workspace';
  protected static ?string $slug='preference-policy';
  protected string $view='inspectra.preference-policy';
  protected function kind(): string{return 'policy';}

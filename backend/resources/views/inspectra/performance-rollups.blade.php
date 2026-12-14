@@ -1,5 +1,5 @@
 @if($show('location'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-map-pin" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.perf_location') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.perf_location_help', ['level' => $levelOptions[$report['selection']['location_level']]]) }}</p>
     @if($report['location']['rows'] === [])
@@ -25,7 +25,7 @@
             ];
         @endphp
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="inspectra-data-table w-full text-sm">
                 <thead><tr>
                     <th scope="col" class="text-left p-2">{{ __('inspectra-ui.perf_location') }}</th>
                     @foreach($columns as $label)
@@ -71,7 +71,7 @@
 @endif
 
 @if($show('pic'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-user-group" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.perf_pic') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.perf_pic_help') }}</p>
     @if($report['pic']['rows'] === [])
@@ -93,7 +93,7 @@
             ];
         @endphp
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="inspectra-data-table w-full text-sm">
                 <thead><tr>
                     <th scope="col" class="text-left p-2">{{ __('inspectra-ui.perf_pic_person') }}</th>
                     @foreach($columns as $label)

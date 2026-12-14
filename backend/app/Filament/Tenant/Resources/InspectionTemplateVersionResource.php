@@ -1,6 +1,8 @@
 <?php
 namespace App\Filament\Tenant\Resources;
 class InspectionTemplateVersionResource extends InspectionBaseResource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
+    protected static ?int $navigationSort = 60;
  public static function getModelLabel(): string { return __('inspection-management.template_version'); }
  public static function getPluralModelLabel(): string { return __('inspection-management.template_versions'); }
 

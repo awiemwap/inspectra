@@ -2,6 +2,8 @@
 namespace App\Filament\Tenant\Resources;
 use App\Filament\Tenant\Resources\BuildingResource\Pages;
 class BuildingResource extends LocationResource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
+    protected static ?int $navigationSort = 20;
     protected static ?string $model = \App\Models\Building::class;
     protected static ?string $parentField = 'site_id';
     protected static ?string $parentModel = \App\Models\Site::class;

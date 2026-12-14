@@ -44,7 +44,7 @@ final class InspectionController
     {
         $this->api()->authorize('assets.core');$this->api()->authorize('inspections.qr');
         if(!$r->isJson()) ApiFailure::fail(415,'json_required');
-        $d=validator($r->json()->all(),['qr'=>'required|string|max:100'])->validate();
+        $d=validator($r->json()->all(),['qr'=>'required|string|max:'.\App\Services\AssetQrPayload::MAX_LENGTH])->validate();
         return ['data'=>$this->assetData(app(AssetQrService::class)->resolve($d['qr']))];
     }
     private function task(string $id,bool $lock=false): InspectionTask
@@ -72,7 +72,7 @@ final class InspectionController
     private function locationInput(Request $r,bool $revision=false): array
     {
         if(!$r->isJson()) ApiFailure::fail(415,'json_required');
-        $rules=['operation_id'=>'required|uuid','sample'=>'required|array:latitude,longitude,accuracy_meters,captured_at,is_mock_location','qr'=>'nullable|string|max:100'];
+        $rules=['operation_id'=>'required|uuid','sample'=>'required|array:latitude,longitude,accuracy_meters,captured_at,is_mock_location','qr'=>'nullable|string|max:'.\App\Services\AssetQrPayload::MAX_LENGTH];
         if($revision)$rules['revision']='required|string|regex:/\A[a-f0-9]{64}\z/';
         return validator($r->json()->all(),$rules)->validate();
     }

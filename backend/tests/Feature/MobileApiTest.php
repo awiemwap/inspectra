@@ -299,4 +299,16 @@ final class MobileApiTest extends TestCase
             $this->assertDatabaseHas('inspection_tasks',['id'=>$task->id,'status'=>'pending']);
         } finally {DB::unprepared('DROP TRIGGER fail_api_operation');}
     }
+
+    public function test_api_resolves_and_starts_with_new_public_url_even_when_public_page_is_private(): void
+    {
+        config(['app.url'=>'https://inspectra.example.test']);
+        [$m,$owner,$task,$legacy,$question,$photo,$asset]=$this->taskFixture();
+        $row=DB::table('asset_qr_identities')->where('tenant_id',$m->tenant_id)->where('asset_id',$asset->id)->first();
+        $url=\App\Services\AssetQrPayload::url((string)$row->id,$row->token);
+        $this->assertFalse((bool)$row->public_enabled);
+        $token=$this->token($m);
+        $this->requestApi('POST',$this->path($m,'/qr/resolve'),$token,['qr'=>$url])->assertOk()->assertJsonPath('data.id',$task->asset_id);
+        $this->requestApi('POST',$this->path($m,'/tasks/'.$task->id.'/start'),$token,$this->startPayload($url))->assertOk();
+    }
 }

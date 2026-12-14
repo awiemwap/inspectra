@@ -487,7 +487,9 @@
                 "type": "object",
                 "properties": {
                   "qr": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 512,
+                    "description": "Legacy inspectra:v1 payload or canonical INSPECTRA asset QR URL. Requires authenticated authorized inspection access."
                   }
                 },
                 "required": [
@@ -567,7 +569,9 @@
                     }
                   },
                   "qr": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 512,
+                    "description": "Legacy inspectra:v1 payload or canonical INSPECTRA asset QR URL. Requires authenticated authorized inspection access."
                   }
                 },
                 "required": [
@@ -777,7 +781,9 @@
                     }
                   },
                   "qr": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 512,
+                    "description": "Legacy inspectra:v1 payload or canonical INSPECTRA asset QR URL. Requires authenticated authorized inspection access."
                   },
                   "revision": {
                     "type": "string",

@@ -1,31 +1,31 @@
 <x-filament-panels::page>
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-users" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.saas_q_users') }}</x-slot>
         <p>{{ $used + $reserved }} / {{ $quota['mode']==='unlimited' ? __('inspectra-ui.saas_usage_unlimited') : $quota['limit'] }}</p>
         <p>{{ __('inspectra-ui.invite_reserved',['count'=>$reserved]) }}</p>
         @error('quota') <p role="alert">{{ $message }}</p> @enderror
         @if($writable && ($quota['mode']==='unlimited' || ($used + $reserved) < $quota['limit']))
-        <form wire:submit="addMember" class="grid gap-3">
-            <label>{{ __('inspectra-ui.members_name') }} <x-filament::input.wrapper><x-filament::input wire:model="name" required /></x-filament::input.wrapper></label>
-            <label>{{ __('core.email') }} <x-filament::input.wrapper><x-filament::input type="email" wire:model="email" required /></x-filament::input.wrapper></label>
-            <label>{{ __('core.role') }} <x-filament::input.wrapper><x-filament::input.select wire:model="role">@foreach(\App\Services\Saas\OwnerMembers::ROLES as $r)<option value="{{ $r }}">{{ \App\Support\Ui\CoreLabels::status($r) }}</option>@endforeach</x-filament::input.select></x-filament::input.wrapper></label>
-            <label>{{ __('inspectra-ui.members_password') }} <x-filament::input.wrapper><x-filament::input type="password" wire:model="password" autocomplete="new-password" required /></x-filament::input.wrapper></label>
-            <label>{{ __('inspectra-ui.members_confirm') }} <x-filament::input.wrapper><x-filament::input type="password" wire:model="password_confirmation" autocomplete="new-password" required /></x-filament::input.wrapper></label>
+        <form wire:submit="addMember" class="inspectra-action-form inspectra-member-form grid gap-3">
+            <label>{{ __('inspectra-ui.members_name') }} <x-filament::input.wrapper prefix-icon="heroicon-o-identification"><x-filament::input wire:model="name" required /></x-filament::input.wrapper></label>
+            <label>{{ __('core.email') }} <x-filament::input.wrapper prefix-icon="heroicon-o-envelope"><x-filament::input type="email" wire:model="email" required /></x-filament::input.wrapper></label>
+            <label>{{ __('core.role') }} <x-filament::input.wrapper prefix-icon="heroicon-o-shield-check"><x-filament::input.select wire:model="role">@foreach(\App\Services\Saas\OwnerMembers::ROLES as $r)<option value="{{ $r }}">{{ \App\Support\Ui\CoreLabels::status($r) }}</option>@endforeach</x-filament::input.select></x-filament::input.wrapper></label>
+            <label>{{ __('inspectra-ui.members_password') }} <x-filament::input.wrapper prefix-icon="heroicon-o-lock-closed"><x-filament::input type="password" wire:model="password" autocomplete="new-password" required /></x-filament::input.wrapper></label>
+            <label>{{ __('inspectra-ui.members_confirm') }} <x-filament::input.wrapper prefix-icon="heroicon-o-lock-closed"><x-filament::input type="password" wire:model="password_confirmation" autocomplete="new-password" required /></x-filament::input.wrapper></label>
             @foreach(['name','email','role','password','password_confirmation'] as $field) @error($field)<p role="alert">{{ $message }}</p>@enderror @endforeach
-            <x-filament::button type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.members_add') }}</x-filament::button>
+            <x-filament::button icon="heroicon-o-user-plus" type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.members_add') }}</x-filament::button>
         </form>
         @endif
     </x-filament::section>
     @if($invitesEnabled || count($invitations))
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-envelope" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.invite_title') }}</x-slot>
         @if($inviteSent !== null)<p role="status">{{ $inviteSent ? __('inspectra-ui.invite_sent') : __('inspectra-ui.invite_mail_failed') }}</p>@endif
         @foreach(['invitation','email','role','quota'] as $field) @error($field)<p role="alert">{{ $message }}</p>@enderror @endforeach
         @if($invitesEnabled && $writable && auth()->user()?->email_verified_at && ($quota['mode']==='unlimited'||($used+$reserved)<$quota['limit']))
-            <form wire:submit="inviteMember" class="grid gap-3">
-                <label>{{ __('core.email') }} <x-filament::input.wrapper><x-filament::input type="email" wire:model="inviteEmail" required /></x-filament::input.wrapper></label>
-                <label>{{ __('core.role') }} <x-filament::input.wrapper><x-filament::input.select wire:model="inviteRole">@foreach(\App\Services\Saas\OwnerMembers::ROLES as $r)<option value="{{ $r }}">{{ \App\Support\Ui\CoreLabels::status($r) }}</option>@endforeach</x-filament::input.select></x-filament::input.wrapper></label>
-                <x-filament::button type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.invite_send') }}</x-filament::button>
+            <form wire:submit="inviteMember" class="inspectra-action-form inspectra-member-form grid gap-3">
+                <label>{{ __('core.email') }} <x-filament::input.wrapper prefix-icon="heroicon-o-envelope"><x-filament::input type="email" wire:model="inviteEmail" required /></x-filament::input.wrapper></label>
+                <label>{{ __('core.role') }} <x-filament::input.wrapper prefix-icon="heroicon-o-shield-check"><x-filament::input.select wire:model="inviteRole">@foreach(\App\Services\Saas\OwnerMembers::ROLES as $r)<option value="{{ $r }}">{{ \App\Support\Ui\CoreLabels::status($r) }}</option>@endforeach</x-filament::input.select></x-filament::input.wrapper></label>
+                <x-filament::button icon="heroicon-o-envelope" type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.invite_send') }}</x-filament::button>
             </form>
         @endif
         @foreach($invitations as $invite)

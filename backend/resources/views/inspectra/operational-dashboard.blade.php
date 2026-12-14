@@ -5,7 +5,7 @@
 @endphp
 
 @if($show('inventory'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-chart-bar-square" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.ops_readiness') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.ops_readiness_help') }}</p>
     @if($readiness['active_assets'] === 0)
@@ -31,7 +31,7 @@
         <x-inspectra.empty-state :message="__('inspectra-ui.kpi_no_assets')" />
     @else
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="inspectra-data-table w-full text-sm">
                 <thead><tr>
                     <th scope="col" class="text-left p-2">{{ __('inspectra-ui.ops_category') }}</th>
                     <th scope="col" class="text-left p-2">{{ __('inspectra-ui.ops_type') }}</th>
@@ -60,14 +60,14 @@
 @endif
 
 @if($show('inspections'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-chart-bar-square" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.ops_trend') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.ops_trend_help') }}</p>
     @if($report['tasks']['total'] === 0)
         <x-inspectra.empty-state :message="__('inspectra-ui.kpi_no_tasks')" />
     @endif
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="inspectra-data-table w-full text-sm">
             <thead><tr>
                 <th scope="col" class="text-left p-2">{{ __('inspectra-ui.ops_month') }}</th>
                 <th scope="col" class="text-right p-2">{{ __('inspectra-ui.kpi_tasks_due') }}</th>
@@ -104,7 +104,7 @@
 @endif
 
 @if($show('findings'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.ops_findings') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.ops_findings_help', ['from' => $report['filters']['from'], 'to' => $report['filters']['to']]) }}</p>
     @if($findings['total'] === 0)
@@ -165,7 +165,7 @@
 @endif
 
 @if($show('work_orders'))
-<x-filament::section>
+<x-filament::section icon="heroicon-o-wrench-screwdriver" icon-color="primary" icon-size="md">
     <x-slot name="heading">{{ __('inspectra-ui.ops_work_orders') }}</x-slot>
     <p class="text-sm mb-3">{{ __('inspectra-ui.ops_work_help', ['from' => $report['filters']['from'], 'to' => $report['filters']['to']]) }}</p>
     @if($work['items'] === 0)

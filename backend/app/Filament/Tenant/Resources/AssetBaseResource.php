@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Filament\Schemas\Components\Utilities\Get;
 abstract class AssetBaseResource extends Resource {
     protected static bool $isScopedToTenant = false;
-    public static function getNavigationGroup(): string|\UnitEnum|null { return __('core.asset_management'); }
+    public static function getNavigationGroup(): string|\UnitEnum|null { return 'assets'; }
     protected static ?string $parentField = null;
     protected static ?string $parentModel = null;
     protected static ?string $parentRelation = null;
@@ -28,27 +28,27 @@ abstract class AssetBaseResource extends Resource {
         $fields = [];
         if ($field = static::$parentField) {
             $parent = static::$parentModel;
-            $fields[] = Select::make($field)->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
+            $fields[] = Select::make($field)->prefixIcon('heroicon-o-link')->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
                 ->rules([fn () => Rule::exists((new $parent)->getTable(), 'id')->where('tenant_id', app(TenantContext::class)->id())]);
         }
-        $fields[] = TextInput::make('code')->label(__('core.code'))->required()->maxLength(50)->rules([
+        $fields[] = TextInput::make('code')->prefixIcon('heroicon-o-hashtag')->label(__('core.code'))->required()->maxLength(50)->rules([
             fn (Get $get, ?Model $record) => static::codeRule($get, $record),
         ]);
-        $fields[] = TextInput::make('name')->label(__('core.name'))->required()->maxLength(150);
+        $fields[] = TextInput::make('name')->prefixIcon('heroicon-o-identification')->label(__('core.name'))->required()->maxLength(150);
         if (static::getModel() === \App\Models\Asset::class) {
-            $fields[] = Select::make('asset_type_id')->label(__('core.asset_type'))->relationship('type', 'name')->searchable(['name','code'])->preload()->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('attributes_data', []))->disabled(fn (?Model $record) => $record !== null)->dehydrated();
-            $fields[] = TextInput::make('serial_number')->label(__('core.serial_number'))->maxLength(255);
+            $fields[] = Select::make('asset_type_id')->prefixIcon('heroicon-o-tag')->label(__('core.asset_type'))->relationship('type', 'name')->searchable(['name','code'])->preload()->required()->live()->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('attributes_data', []))->disabled(fn (?Model $record) => $record !== null)->dehydrated();
+            $fields[] = TextInput::make('serial_number')->prefixIcon('heroicon-o-hashtag')->label(__('core.serial_number'))->maxLength(255);
         }
         if (static::getModel() === \App\Models\AssetType::class) {
             $fields[] = Repeater::make('attribute_schema')->label(__('core.attribute_schema'))->defaultItems(0)->maxItems(30)->schema([
-                TextInput::make('key')->label(__('core.key'))->required()->maxLength(50), TextInput::make('label')->label(__('core.label'))->required()->maxLength(100),
-                Select::make('type')->label(__('core.type'))->options(array_combine(['text','number','date','boolean','select','textarea'],[__('core.text'),__('core.number'),__('core.date'),__('core.boolean'),__('core.select'),__('core.textarea')]))->required()->live(),
-                TextInput::make('unit')->label(__('core.unit'))->maxLength(30), Toggle::make('required')->label(__('core.required'))->default(false),
+                TextInput::make('key')->prefixIcon('heroicon-o-key')->label(__('core.key'))->required()->maxLength(50), TextInput::make('label')->prefixIcon('heroicon-o-tag')->label(__('core.label'))->required()->maxLength(100),
+                Select::make('type')->prefixIcon('heroicon-o-tag')->label(__('core.type'))->options(array_combine(['text','number','date','boolean','select','textarea'],[__('core.text'),__('core.number'),__('core.date'),__('core.boolean'),__('core.select'),__('core.textarea')]))->required()->live(),
+                TextInput::make('unit')->prefixIcon('heroicon-o-scale')->label(__('core.unit'))->maxLength(30), Toggle::make('required')->label(__('core.required'))->default(false),
                 Textarea::make('options')->label(__('core.options'))->helperText(__('core.one_option_per_line'))->visible(fn (Get $get) => $get('type') === 'select'),
             ])->disabled(fn (?Model $record) => $record && \App\Models\Asset::query()->where('asset_type_id',$record->getKey())->exists())->columnSpanFull();
         }
         if (static::getModel() === \App\Models\Asset::class) {
-            $fields[] = \Filament\Schemas\Components\Section::make(__('core.specifications'))->schema(function (Get $get): array {
+            $fields[] = \Filament\Schemas\Components\Section::make(__('core.specifications'))->icon('heroicon-o-adjustments-horizontal')->schema(function (Get $get): array {
                 $type = $get('asset_type_id') ? \App\Models\AssetType::find($get('asset_type_id')) : null;
                 $fields=[];
                 foreach ($type?->attribute_schema ?? [] as $row) {

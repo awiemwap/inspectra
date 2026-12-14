@@ -137,6 +137,21 @@ final class SubscriptionPolicy
         return $policy;
     }
 
+    /** Only for a public QR request whose identity proof and explicit opt-in were already verified.
+     * Return capabilities, never subscription, grants, pricing or tenant membership data.
+     */
+    public function forPublicAssetQr(string $tenantId): array
+    {
+        if (config('inspectra-commercial.enforce') === false) {
+            return ['view'=>true,'history'=>true];
+        }
+        $policy = $this->resolve($tenantId);
+        return [
+            'view'=>$this->allows($policy,'assets.core','read') && $this->allows($policy,'inspections.qr','read'),
+            'history'=>$this->allows($policy,'inspections.execute','read'),
+        ];
+    }
+
     public function forAdmin(string $tenantId): array
     {
         abort_unless(PlanCatalog::authorized(), 403);

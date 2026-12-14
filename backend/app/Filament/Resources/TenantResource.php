@@ -12,6 +12,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Actions\EditAction;
 class TenantResource extends Resource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'tenants';
     protected static ?string $model = Tenant::class;
     public static function canAccess(): bool { return auth()->user()?->is_super_admin === true; }
     public static function canViewAny(): bool { return static::canAccess(); }
@@ -21,10 +24,10 @@ class TenantResource extends Resource {
     public static function canDeleteAny(): bool { return false; }
     public static function form(Schema $schema): Schema {
         return $schema->components([
-            TextInput::make('name')->label(__('core.name'))->required()->maxLength(150),
-            TextInput::make('slug')->label(__('core.slug'))->required()->maxLength(100)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
-            Select::make('timezone')->label(__('core.timezone'))->options(array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->searchable()->required()->default('Asia/Jakarta'),
-            Select::make('status')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(TenantStatus::cases()))->required()->default('active'),
+            TextInput::make('name')->prefixIcon('heroicon-o-identification')->label(__('core.name'))->required()->maxLength(150),
+            TextInput::make('slug')->prefixIcon('heroicon-o-link')->label(__('core.slug'))->required()->maxLength(100)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
+            Select::make('timezone')->prefixIcon('heroicon-o-globe-alt')->label(__('core.timezone'))->options(array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->searchable()->required()->default('Asia/Jakarta'),
+            Select::make('status')->prefixIcon('heroicon-o-check-circle')->label(__('core.status'))->options(\App\Support\Ui\CoreLabels::options(TenantStatus::cases()))->required()->default('active'),
         ]);
     }
     public static function table(Table $table): Table {

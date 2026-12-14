@@ -19,7 +19,20 @@ final class AssetQrRenderer {
     public function render(Asset $asset, string $format = 'svg'): string {
         $identity = $this->identity($asset);
         abort_unless($identity,404);
-        $payload = 'inspectra:v1:'.$identity->token;
+        return $this->encode($identity, $format);
+    }
+    /** One authorized identity snapshot for card/label and its corresponding URL. */
+    public function cardQr(Asset $asset): array {
+        $identity = $this->identity($asset);
+        abort_unless($identity,404);
+        return [
+            'qr'=>base64_encode($this->encode($identity,'svg')),
+            'url'=>AssetQrPayload::url((string)$identity->id,$identity->token),
+            'public_enabled'=>(bool)$identity->public_enabled && config('inspectra-public-qr.enabled') === true,
+        ];
+    }
+    private function encode(AssetQrIdentity $identity, string $format): string {
+        $payload = AssetQrPayload::render((string)$identity->id, $identity->token);
         $renderer = match($format) {
             'svg' => new ImageRenderer(new RendererStyle(400,4),new SvgImageBackEnd()),
             'png' => new GDLibRenderer(400,4),

@@ -12,6 +12,9 @@ use Livewire\Attributes\Locked;
 
 final class KpiDashboard extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'monitoring';
     protected string $view = 'inspectra.kpi-dashboard';
     protected static ?string $slug = 'kpi-dashboard';
 

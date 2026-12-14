@@ -4,6 +4,9 @@ use App\Support\Ui\{PlatformThemeSettings,ThemeResolver,ThemeRegistry};
 use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 final class AppearanceThemes extends Page {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-swatch';
+    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'platform';
  protected string $view='inspectra.appearance-themes';
  protected static ?string $slug='appearance-themes';
  #[Locked] public int $revision=0;

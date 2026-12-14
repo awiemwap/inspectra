@@ -10,6 +10,9 @@ use Livewire\Attributes\Locked;
 
 final class Billing extends Page
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
+    protected static ?int $navigationSort = 20;
+    protected static string|\UnitEnum|null $navigationGroup = 'subscription';
     protected string $view='inspectra.billing';
     protected static ?string $slug='billing';
     #[Locked] public string $subject='';

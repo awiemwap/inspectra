@@ -2,7 +2,7 @@
     @php
         $show = static fn (string $section): bool => \App\Services\ReportFilters::includes($report['selection'], $section);
     @endphp
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-funnel" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.kpi_filters') }}</x-slot>
 
         <form wire:submit="searchAreas" class="inspectra-filter-bar">
@@ -10,7 +10,7 @@
                 {{ __('inspectra-ui.kpi_search_area') }}
                 <input type="search" wire:model="areaSearch" maxlength="100" class="w-full" />
             </label>
-            <x-filament::button type="submit" color="gray">{{ __('inspectra-ui.kpi_search') }}</x-filament::button>
+            <x-filament::button icon="heroicon-o-magnifying-glass" type="submit" color="gray">{{ __('inspectra-ui.kpi_search') }}</x-filament::button>
         </form>
         @error('areaSearch') <p role="alert" class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p> @enderror
         @if($areaResults['truncated'])
@@ -65,7 +65,7 @@
         </p>
     </x-filament::section>
 
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-document-chart-bar" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.exp_title') }}</x-slot>
         <p class="text-sm mb-3">{{ __('inspectra-ui.exp_download_help') }}</p>
         <form method="POST" action="{{ route('inspectra.reports.download', ['tenant' => $exportScope['tenant']]) }}" class="flex flex-wrap gap-2">
@@ -81,7 +81,7 @@
         @include('inspectra.performance-executive')
     @endif
     @if($show('inventory'))
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-cube" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.kpi_inventory') }}</x-slot>
         <p class="text-sm mb-3">{{ __('inspectra-ui.kpi_inventory_help') }}</p>
         @if($report['inventory']['total'] === 0)
@@ -96,7 +96,7 @@
 
     @endif
     @if($show('inspections'))
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-clipboard-document-check" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.kpi_inspections') }}</x-slot>
         <p class="text-sm">{{ __('inspectra-ui.kpi_cohort', ['from' => $report['filters']['from'], 'to' => $report['filters']['to']]) }}</p>
         <p class="text-sm mb-3">{{ __('inspectra-ui.kpi_cohort_help') }}</p>

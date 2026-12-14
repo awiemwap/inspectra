@@ -4,7 +4,7 @@
         <ul role="alert" class="text-danger-600 text-sm">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
     @endif
     @if($sub)
-        <x-filament::section>
+        <x-filament::section icon="heroicon-o-credit-card" icon-color="primary" icon-size="md">
             <x-slot name="heading">{{ __('inspectra-ui.billing_current') }}</x-slot>
             <p>{{ \App\Services\Saas\CommercialLabels::get('source',$sub->source) }} · #{{ $sub->plan_version_id }}</p>
             <p>{{ $sub->starts_at }} → {{ $sub->ends_at }} UTC</p>
@@ -15,13 +15,13 @@
     @elseif(!$eligible)
         <p>{{ __('inspectra-ui.billing_unavailable') }}</p>
     @else
-        <x-filament::section>
+        <x-filament::section icon="heroicon-o-plus-circle" icon-color="primary" icon-size="md">
             <x-slot name="heading">{{ __('inspectra-ui.billing_create') }}</x-slot>
             <p class="text-sm">{{ __('inspectra-ui.billing_terms') }}</p>
             @if(count($plans))
-                <form wire:submit="createInvoice" class="space-y-3">
+                <form wire:submit="createInvoice" class="inspectra-action-form space-y-3">
                     <label class="block font-medium">{{ __('inspectra-ui.billing_plan') }}
-                        <x-filament::input.wrapper>
+                        <x-filament::input.wrapper prefix-icon="heroicon-o-tag">
                             <x-filament::input.select wire:model="versionId">
                                 <option value="">{{ __('inspectra-ui.billing_select') }}</option>
                                 @foreach($plans as $v)
@@ -31,7 +31,7 @@
                         </x-filament::input.wrapper>
                     </label>
                     <label class="flex items-center gap-2"><input type="checkbox" wire:model="confirmed"> {{ __('inspectra-ui.billing_confirm') }}</label>
-                    <x-filament::button type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.billing_create') }}</x-filament::button>
+                    <x-filament::button icon="heroicon-o-plus-circle" type="submit" wire:loading.attr="disabled">{{ __('inspectra-ui.billing_create') }}</x-filament::button>
                     <x-filament::button type="button" color="gray" wire:click="resetOrder">{{ __('inspectra-ui.billing_new_order') }}</x-filament::button>
                 </form>
             @else
@@ -39,7 +39,7 @@
             @endif
         </x-filament::section>
     @endif
-    <x-filament::section>
+    <x-filament::section icon="heroicon-o-clock" icon-color="primary" icon-size="md">
         <x-slot name="heading">{{ __('inspectra-ui.billing_history') }}</x-slot>
         <div class="space-y-4">
             @forelse($invoices as $i)
@@ -56,24 +56,24 @@
                                 @csrf
                                 <input type="hidden" name="revision" value="{{ $i->revision }}">
                                 <label class="block">{{ __('inspectra-ui.billing_reference') }}
-                                    <x-filament::input.wrapper><x-filament::input name="reference" maxlength="80" required /></x-filament::input.wrapper>
+                                    <x-filament::input.wrapper prefix-icon="heroicon-o-tag"><x-filament::input name="reference" maxlength="80" required /></x-filament::input.wrapper>
                                 </label>
                                 <label class="block">{{ __('inspectra-ui.billing_proof_upload') }}
                                     <input class="block text-sm" type="file" name="proof" accept="image/png,image/jpeg">
                                 </label>
-                                <x-filament::button type="submit">{{ __('inspectra-ui.billing_submit') }}</x-filament::button>
+                                <x-filament::button icon="heroicon-o-arrow-up-tray" type="submit">{{ __('inspectra-ui.billing_submit') }}</x-filament::button>
                             </form>
                         @else
                             <p>{{ __('inspectra-ui.billing_expired') }}</p>
                         @endif
                         <form method="POST" action="{{ route('inspectra.billing.cancel',['tenant'=>$tenant,'invoice'=>$i->id]) }}">
                             @csrf <input type="hidden" name="revision" value="{{ $i->revision }}">
-                            <x-filament::button type="submit" color="danger">{{ __('inspectra-ui.billing_cancel') }}</x-filament::button>
+                            <x-filament::button icon="heroicon-o-x-mark" type="submit" color="danger">{{ __('inspectra-ui.billing_cancel') }}</x-filament::button>
                         </form>
                     @endif
                     @if($i->proof_mime)
                         <form method="POST" action="{{ route('inspectra.billing.proof',['tenant'=>$tenant,'invoice'=>$i->id]) }}">
-                            @csrf <x-filament::button type="submit" color="gray">{{ __('inspectra-ui.billing_download') }}</x-filament::button>
+                            @csrf <x-filament::button icon="heroicon-o-arrow-down-tray" type="submit" color="gray">{{ __('inspectra-ui.billing_download') }}</x-filament::button>
                         </form>
                     @endif
                 </div>

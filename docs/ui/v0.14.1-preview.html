@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INSPECTRA — Pratinjau sistem desain v0.14.1</title>
+<link rel="stylesheet" href="../../backend/resources/css/inspectra/design-tokens.css">
+<link rel="stylesheet" href="../../backend/resources/css/inspectra/enterprise-ui.css">
+<style>
+/* Fixture only. These rules simulate basic Filament layout in this offline sample, not in production. */
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;color:var(--inspectra-ink)}
+.preview-note{padding:8px 20px;background:#e2e8f0;color:#334155;font-size:12px}
+.fi-topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px}
+.brand{font-weight:800;letter-spacing:.08em;font-size:17px}.workspace{font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#fff3;color:#fff;display:grid;place-items:center;font-weight:700}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 98px)}
+.fi-sidebar{padding:22px 14px}.fi-sidebar-group-label{margin:20px 10px 8px}
+.fi-sidebar-item-btn{padding:9px 12px;margin-bottom:4px;display:flex;align-items:center;gap:12px;color:var(--inspectra-ink)}
+.fi-sidebar-item-btn i{font-style:normal;font-size:15px;min-width:18px;text-align:center;color:var(--inspectra-secondary)}
+.fi-sidebar-item.fi-active{color:var(--inspectra-primary)}
+main{min-width:0;padding:30px 34px;max-width:1400px}
+.fi-header-heading{margin:0}.fi-header-subheading{margin:6px 0 22px}
+.fi-section{margin-bottom:18px}.fi-section-content{min-width:0}.fi-section-header-heading{font-size:16px;margin:0 0 12px}
+.inspectra-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.inspectra-metric-grid .fi-section{margin-bottom:0}.inspectra-metric-label,.inspectra-metric-value{margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.report-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sample-filter{border:1px solid var(--inspectra-line);border-radius:8px;padding:8px 12px;color:var(--inspectra-secondary);font-size:12px}
+table{width:100%;text-align:start}th,td{text-align:start;padding-inline:12px}td:last-child,th:last-child{text-align:end}
+.table-scroll{overflow-x:auto} .state{border-radius:99px;padding:4px 8px;font-size:12px;white-space:nowrap;font-weight:600;display:inline-block}
+.ok{background:#dcfce7;color:#166534}.wait{background:#fef3c7;color:#92400e}.issue{background:#fee2e2;color:#991b1b}
+.bar-row{display:grid;grid-template-columns:82px 1fr 32px;gap:8px;align-items:center;margin:14px 0;font-size:12px}
+.bar-track{height:9px;border-radius:10px;background:var(--inspectra-line)}.bar-fill{height:100%;background:var(--inspectra-primary);border-radius:10px}
+.secondary{color:var(--inspectra-secondary);font-size:12px}.bottom{margin-top:22px;text-align:center;color:var(--inspectra-secondary);font-size:12px}
+.dark .preview-note{background:#26364b;color:#cbd5e1}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}.inspectra-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.shell{grid-template-columns:1fr;min-height:0}.fi-sidebar{display:none}.fi-topbar{height:58px;padding-inline:16px}main{padding:20px 14px}.inspectra-metric-grid{gap:10px}.fi-section-content{padding:12px}.table-scroll table{min-width:480px}.preview-note{padding:8px 14px}.workspace{font-size:11px}}
+@media(max-width:360px){.inspectra-metric-grid{grid-template-columns:1fr}}
+</style>
+<script>if(new URLSearchParams(location.search).get('mode')==='dark') document.documentElement.classList.add('dark');</script>
+</head>
+<body>
+<div hidden class="inspectra-theme-marker inspectra-theme-corporate inspectra-layout-sidebar inspectra-density-standard inspectra-appearance-system"></div>
+<div class="preview-note">Pratinjau statis desain • data contoh, bukan hasil berjalan aplikasi</div>
+<header class="fi-topbar"><div class="brand">INSPECTRA</div><div class="workspace">Ruang kerja &nbsp; / &nbsp; Demo Safety <span aria-hidden="true">⌄</span></div><span class="avatar">AK</span></header>
+<div class="shell">
+<aside class="fi-sidebar" aria-label="Contoh menu">
+<div class="fi-sidebar-group-label">OPERASIONAL</div>
+<div class="fi-sidebar-item fi-active"><div class="fi-sidebar-item-btn"><i>▦</i> Dashboard</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>⌂</i> Lokasi</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>◈</i> Aset</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>☑</i> Inspeksi</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>!</i> Temuan</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>□</i> Work orders</div></div>
+<div class="fi-sidebar-group-label">RUANG KERJA</div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>◎</i> Anggota</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>▤</i> Langganan</div></div>
+<div class="fi-sidebar-item"><div class="fi-sidebar-item-btn"><i>⚙</i> Preferensi</div></div>
+</aside>
+<main>
+<h1 class="fi-header-heading">Dashboard operasional</h1>
+<p class="fi-header-subheading">Ringkasan kesiapan aset dan aktivitas inspeksi</p>
+<div class="inspectra-metric-grid">
+<section class="fi-section"><div class="fi-section-content"><p class="inspectra-metric-label">Aset aktif</p><p class="inspectra-metric-value">248</p></div></section>
+<section class="fi-section"><div class="fi-section-content"><p class="inspectra-metric-label">Cakupan penilaian</p><p class="inspectra-metric-value">94%</p></div></section>
+<section class="fi-section"><div class="fi-section-content"><p class="inspectra-metric-label">Temuan terbuka</p><p class="inspectra-metric-value">12</p></div></section>
+<section class="fi-section"><div class="fi-section-content"><p class="inspectra-metric-label">Work order aktif</p><p class="inspectra-metric-value">8</p></div></section>
+</div>
+<div style="height:20px"></div>
+<div class="layout">
+<section class="fi-section"><div class="fi-section-content">
+<div class="report-header"><h2 class="fi-section-header-heading">Inventaris menurut jenis</h2><span class="sample-filter">Semua lokasi</span></div>
+<div class="table-scroll"><table class="inspectra-data-table"><thead><tr><th>Aset</th><th>Aktif</th><th>Status</th></tr></thead><tbody>
+<tr><td>APAR</td><td>136</td><td><span class="state ok">Terpantau</span></td></tr>
+<tr><td>Hydrant</td><td>52</td><td><span class="state wait">Perlu tinjau</span></td></tr>
+<tr><td>Sprinkler</td><td>44</td><td><span class="state ok">Terpantau</span></td></tr>
+<tr><td>Alarm kebakaran</td><td>16</td><td><span class="state issue">Ada temuan</span></td></tr>
+</tbody></table></div>
+</div></section>
+<section class="fi-section"><div class="fi-section-content"><h2 class="fi-section-header-heading">Cakupan inspeksi</h2><p class="secondary">Contoh periode mingguan</p>
+<div class="bar-row"><span>Senin</span><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><span>82%</span></div>
+<div class="bar-row"><span>Selasa</span><div class="bar-track"><div class="bar-fill" style="width:94%"></div></div><span>94%</span></div>
+<div class="bar-row"><span>Rabu</span><div class="bar-track"><div class="bar-fill" style="width:76%"></div></div><span>76%</span></div>
+<div class="bar-row"><span>Kamis</span><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><span>90%</span></div>
+<div class="bar-row"><span>Jumat</span><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><span>96%</span></div>
+</div></section>
+</div>
+<section class="fi-section"><div class="fi-section-content"><h2 class="fi-section-header-heading">Informasi tindak lanjut</h2><p class="inspectra-empty-state">Tidak ada tugas yang perlu ditampilkan pada contoh ini.</p></div></section>
+<p class="bottom">INSPECTRA — contoh gaya v0.14.1</p>
+</main>
+</div>
+</body>
+</html>

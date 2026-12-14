@@ -1,0 +1,43 @@
+/* v0.14.2. Styling of existing Filament controls only. */
+@media screen {
+    body:has(.inspectra-theme-marker) .fi-sidebar-group-label {
+        color: var(--inspectra-secondary);
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .055em;
+        overflow-wrap: anywhere;
+    }
+
+    body:has(.inspectra-theme-marker) .fi-sidebar-group:not(:first-child) {
+        border-block-start: 1px solid var(--inspectra-line);
+        padding-block-start: .65rem;
+    }
+
+    body:has(.inspectra-theme-marker) .fi-sidebar-item-btn {
+        column-gap: .65rem;
+    }
+
+    body:has(.inspectra-theme-marker) .fi-sidebar-item-btn :is(.fi-sidebar-item-icon, .fi-icon) {
+        flex-shrink: 0;
+    }
+
+    /* Do not override active/disabled/danger icon color; retain tenant and Filament semantics. */
+    body:has(.inspectra-theme-marker) .fi-sidebar-item-label {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    body:has(.inspectra-theme-marker) .fi-sidebar-item.fi-active .fi-sidebar-item-label {
+        font-weight: 650;
+    }
+
+    body:has(.inspectra-theme-marker) .inspectra-member-form > :not(label) {
+        grid-column: 1 / -1;
+    }
+
+    @media (min-width: 768px) {
+        body:has(.inspectra-theme-marker) .inspectra-member-form {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+}

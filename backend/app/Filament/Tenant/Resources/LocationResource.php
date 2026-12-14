@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 use Filament\Schemas\Components\Utilities\Get;
 abstract class LocationResource extends Resource {
+    protected static string|\UnitEnum|null $navigationGroup = 'locations';
     protected static bool $isScopedToTenant = false;
     protected static ?string $parentField = null;
     protected static ?string $parentModel = null;
@@ -27,13 +28,13 @@ abstract class LocationResource extends Resource {
         $fields = [];
         if ($field = static::$parentField) {
             $parent = static::$parentModel;
-            $fields[] = Select::make($field)->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
+            $fields[] = Select::make($field)->prefixIcon('heroicon-o-link')->relationship(static::$parentRelation, 'name')->searchable(['name','code'])->preload()->required()
                 ->rules([fn () => Rule::exists((new $parent)->getTable(), 'id')->where('tenant_id', app(TenantContext::class)->id())]);
         }
-        $fields[] = TextInput::make('code')->label(__('core.code'))->required()->maxLength(50)->rules([
+        $fields[] = TextInput::make('code')->prefixIcon('heroicon-o-hashtag')->label(__('core.code'))->required()->maxLength(50)->rules([
             fn (Get $get, ?Model $record) => static::codeRule($get, $record),
         ]);
-        $fields[] = TextInput::make('name')->label(__('core.name'))->required()->maxLength(150);
+        $fields[] = TextInput::make('name')->prefixIcon('heroicon-o-identification')->label(__('core.name'))->required()->maxLength(150);
         if (!static::$parentField) $fields[] = Textarea::make('address')->label(__('core.address'))->maxLength(5000);
         $fields[] = Textarea::make('description')->label(__('core.description'))->maxLength(5000);
         $fields[] = Toggle::make('is_active')->label(__('core.is_active'))->default(true);

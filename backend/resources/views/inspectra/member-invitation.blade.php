@@ -5,17 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>INSPECTRA — {{ __('inspectra-ui.invite_title') }}</title>
+<link rel="stylesheet" href="{{ asset('inspectra/public-ui.css') }}">
 </head>
-<body style="font-family:system-ui;max-width:34rem;margin:3rem auto;padding:1rem">
+<body class="inspectra-public">
+<main class="inspectra-public-main">
+<p class="inspectra-public-brand">INSPECTRA</p>
+
     <h1>{{ __('inspectra-ui.invite_title') }}</h1>
     <p>{{ __('inspectra-ui.invite_instructions') }}</p>
     @if($error)<p role="alert">{{ __('inspectra-ui.invite_accept_failed') }}</p>@endif
     <form method="post" action="{{ route('inspectra.invitation.accept',[],false) }}">
         @csrf
         <input type="hidden" name="token" id="invite-token" value="{{ $token }}">
-        <p><label>{{ __('inspectra-ui.members_name') }}<br><input style="width:100%;padding:.5rem" name="name" autocomplete="name" maxlength="120"></label></p>
-        <p><label>{{ __('inspectra-ui.saas_register_password') }}<br><input style="width:100%;padding:.5rem" name="password" type="password" autocomplete="current-password" required maxlength="72"></label></p>
-        <p><label>{{ __('inspectra-ui.saas_register_password_confirmation') }}<br><input style="width:100%;padding:.5rem" name="password_confirmation" type="password" autocomplete="new-password" maxlength="72"></label></p>
+        <p><label>{{ __('inspectra-ui.members_name') }}<br><input name="name" autocomplete="name" maxlength="120"></label></p>
+        <p><label>{{ __('inspectra-ui.saas_register_password') }}<br><input name="password" type="password" autocomplete="current-password" required maxlength="72"></label></p>
+        <p><label>{{ __('inspectra-ui.saas_register_password_confirmation') }}<br><input name="password_confirmation" type="password" autocomplete="new-password" maxlength="72"></label></p>
         <button id="invite-submit" type="submit" disabled>{{ __('inspectra-ui.invite_accept') }}</button>
     </form>
     <p id="invite-missing" hidden>{{ __('inspectra-ui.invite_link_missing') }}</p>
@@ -33,5 +37,6 @@
             document.getElementById('invite-missing').hidden = valid;
         })();
     </script>
+</main>
 </body>
 </html>

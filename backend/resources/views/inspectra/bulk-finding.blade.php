@@ -2,7 +2,7 @@
     <div class="space-y-4">
         <h2 class="text-xl font-bold">Bulk finding planning — {{ count($rows) }} selected</h2>
         <p>{{ \App\Support\Ui\TranslationMonitor::translate('findings.review_each_finding_shared_inputs_must_be_appropriate_for_every_selected_item_all_changes_are_rolled_back_if_any_item_fails') }}</p>
-        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>@foreach([__('findings.asset'),__('findings.area'),__('findings.question'),__('findings.reason'),__('findings.severity'),__('findings.risk_rev'),__('findings.plan_rev')] as $heading)<th class="p-2 text-left">{{ $heading }}</th>@endforeach</tr></thead><tbody>
+        <div class="overflow-x-auto"><table class="inspectra-data-table w-full text-sm"><thead><tr>@foreach([__('findings.asset'),__('findings.area'),__('findings.question'),__('findings.reason'),__('findings.severity'),__('findings.risk_rev'),__('findings.plan_rev')] as $heading)<th class="p-2 text-left">{{ $heading }}</th>@endforeach</tr></thead><tbody>
         @foreach($rows as $row)<tr class="border-b">@foreach(['asset','area','question','reason','severity','risk','plan'] as $key)<td class="p-2">{{ $row[$key] }}</td>@endforeach</tr>@endforeach
         </tbody></table></div>
         <form wire:submit="applyBatch" class="space-y-4">

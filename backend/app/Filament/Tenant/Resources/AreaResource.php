@@ -2,6 +2,8 @@
 namespace App\Filament\Tenant\Resources;
 use App\Filament\Tenant\Resources\AreaResource\Pages;
 class AreaResource extends LocationResource {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map';
+    protected static ?int $navigationSort = 40;
     protected static ?string $model = \App\Models\Area::class;
     protected static ?string $parentField = 'floor_id';
     protected static ?string $parentModel = \App\Models\Floor::class;

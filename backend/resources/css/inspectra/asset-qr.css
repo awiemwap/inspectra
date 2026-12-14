@@ -1,0 +1,30 @@
+@media screen {
+    .inspectra-qr-preview {display:grid;gap:1rem;justify-items:center;max-width:100%;padding:.5rem}
+    .inspectra-qr-card {width:min(100%,25rem);background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:1rem;box-shadow:0 12px 28px #0f172a14;padding:1.25rem;display:grid;gap:.6rem;text-align:center;overflow-wrap:anywhere}
+    .inspectra-qr-brand {display:flex;align-items:center;justify-content:center;gap:.6rem;font-weight:700;font-size:1.1rem;border-bottom:1px solid #e2e8f0;padding-bottom:.8rem}
+    .inspectra-qr-logo {max-width:6rem;max-height:2.5rem;object-fit:contain}
+    .inspectra-qr-image {width:min(100%,17rem);margin:.35rem auto;aspect-ratio:1;background:#fff}
+    .inspectra-qr-image img {display:block;width:100%;height:auto}
+    .inspectra-qr-code {font-size:1.5rem;font-weight:800;letter-spacing:-.025em}
+    .inspectra-qr-name {font-size:1.05rem;font-weight:650}
+    .inspectra-qr-facts {display:grid;gap:.35rem;background:#f1f5f9;border-radius:.6rem;padding:.7rem;text-align:start}
+    .inspectra-qr-facts div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;font-size:.82rem}
+    .inspectra-qr-facts span {color:#475569}
+    .inspectra-qr-foot {color:#475569;font-size:.7rem;letter-spacing:.08em;margin:0}
+    .inspectra-qr-state {font-size:.875rem;text-align:center;max-width:26rem}
+    .inspectra-qr-link {color:var(--inspectra-primary);text-decoration:underline;text-underline-offset:.2em}
+    .dark .inspectra-qr-link {color:#93c5fd}
+}
+
+/* Sticky final cell only in the asset registry: group trigger is our marker.
+   Native horizontal scrolling remains available for data, not a long action strip. */
+@media screen {
+    body:has(.inspectra-theme-marker) td:has(.inspectra-asset-row-actions) {
+        position:sticky;
+        inset-inline-end:0;
+        z-index:2;
+        background-color:var(--inspectra-panel);
+        border-inline-start:1px solid var(--inspectra-line);
+        white-space:nowrap;
+    }
+}

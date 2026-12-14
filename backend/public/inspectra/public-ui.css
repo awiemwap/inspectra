@@ -1,0 +1,123 @@
+/* Presentation for existing public registration, verification and invitation forms. */
+@media screen {
+    .inspectra-public {
+        --public-canvas: #f1f5f9;
+        --public-card: #fff;
+        --public-ink: #0f172a;
+        --public-muted: #475569;
+        --public-line: #cbd5e1;
+        --public-field: #fff;
+        --public-link: #1d4ed8;
+        --public-button: #1d4ed8;
+        --public-button-hover: #1e40af;
+        --public-focus: #2563eb;
+        --public-error-text: #991b1b;
+        --public-error-bg: #fef2f2;
+        --public-error-line: #fecaca;
+        --public-success-text: #065f46;
+        --public-success-bg: #ecfdf5;
+        --public-success-line: #a7f3d0;
+        color-scheme: light;
+        box-sizing: border-box;
+        min-height: 100vh;
+        margin: 0;
+        padding: clamp(1rem, 4vw, 3.5rem) 1rem;
+        background: radial-gradient(ellipse at top, #dbeafe 0, transparent 55%), var(--public-canvas);
+        color: var(--public-ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.55;
+        display: grid;
+        place-items: center;
+    }
+    .inspectra-public *, .inspectra-public *::before, .inspectra-public *::after { box-sizing: inherit; }
+    .inspectra-public-main {
+        width: min(100%, 30rem);
+        min-width: 0;
+        padding: clamp(1.25rem, 4vw, 2.25rem);
+        border: 1px solid var(--public-line);
+        border-block-start: 4px solid var(--public-button);
+        border-radius: 1.125rem;
+        box-shadow: 0 20px 52px rgb(15 23 42 / .10);
+        background: var(--public-card);
+        overflow-wrap: anywhere;
+    }
+    .inspectra-public-brand { color: var(--public-muted); letter-spacing: .11em; font-size: .8rem; font-weight: 750; margin: 0 0 1.25rem; }
+    .inspectra-public h1 { font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem); line-height: 1.2; letter-spacing: -.035em; margin: 0 0 .65rem; }
+    .inspectra-public-main > p:not(.inspectra-public-brand):not(.inspectra-public-success):not([role="alert"]) { color: var(--public-muted); }
+    .inspectra-public form { margin-block-start: 1.5rem; }
+    .inspectra-public form p { margin: 0 0 1rem; }
+    .inspectra-public label { display: block; font-size: .875rem; font-weight: 650; }
+    .inspectra-public label br { display: none; }
+    .inspectra-public input:not([type="hidden"]) {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 2.875rem;
+        border: 1px solid var(--public-line);
+        border-radius: .65rem;
+        margin-block-start: .35rem;
+        padding: .7rem .8rem;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 400;
+        color: var(--public-ink);
+        background-color: var(--public-field);
+    }
+    .inspectra-public button[type="submit"] {
+        min-height: 3rem;
+        width: 100%;
+        padding: .7rem 1rem;
+        font: inherit;
+        font-weight: 650;
+        border: 1px solid transparent;
+        border-radius: .65rem;
+        background-color: var(--public-button);
+        color: white;
+        cursor: pointer;
+    }
+    .inspectra-public button[type="submit"]:not(:disabled):hover { background-color: var(--public-button-hover); }
+    .inspectra-public button:disabled { opacity: .6; cursor: not-allowed; }
+    .inspectra-public a { color: var(--public-link); font-weight: 600; text-underline-offset: .18em; }
+    .inspectra-public :is(input, button, a):focus-visible { outline: 3px solid var(--public-focus); outline-offset: 2px; }
+    .inspectra-public :is(.inspectra-public-errors, [role="alert"]) {
+        border: 1px solid var(--public-error-line);
+        border-radius: .65rem;
+        padding: .8rem 1rem;
+        background-color: var(--public-error-bg);
+        color: var(--public-error-text);
+    }
+    .inspectra-public ul.inspectra-public-errors { padding-inline-start: 2rem; }
+    .inspectra-public .inspectra-public-success {
+        border: 1px solid var(--public-success-line);
+        border-radius: .65rem;
+        padding: .8rem 1rem;
+        background-color: var(--public-success-bg);
+        color: var(--public-success-text);
+    }
+    @media (prefers-color-scheme: dark) {
+        .inspectra-public {
+            --public-canvas: #0f172a;
+            --public-card: #182235;
+            --public-ink: #f1f5f9;
+            --public-muted: #cbd5e1;
+            --public-line: #475569;
+            --public-field: #202d42;
+            --public-link: #93c5fd;
+            --public-button: #2563eb;
+            --public-button-hover: #1d4ed8;
+            --public-focus: #93c5fd;
+            --public-error-text: #fecaca;
+            --public-error-bg: #451a1a;
+            --public-error-line: #991b1b;
+            --public-success-text: #a7f3d0;
+            --public-success-bg: #064e3b;
+            --public-success-line: #047857;
+            color-scheme: dark;
+            background: radial-gradient(ellipse at top, #1e3a5f 0, transparent 55%), var(--public-canvas);
+        }
+    }
+    @media (forced-colors: active) {
+        .inspectra-public :is(input, button, a):focus-visible { outline-color: Highlight; }
+        .inspectra-public button { border-color: ButtonText; }
+    }
+}
