@@ -8,3 +8,7 @@ android/key.properties
 *.jks
 *.keystore
 .idea/
+
+# Firebase client config installed locally; never store service-account credentials.
+android/app/google-services.json
+**/*service-account*.json

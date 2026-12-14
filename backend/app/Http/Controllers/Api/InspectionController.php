@@ -120,7 +120,11 @@ final class InspectionController
         $rev=ApiOperations::fingerprint([$e->id,$e->status,$answers]);
         foreach($answers as &$answer) if(is_array($answer)&&array_key_exists('data',$answer)) unset($answer['data']);
         unset($answer);
-        return ['execution_id'=>$e->id,'task_id'=>$e->task_id,'status'=>$e->status,'snapshot'=>$e->template_snapshot,'answers'=>(object)$answers,'revision'=>$rev];
+        $result=['execution_id'=>$e->id,'task_id'=>$e->task_id,'status'=>$e->status,'snapshot'=>$e->template_snapshot,'answers'=>(object)$answers,'revision'=>$rev];
+        if(in_array('photo',array_column($e->template_snapshot['questions'],'type'),true)){
+            $result['photo_available']=app(\App\Services\Field\FieldSettings::class)->canPhoto($e->tenant_id,$this->api()->policy());
+        }
+        return $result;
     }
     public function showExecution(string $tenant,string $execution): array
     {
@@ -160,7 +164,7 @@ final class InspectionController
             $e=$this->lockRevision($execution,$d['revision']);
             app(InspectionEvidence::class)->store($execution,$question,$d['image']);
             $state=$this->draftData($e);
-            return ['revision'=>$state['revision'],'evidence'=>$state['answers']->{$question}??null];
+            return ['revision'=>$state['revision'],'evidence'=>$state['answers']->{$question}??null,'photo_available'=>$state['photo_available']??null];
         });
     }
     public function submit(Request $r,string $tenant,string $execution): mixed

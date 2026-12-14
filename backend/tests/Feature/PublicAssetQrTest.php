@@ -276,4 +276,128 @@ final class PublicAssetQrTest extends TestCase
         $this->post($this->path($qr),['name'=>'hacked'])->assertStatus(405);
         $this->assertDatabaseHas('assets',['id'=>$a->id,'name'=>'Portable extinguisher']);
     }
+
+    public function test_bulk_public_consent_links_cards_and_disabling_preserve_internal_identity(): void {
+        [$m,$a,$qr,$type]=$this->fixture();
+        $b=Asset::create(['asset_type_id'=>$type->id,'area_id'=>$a->area_id,'code'=>'BULK-2','name'=>'Second extinguisher','serial_number'=>'SECRET-SECOND']);
+        $qrB=app(AssetQrService::class)->issue($b);$bulk=app(\App\Services\BulkPublicQr::class);
+        $ids=[$a->id,$b->id];
+        $this->assertSame(2,$bulk->change($ids,'results'));
+        $this->assertDatabaseHas('asset_qr_events',['asset_id'=>$a->id,'event'=>'results_enabled']);
+        $this->assertDatabaseHas('asset_qr_events',['asset_id'=>$b->id,'event'=>'public_enabled']);
+        $links=$this->responseBytes($bulk->links($ids));
+        $this->assertStringContainsString($this->url($qr),$links);
+        $this->assertStringContainsString($this->url($qrB),$links);
+        foreach([$qr->token,$qrB->token,'PRIVATE-SERIAL','SECRET-SECOND','Restricted Area'] as $secret)$this->assertStringNotContainsString($secret,$links);
+        $cards=$this->responseBytes($bulk->cards($ids));
+        $this->assertStringContainsString('data:image/svg+xml;base64,',$cards);
+        $this->assertStringContainsString($this->url($qr),$cards);
+        $this->assertStringNotContainsString($qr->token,$cards);
+        $this->assertSame(2,$bulk->change($ids,'disable_results'));
+        $this->assertTrue((bool)$qr->fresh()->public_enabled);
+        $this->assertFalse((bool)$qr->fresh()->public_results_enabled);
+        $bulk->change($ids,'disable');
+        $this->assertFalse((bool)$qrB->fresh()->public_enabled);
+        $this->assertSame($a->id,app(AssetQrService::class)->resolve($this->url($qr))->id);
+    }
+
+    public function test_bulk_public_rolls_back_when_one_asset_not_eligible_and_denies_other_tenants(): void {
+        [$m,$a,$qr,$type]=$this->fixture();
+        $b=Asset::create(['asset_type_id'=>$type->id,'area_id'=>$a->area_id,'code'=>'BULK-INVALID','name'=>'No QR']);
+        $bulk=app(\App\Services\BulkPublicQr::class);
+        try{$bulk->change([$a->id,$b->id],'results');$this->fail('Must reject asset without identity.');}
+        catch(\Illuminate\Database\Eloquent\ModelNotFoundException){}
+        $this->assertFalse((bool)$qr->fresh()->public_enabled);
+        $this->assertDatabaseMissing('asset_qr_events',['asset_id'=>$a->id,'event'=>'public_enabled']);
+        [, $foreign]=$this->fixture();$this->login($m);
+        try{$bulk->change([$a->id,$foreign->id],'enable');$this->fail('Must reject cross tenant.');}
+        catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(404,$e->getStatusCode());}
+        $admin=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'admin']);$this->login($admin);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $bulk->change([$a->id],'enable');
+    }
+
+    private function responseBytes(\Symfony\Component\HttpFoundation\StreamedResponse $r): string {
+        ob_start();try{$r->sendContent();return ob_get_contents();}finally{ob_end_clean();}
+    }
+
+    public function test_asset_category_recap_and_approved_public_csv_exclude_private_and_unapproved_data(): void {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 10:00:00','UTC'));
+        [$owner,$a,$qr,$assignment,$inspector]=$this->manualSetup();
+        $type=$a->type;
+        $empty=Asset::create(['asset_type_id'=>$type->id,'area_id'=>$a->area_id,'code'=>'EMPTY','name'=>'=HYPERLINK("bad")']);
+        $otherCat=AssetCategory::create(['code'=>'OTHER','name'=>'Other']);
+        $otherTy=AssetType::create(['asset_category_id'=>$otherCat->id,'code'=>'OTH','name'=>'Other type']);
+        Asset::create(['asset_type_id'=>$otherTy->id,'area_id'=>$a->area_id,'code'=>'EXCLUDED','name'=>'Other category']);
+        $s=['pass'=>0,'fail'=>1,'na'=>0,'missing'=>0,'total'=>1];
+        $task=$this->manualTask($a,$assignment,$inspector,'2026-12-14');
+        $this->archivedResult($task,$inspector,$owner,'2026-12-14 08:00:00',$s);
+        $returned=$this->manualTask($a,$assignment,$inspector,'2026-12-13');
+        $this->archivedResult($returned,$inspector,$owner,'2026-12-13 08:00:00',$s,'return','in_progress');
+        app(AssetQrService::class)->setPublicResults($a,true);
+        $svc=app(\App\Services\AssetRecap::class);
+        $view=$svc->preview($type->asset_category_id,30);
+        $this->assertSame(2,$view['total']);
+        $rows=collect($view['rows'])->keyBy('code');
+        $this->assertSame(1,$rows[$a->code]['stats']['approved']);
+        $this->assertSame(1,$rows[$a->code]['stats']['attention']);
+        $this->assertSame(0,$rows[$empty->code]['stats']['approved']);
+        $csv=$this->responseBytes($svc->export($type->asset_category_id,30,'recap'));
+        $this->assertStringContainsString('EMPTY',$csv);
+        $this->assertStringContainsString("'=HYPERLINK",$csv);
+        $this->assertStringNotContainsString('EXCLUDED',$csv);
+        $this->assertStringContainsString('attention',$csv);
+        $history=$this->responseBytes($svc->export($type->asset_category_id,30,'history'));
+        $this->assertStringContainsString('2026-12-14 08:00:00',$history);
+        $this->assertStringNotContainsString('2026-12-13 08:00:00',$history);
+        $public=$this->responseBytes(app(\App\Services\BulkPublicQr::class)->history([$a->id]));
+        $this->assertStringContainsString('attention',$public);
+        foreach(['PRIVATE HISTORY','PRIVATE-SERIAL',$inspector->user->email,$qr->token,'2026-12-13'] as $secret)$this->assertStringNotContainsString($secret,$public);
+        $this->travelBack();
+    }
+
+    public function test_asset_recap_export_requires_current_tenant_owner_and_plan(): void {
+        [$m,$a]=$this->fixture();
+        $svc=app(\App\Services\AssetRecap::class);
+        config(['inspectra-commercial.enforce'=>true]);
+        try{$svc->export('',30,'assets');$this->fail('Unmapped plan must deny export.');}
+        catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(403,$e->getStatusCode());}
+        config(['inspectra-commercial.enforce'=>false]);
+        $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'inspector']);$this->login($other);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$svc->preview('',30);
+    }
+
+    public function test_operations_monitor_counts_latest_submissions_and_page_uses_polling(): void {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 10:00:00','UTC'));
+        [$owner,$a,$qr,$assignment,$inspector]=$this->manualSetup();
+        $s=['pass'=>0,'fail'=>1,'na'=>0,'missing'=>0,'total'=>1];
+        $task=$this->manualTask($a,$assignment,$inspector,'2026-12-14');
+        $this->archivedResult($task,$inspector,$owner,'2026-12-14 08:00:00',$s);
+        $monitor=app(\App\Services\OperationsMonitor::class);
+        $snapshot=$monitor->snapshot(7);
+        $this->assertSame(1,$snapshot['iStats']['latest']);
+        $this->assertSame(1,$snapshot['iStats']['approved']);
+        $this->assertSame(1,$snapshot['iStats']['attention']);
+        $this->assertSame($task->id,$snapshot['inspections']->first()->task_id);
+        $this->assertStringContainsString('wire:poll.10s.visible',file_get_contents(resource_path('views/inspectra/operations-board.blade.php')));
+        // A distinct tenant's second task must not appear.
+        [$foreignOwner,$foreignAsset,,$foreignAssignment,$foreignInspector]=$this->manualSetup();
+        $foreignTask=$this->manualTask($foreignAsset,$foreignAssignment,$foreignInspector,'2026-12-14');
+        $this->archivedResult($foreignTask,$foreignInspector,$foreignOwner,'2026-12-14 08:00:00',$s);
+        $this->login($owner);
+        $this->assertSame(1,$monitor->snapshot(7)['iStats']['latest']);
+        $this->login($inspector);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$monitor->snapshot(7);
+    }
+
+    public function test_owner_operations_and_recap_pages_and_asset_table_render(): void {
+        [$owner,$asset]=$this->fixture();
+        $base='/app/'.$owner->tenant_id;
+        $this->get($base.'/operations-board')->assertOk()->assertSee(__('operations.board'))->assertSee('wire:poll.10s.visible',false);
+        $this->get($base.'/asset-recap')->assertOk()->assertSee(__('operations.recap'))->assertSee($asset->code);
+        $this->get($base.'/assets')->assertOk()->assertSee($asset->code);
+        $viewer=TenantMembership::factory()->create(['tenant_id'=>$owner->tenant_id,'role'=>'viewer']);$this->login($viewer);
+        $this->get($base.'/operations-board')->assertForbidden();
+        $this->get($base.'/asset-recap')->assertForbidden();
+    }
 }

@@ -20,7 +20,7 @@ final class MobileApiTest extends TestCase
         if(Artisan::call('migrate',['--force'=>true])!==0)throw new \RuntimeException(Artisan::output());
         $this->travelTo(CarbonImmutable::parse('2026-12-14 05:00:00','UTC'));
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:00:00','UTC'));
-        config(['inspectra-api.enabled'=>true,'inspectra-commercial.enforce'=>false,'inspectra-commercial.quota_enforce'=>false,'inspectra-commercial.storage_enforce'=>false]);
+        config(['inspectra-field.push_enabled'=>false,'inspectra-api.enabled'=>true,'inspectra-commercial.enforce'=>false,'inspectra-commercial.quota_enforce'=>false,'inspectra-commercial.storage_enforce'=>false]);
     }
     protected function tearDown(): void
     {
@@ -363,5 +363,196 @@ final class MobileApiTest extends TestCase
         $token=$this->token($m);
         $this->requestApi('POST',$this->path($m,'/qr/resolve'),$token,['qr'=>$url])->assertOk()->assertJsonPath('data.id',$task->asset_id);
         $this->requestApi('POST',$this->path($m,'/tasks/'.$task->id.'/start'),$token,$this->startPayload($url))->assertOk();
+    }
+
+    private function patrolSettings(TenantMembership $owner, array $checkpoints, bool $photo=false): void
+    {
+        $this->asMember($owner);
+        $svc=app(\App\Services\Field\FieldSettings::class);
+        $d=$svc::defaults();unset($d['revision']);
+        $d=array_replace($d,['patrol_enabled'=>true,'checkpoints'=>$checkpoints,'min_minutes'=>1,'max_minutes'=>3,'min_gap_seconds'=>10,'patrol_photo'=>$photo,'photo_days'=>1,'announcement_enabled'=>true,'announcement'=>'Safety briefing']);
+        $svc->save($d,0);
+    }
+    private function photoFixture(): string {
+        $im=imagecreatetruecolor(450,320);imagefill($im,0,0,imagecolorallocate($im,30,120,180));
+        ob_start();imagejpeg($im,null,80);$bytes=ob_get_clean();return 'data:image/jpeg;base64,'.base64_encode($bytes);
+    }
+    public function test_field_owner_settings_and_patrol_server_time_and_gps_workflow(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();
+        $this->patrolSettings($owner,[$asset->id]);
+        $token=$this->token($m);$path=$this->path($m,'/field/patrols');
+        $this->requestApi('GET',$this->path($m,'/field/settings'),$token)->assertOk()->assertJsonPath('data.announcement','Safety briefing')->assertJsonPath('data.patrol_enabled',true);
+        $start=['operation_id'=>(string)Str::uuid()];
+        $run=$this->requestApi('POST',$path,$token,$start)->assertOk()->json('data.id');
+        $this->requestApi('POST',$path,$token,$start)->assertOk()->assertJsonPath('replayed',true)->assertJsonPath('data.id',$run);
+        $this->requestApi('POST',$path.'/'.$run.'/finish',$token,['operation_id'=>(string)Str::uuid()])->assertStatus(409)->assertJsonPath('error.code','patrol_incomplete');
+        $challenge=$this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertOk()->json('data.challenge');
+        $qr='inspectra:v1:'.DB::table('asset_qr_identities')->where('asset_id',$asset->id)->value('token');
+        $d=['operation_id'=>(string)Str::uuid(),'position'=>0,'challenge'=>$challenge,'qr'=>$qr,'sample'=>$this->sample(['is_mock_location'=>true])];
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_location_invalid');
+        $d['sample']=$this->sample(['is_mock_location'=>false,'latitude'=>-8.1]);
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_outside_geofence');
+        $d['sample']=$this->sample(['is_mock_location'=>false,'captured_at'=>'2026-12-14T04:50:00Z']);
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_location_invalid');
+        $d['sample']=$this->sample(['is_mock_location'=>false]);
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertOk()->assertJsonPath('data.position',1);
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertOk()->assertJsonPath('replayed',true);
+        $d['operation_id']=(string)Str::uuid();$this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(409);
+        $this->assertDatabaseCount('safety_patrol_checks',1);
+        $this->requestApi('POST',$path.'/'.$run.'/finish',$token,['operation_id'=>(string)Str::uuid()])->assertStatus(409)->assertJsonPath('error.code','patrol_too_fast');
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:05','UTC'));
+        $this->requestApi('POST',$path.'/'.$run.'/finish',$token,['operation_id'=>(string)Str::uuid()])->assertOk()->assertJsonPath('data.status','completed');
+        $this->assertSame(0,Artisan::call('inspectra:audit-field'));
+        $this->assertSame(0,Artisan::call('inspectra:audit-api'));
+    }
+    public function test_field_patrol_scope_role_and_deadline(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id]);
+        $a=$this->token($m);$path=$this->path($m,'/field/patrols');
+        $run=$this->requestApi('POST',$path,$a,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'inspector']);$b=$this->token($other);
+        $this->requestApi('GET',$path,$b)->assertOk()->assertJsonCount(0,'data.patrols');
+        $this->requestApi('POST',$path.'/'.$run.'/challenge',$b)->assertNotFound();
+        $this->requestApi('POST',$path,$this->token($owner),['operation_id'=>(string)Str::uuid()])->assertForbidden();
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:04:00','UTC'));
+        $this->requestApi('GET',$path,$a)->assertOk()->assertJsonPath('data.patrols.0.status','expired');
+        $this->requestApi('POST',$path.'/'.$run.'/challenge',$a)->assertStatus(409);
+        $new=$this->requestApi('POST',$path,$a,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $this->assertNotSame($run,$new);$this->assertDatabaseHas('safety_patrols',['id'=>$run,'status'=>'expired']);
+    }
+    public function test_patrol_photo_quota_stamp_duplicate_and_retention(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id],true);
+        $token=$this->token($m);$path=$this->path($m,'/field/patrols');
+        $run=$this->requestApi('POST',$path,$token,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $qr='inspectra:v1:'.DB::table('asset_qr_identities')->where('asset_id',$asset->id)->value('token');
+        $nonce=$this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertOk()->json('data.challenge');
+        $d=['operation_id'=>(string)Str::uuid(),'position'=>0,'challenge'=>$nonce,'qr'=>$qr,'sample'=>$this->sample(['is_mock_location'=>false])];
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_photo_required');
+        $d['image']=$this->photoFixture();
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertOk()->assertJsonMissingPath('data.photo_data');
+        $c=DB::table('safety_patrol_checks')->first();$bytes=base64_decode($c->photo_data,true);
+        $this->assertLessThanOrEqual(100000,strlen($bytes));$this->assertSame($c->photo_hash,hash('sha256',$bytes));
+        $this->assertSame((int)$c->photo_bytes,app(\App\Services\Saas\StorageQuota::class)->used($m->tenant_id));
+        $this->requestApi('POST',$path.'/'.$run.'/cancel',$token,[])->assertOk();
+        $second=$this->requestApi('POST',$path,$token,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $d['challenge']=$this->requestApi('POST',$path.'/'.$second.'/challenge',$token)->assertOk()->json('data.challenge');$d['operation_id']=(string)Str::uuid();
+        $this->requestApi('POST',$path.'/'.$second.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_photo_reused');
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 05:01:00','UTC'));
+        $this->assertSame(0,Artisan::call('inspectra:photos:purge',['--dry-run'=>true]));
+        $this->assertNotNull(DB::table('safety_patrol_checks')->where('id',$c->id)->value('photo_data'));
+        $this->assertSame(0,Artisan::call('inspectra:photos:purge'));
+        $this->assertDatabaseHas('safety_patrol_checks',['id'=>$c->id,'photo_data'=>null,'photo_bytes'=>0,'photo_hash'=>$c->photo_hash]);
+        $this->assertSame(0,app(\App\Services\Saas\StorageQuota::class)->used($m->tenant_id));
+        $this->assertSame(0,Artisan::call('inspectra:audit-field'));
+    }
+    public function test_field_photo_zero_plan_capacity_and_owner_only_setting(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture(false,0);
+        $this->asMember($owner);
+        $svc=app(\App\Services\Field\FieldSettings::class);$d=$svc::defaults();unset($d['revision']);
+        $d=array_replace($d,['patrol_enabled'=>true,'checkpoints'=>[$asset->id],'patrol_photo'=>true]);
+        try{$svc->save($d,0);$this->fail('Zero storage plan allowed mandatory patrol photo');}catch(\Illuminate\Validation\ValidationException){}
+        $this->asMember($m);$this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$svc->save($d,0);
+    }
+    public function test_mobile_photo_retention_preserves_pending_and_approved_manifest(): void {
+        [$m,$owner,$task,$qr,$q,$photo,$token,$e,$path,$rev]=$this->started(true);
+        // Set retention prospectively before new photo upload.
+        $this->asMember($owner);$svc=app(\App\Services\Field\FieldSettings::class);$d=$svc::defaults();unset($d['revision']);$d['photo_days']=1;$svc->save($d,0);
+        $rev=$this->requestApi('PUT',$path.'/evidence/'.$photo->id,$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'image'=>$this->photoFixture()])->assertOk()->json('data.revision');
+        $rev=$this->requestApi('PUT',$path.'/draft',$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'answers'=>[$q->id=>'pass']])->assertOk()->json('data.revision');
+        $this->requestApi('POST',$path.'/submit',$token,$this->startPayload($qr,['revision'=>$rev]))->assertOk();
+        $sid=DB::table('inspection_submissions')->where('execution_id',$e)->first();
+        $answer=DB::table('inspection_answers')->where('execution_id',$e)->where('question_id',$photo->id)->first();
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 05:01:00','UTC'));
+        $this->assertSame(0,Artisan::call('inspectra:photos:purge'));
+        $this->assertSame($answer->value,DB::table('inspection_answers')->where('id',$answer->id)->value('value'));
+        $this->asMember($owner);app(\App\Services\InspectionSubmission::class)->review($task->id,$sid->id,'approve',null);
+        $this->assertSame(0,Artisan::call('inspectra:photos:purge'));
+        $v=json_decode(DB::table('inspection_answers')->where('id',$answer->id)->value('value'),true);
+        $this->assertArrayNotHasKey('data',$v);$this->assertArrayHasKey('photo_deleted_at',$v);
+        $this->assertSame($sid->answer_manifest,DB::table('inspection_submissions')->where('id',$sid->id)->value('answer_manifest'));
+        $this->assertSame(0,app(\App\Services\Saas\StorageQuota::class)->used($m->tenant_id));
+    }
+    public function test_push_device_opt_in_encrypted_and_revoked_before_delivery(): void {
+        [$m,,$task]=$this->taskFixture();$token=$this->token($m);$path=$this->path($m,'/field/push');
+        $registration=str_repeat('R',80).':token';
+        $this->requestApi('PUT',$path,$token,['registration'=>$registration])->assertStatus(503);
+        config(['inspectra-field.push_enabled'=>true]);
+        $this->requestApi('PUT',$path,$token,['registration'=>$registration])->assertOk();
+        $d=DB::table('mobile_push_devices')->first();
+        $this->assertNotSame($registration,$d->registration_cipher);$this->assertSame(hash('sha256',$registration),$d->registration_hash);
+        $this->assertGreaterThan(0,app(\App\Services\Notifications\ReminderInbox::class)->generateTenant($m->tenant_id));
+        $svc=app(\App\Services\Field\PushDelivery::class);$this->assertGreaterThan(0,$svc->enqueue(25));$this->assertSame(0,$svc->enqueue(25));
+        $delivery=DB::table('mobile_push_deliveries')->first();
+        $this->requestApi('POST','/auth/logout',$token,[])->assertOk();
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        $this->assertSame('cancelled',$svc->deliver($delivery->id));
+        $this->assertDatabaseHas('mobile_push_deliveries',['id'=>$delivery->id,'state'=>'cancelled']);
+    }
+
+    public function test_patrol_order_interval_and_challenge_bound_to_token(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->asMember($owner);
+        $other=Asset::create(['asset_type_id'=>$asset->asset_type_id,'area_id'=>$asset->area_id,'code'=>'CHECK2','name'=>'Second checkpoint']);
+        $otherQr='inspectra:v1:'.app(AssetQrService::class)->issue($other)->token;
+        LocationGeofence::create(['asset_id'=>$other->id,'latitude'=>-7.8,'longitude'=>112,'radius_meters'=>50,'max_accuracy_meters'=>30]);
+        $this->patrolSettings($owner,[$asset->id,$other->id]);$token=$this->token($m);$token2=$this->token($m);
+        $path=$this->path($m,'/field/patrols');$run=$this->requestApi('POST',$path,$token,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $nonce=$this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertOk()->json('data.challenge');
+        $d=['operation_id'=>(string)Str::uuid(),'position'=>0,'challenge'=>$nonce,'qr'=>$otherQr,'sample'=>$this->sample(['is_mock_location'=>false])];
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token2,$d)->assertStatus(409)->assertJsonPath('error.code','patrol_challenge_expired');
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertStatus(422)->assertJsonPath('error.code','patrol_wrong_checkpoint');
+        $d['qr']='inspectra:v1:'.DB::table('asset_qr_identities')->where('asset_id',$asset->id)->value('token');
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertOk();
+        $this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertStatus(409)->assertJsonPath('error.code','patrol_too_fast');
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:00:11','UTC'));
+        $d['challenge']=$this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertOk()->json('data.challenge');
+        $d['operation_id']=(string)Str::uuid();$d['position']=1;$d['qr']=$otherQr;$d['sample']=$this->sample(['is_mock_location'=>false]);
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,$d)->assertOk()->assertJsonPath('data.position',2);
+    }
+    public function test_fcm_http_v1_fake_transport_sends_generic_payload_only(): void {
+        [$m]=$this->taskFixture();$token=$this->token($m);
+        $path=tempnam(sys_get_temp_dir(),'inspectra-fcm-');
+        $keyOptions=['config'=>base_path('tests/Fixtures/openssl-test.cnf'),'private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA];
+        $key=openssl_pkey_new($keyOptions);
+        $this->assertNotFalse($key);$this->assertTrue(openssl_pkey_export($key,$pem,null,$keyOptions));
+        file_put_contents($path,json_encode(['type'=>'service_account','project_id'=>'inspectra-test','client_email'=>'test@inspectra-test.iam.gserviceaccount.com','private_key'=>$pem]));
+        try{
+            config(['inspectra-field.push_enabled'=>true,'inspectra-field.firebase_project'=>'inspectra-test','inspectra-field.firebase_service_account'=>$path]);
+            $this->requestApi('PUT',$this->path($m,'/field/push'),$token,['registration'=>str_repeat('R',80).':token'])->assertOk();
+            app(\App\Services\Notifications\ReminderInbox::class)->generateTenant($m->tenant_id);
+            $svc=app(\App\Services\Field\PushDelivery::class);$svc->enqueue(25);
+            $delivery=DB::table('mobile_push_deliveries')->first();
+            \Illuminate\Support\Facades\Http::preventStrayRequests();
+            \Illuminate\Support\Facades\Http::fake([
+                'https://oauth2.googleapis.com/token'=>\Illuminate\Support\Facades\Http::response(['access_token'=>'fake-access','expires_in'=>3600],200),
+                'https://fcm.googleapis.com/v1/projects/inspectra-test/messages:send'=>\Illuminate\Support\Facades\Http::response(['name'=>'projects/inspectra-test/messages/123'],200),
+            ]);
+            $this->assertSame('sent',$svc->deliver($delivery->id));
+            \Illuminate\Support\Facades\Http::assertSent(function($request)use($m){
+                if(!str_contains($request->url(),'messages:send'))return false;
+                $message=$request->data()['message'];
+                return $message['notification']['title']==='INSPECTRA'&&!isset($message['data'])&&!str_contains(json_encode($message),$m->tenant_id)&&!str_contains(json_encode($message),$m->user->email);
+            });
+            $this->assertSame('skipped',$svc->deliver($delivery->id));
+        }finally{@unlink($path);}
+    }
+
+    public function test_operations_monitor_refresh_tracks_patrol_and_effective_expiry(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id]);
+        $svc=app(\App\Services\OperationsMonitor::class);$this->asMember($owner);
+        $this->assertSame(0,$svc->snapshot(1)['pStats']['active']);
+        $token=$this->token($m);$path=$this->path($m,'/field/patrols');
+        $run=$this->requestApi('POST',$path,$token,['operation_id'=>(string)Str::uuid()])->assertOk()->json('data.id');
+        $challenge=$this->requestApi('POST',$path.'/'.$run.'/challenge',$token)->assertOk()->json('data.challenge');
+        $qr='inspectra:v1:'.DB::table('asset_qr_identities')->where('asset_id',$asset->id)->value('token');
+        $this->requestApi('POST',$path.'/'.$run.'/check',$token,['operation_id'=>(string)Str::uuid(),'position'=>0,'challenge'=>$challenge,'qr'=>$qr,'sample'=>$this->sample(['is_mock_location'=>false])])->assertOk();
+        $this->asMember($owner);$snap=$svc->snapshot(1,$run);
+        $this->assertTrue($snap['patrolAllowed']);
+        $this->assertSame(1,$snap['pStats']['active']);
+        $this->assertSame(1,$snap['pStats']['checkpoints']);
+        $this->assertCount(1,$snap['checks']);
+        $this->assertSame(1,$snap['patrols']->first()->expected);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:04:00','UTC'));
+        $this->assertSame(1,$svc->snapshot(1)['pStats']['expired']);
+        $this->assertDatabaseHas('safety_patrols',['id'=>$run,'status'=>'active']);
+        $this->asMember($m);$this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$svc->snapshot(1);
     }
 }

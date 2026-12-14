@@ -8,7 +8,8 @@ A = '{http://schemas.android.com/apk/res/android}'
 manifest = ET.parse(ROOT/'android-source/app/src/main/AndroidManifest.xml').getroot()
 permissions = {p.attrib[A+'name'] for p in manifest.findall('uses-permission')}
 assert permissions == {'android.permission.INTERNET','android.permission.CAMERA',
-                       'android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_COARSE_LOCATION'}
+                       'android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_COARSE_LOCATION',
+                       'android.permission.USE_BIOMETRIC','android.permission.POST_NOTIFICATIONS'}
 app = manifest.find('application')
 assert app.attrib[A+'usesCleartextTraffic']=='false'
 assert app.attrib[A+'allowBackup']=='false'
@@ -41,7 +42,8 @@ assert "await openExecution" in checklist
 assert "'pass_fail_na','boolean','number','text','textarea','date','single_select','multiple_select','severity','photo','signature'" in checklist
 tools = (ROOT/'lib/field_tools.dart').read_text()
 assert 'getCurrentPosition' in tools and 'p.timestamp.toUtc()' in tools and 'p.isMocked' in tools
-assert 'ImageSource.camera' in tools and '5000000' in tools
+assert 'ImageSource.camera' in tools and 'ImageSource.gallery' not in tools
+assert 'compressPhoto' in tools and '100000' in tools
 
 settings = (ROOT/'lib/server_settings.dart').read_text()
 assert "u.scheme!='https'" in settings and "u.authority.contains('@')" in settings

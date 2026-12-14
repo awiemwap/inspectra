@@ -1,7 +1,7 @@
 <?php
 namespace App\Support\Ui;
 final class LocalizationAudit {
- public const CATALOGS=['core','findings','inspection-execution','inspection-management','inspectra-ui','work-orders','localization','inspectra-preferences','dashboard'];
+ public const CATALOGS=['core','findings','inspection-execution','inspection-management','inspectra-ui','work-orders','localization','inspectra-preferences','dashboard','field','operations'];
  public static function inspect(string $root): array {
   $errors=[];$warnings=[];$catalogs=[];$references=[];
   foreach(self::CATALOGS as $group) foreach(['en','id'] as $locale){

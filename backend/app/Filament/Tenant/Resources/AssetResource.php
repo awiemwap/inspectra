@@ -14,7 +14,11 @@ class AssetResource extends AssetBaseResource {
         $manage = fn (): bool => app(\App\Tenancy\TenantPermissions::class)->allows('assets.manage');
         $renderer = fn () => app(\App\Services\AssetQrRenderer::class);
         $owner = fn (): bool => app(\App\Tenancy\TenantPermissions::class)->roleAllows('tenant.settings');
-        return $table->columns([...$table->getColumns(),
+        return $table->filters([\Filament\Tables\Filters\TernaryFilter::make('is_active')->label(__('core.is_active')),
+            \Filament\Tables\Filters\SelectFilter::make('category')->label(__('operations.category'))
+                ->options(fn()=>\App\Models\AssetCategory::query()->orderBy('name')->pluck('name','id')->all())
+                ->query(fn(\Illuminate\Database\Eloquent\Builder $query,array $data)=>$query->when($data['value']??null,fn($q,$id)=>$q->whereHas('type',fn($ty)=>$ty->where('asset_category_id',$id)))),
+        ])->columns([...$table->getColumns(),
             \Filament\Tables\Columns\TextColumn::make('qr_status')->label(__('core.qr_status'))->state(fn ($record) => \App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->first()?->revoked_at ? __('core.revoked') : (\App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->exists() ? __('core.generated') : __('core.not_generated'))),
         ])->recordActions([\Filament\Actions\ActionGroup::make([
             \Filament\Actions\EditAction::make(),
@@ -62,6 +66,31 @@ class AssetResource extends AssetBaseResource {
                 foreach ($records as $record) { if (!$record->is_active || \App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->whereNotNull('revoked_at')->exists()) continue; app(\App\Services\AssetQrService::class)->issue($record); $count++; }
                 \Filament\Notifications\Notification::make()->title($count.' active assets processed')->success()->send();
             })->deselectRecordsAfterCompletion(),
+            \Filament\Actions\BulkActionGroup::make([
+                ...array_map(fn($mode)=>\Filament\Actions\BulkAction::make('publicBatch_'.$mode)
+                    ->label(match ($mode) {
+    'enable' => __('operations.bulk_enable'),
+    'results' => __('operations.bulk_results'),
+    'disable_results' => __('operations.bulk_disable_results'),
+    'disable' => __('operations.bulk_disable'),
+})->visible($owner)->requiresConfirmation()
+                    ->modalDescription(match ($mode) {
+    'enable' => __('operations.confirm_enable'),
+    'results' => __('operations.confirm_results'),
+    'disable_results' => __('operations.confirm_disable_results'),
+    'disable' => __('operations.confirm_disable'),
+})
+                    ->action(function(\Illuminate\Database\Eloquent\Collection $records)use($mode){
+                        $count=app(\App\Services\BulkPublicQr::class)->change($records->modelKeys(),$mode);
+                        \Filament\Notifications\Notification::make()->title(__('operations.batch_saved',['count'=>$count]))->success()->send();
+                    })->deselectRecordsAfterCompletion(),['enable','results','disable_results','disable']),
+                \Filament\Actions\BulkAction::make('publicBatchCards')->label(__('operations.public_cards'))->visible($owner)
+                    ->action(fn(\Illuminate\Database\Eloquent\Collection $records)=>app(\App\Services\BulkPublicQr::class)->cards($records->modelKeys())),
+                \Filament\Actions\BulkAction::make('publicBatchLinks')->label(__('operations.public_links'))->visible($owner)
+                    ->action(fn(\Illuminate\Database\Eloquent\Collection $records)=>app(\App\Services\BulkPublicQr::class)->links($records->modelKeys())),
+                \Filament\Actions\BulkAction::make('publicBatchHistory')->label(__('operations.public_history'))->visible($owner)
+                    ->action(fn(\Illuminate\Database\Eloquent\Collection $records)=>app(\App\Services\BulkPublicQr::class)->history($records->modelKeys())),
+            ])->label(__('operations.share_bulk'))->icon('heroicon-o-share')->visible($owner),
         ]);
     }
     private static function labelFields(): array {

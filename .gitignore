@@ -31,3 +31,7 @@ mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/app/key.properties
 mobile/.metadata.bak
+
+# Local Firebase service credentials and generated client config.
+**/*service-account*.json
+**/google-services.json

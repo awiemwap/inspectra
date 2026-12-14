@@ -34,7 +34,7 @@ final class AuditMobileApi extends Command
             $operations++;
             try {
                 $d=json_decode($o->response,true,32,JSON_THROW_ON_ERROR);
-                if(!is_array($d)||!preg_match('/\A[a-f0-9]{64}\z/',$o->payload_hash)||!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/',$o->operation_id)||!in_array($o->action,['start','draft','evidence','submit'],true))$errors++;
+                if(!is_array($d)||!preg_match('/\A[a-f0-9]{64}\z/',$o->payload_hash)||!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/',$o->operation_id)||!in_array($o->action,['start','draft','evidence','submit','patrol_start','patrol_check','patrol_finish'],true))$errors++;
             }catch(\Throwable){$errors++;}
         }
         $this->line("Live tokens: $live; Expired: $expired; Revoked: $revoked; Membership denied: $deniedMembership; Operations: $operations; Errors: $errors");

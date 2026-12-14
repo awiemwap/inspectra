@@ -24,8 +24,11 @@ final class InspectionEvidence {
    InspectionTask::query()->whereKey($e->task_id)->lockForUpdate()->firstOrFail(); InspectionExecution::query()->whereKey($id)->lockForUpdate()->firstOrFail();$e=$draft->authorized($id);
    $q=array_column($e->template_snapshot['questions'],null,'id')[$qid]??null;
    abort_unless($q && in_array($q['type'],['photo','signature'],true),422);
-   $value=$data===null?null:$this->encode($data,$q['type']);
+   $mobilePhoto=$q['type']==='photo' && app(\App\Services\Api\ApiContext::class)->active();
+   $value=$data===null?null:($mobilePhoto?app(\App\Services\Field\FieldPhoto::class)->encode($data):$this->encode($data,$q['type']));
    $key=['tenant_id'=>$e->tenant_id,'execution_id'=>$id,'question_id'=>$qid,'version_id'=>$e->version_id];$query=DB::table('inspection_answers')->where($key);$now=now('UTC');$fields=['value'=>$value===null?null:json_encode($value,JSON_THROW_ON_ERROR),'updated_at'=>$now];
+   if($q['type']==='photo')$fields['mobile_photo_expires_at']=$mobilePhoto&&$value!==null
+      ?now('UTC')->addDays(app(\App\Services\Field\FieldSettings::class)->read($e->tenant_id)['photo_days'])->format('Y-m-d H:i:s'):null;
    if($quota::enabled())$quota->check($e->tenant_id,$quota::imageBytes($query->lockForUpdate()->value('value')),$value['bytes']??0,'inspections.execute');
    if($query->exists())$query->update($fields);elseif($value!==null)DB::table('inspection_answers')->insert($key+$fields+['id'=>(string)Str::ulid(),'created_at'=>$now]);
   },3);

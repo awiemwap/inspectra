@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -25,12 +26,13 @@ Future<Json> currentSample() async {
     'captured_at':p.timestamp.toUtc().toIso8601String(),'is_mock_location':p.isMocked};
 }
 
-Future<String?> scanQr(BuildContext context,Uri base) => Navigator.of(context).push<String>(
-    MaterialPageRoute(builder:(_)=>ScannerPage(base:base)));
+Future<String?> scanQr(BuildContext context,Uri base,{bool cameraOnly=false}) => Navigator.of(context).push<String>(
+    MaterialPageRoute(builder:(_)=>ScannerPage(base:base,cameraOnly:cameraOnly)));
 
 class ScannerPage extends StatefulWidget {
   final Uri base;
-  const ScannerPage({super.key,required this.base});
+  final bool cameraOnly;
+  const ScannerPage({super.key,required this.base,this.cameraOnly=false});
   @override
   State<ScannerPage> createState()=>_ScannerPageState();
 }
@@ -77,13 +79,13 @@ class _ScannerPageState extends State<ScannerPage> {
 
       ])),
       Container(color:Colors.white,padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        if(error!=null)ErrorNotice(error!) else Text(tr(context,'Pindai label INSPECTRA atau masukkan payload QR.','Scan an INSPECTRA label or enter the QR payload.'),style:const TextStyle(color:Corporate.muted)),
+        if(error!=null)ErrorNotice(error!) else Text(widget.cameraOnly?tr(context,'Pindai QR menggunakan kamera.','Scan QR with the camera.'):tr(context,'Pindai label INSPECTRA atau masukkan payload QR.','Scan an INSPECTRA label or enter the QR payload.'),style:const TextStyle(color:Corporate.muted)),
 
-        const SizedBox(height:10),
+        if(!widget.cameraOnly)...[const SizedBox(height:10),
         TextField(controller:text,maxLength:512,autocorrect:false,enableSuggestions:false,
           decoration:InputDecoration(labelText:tr(context,'Atau tempel isi QR','Or paste QR payload'))),
         FilledButton.icon(onPressed:()=>accept(text.text),icon:const Icon(Icons.check),
-          label:Text(tr(context,'Gunakan QR','Use QR'))),
+          label:Text(tr(context,'Gunakan QR','Use QR')))],
       ])),
     ])),
   );
@@ -116,7 +118,9 @@ Future<String?> capturePhoto() async {
   if(file==null) return null;
   try {
     if(await file.length()>5000000) throw const ApiError(0,'image_invalid');
-    return imageData(await file.readAsBytes());
+    final bytes=await const MethodChannel('id.inspectra/field').invokeMethod<Uint8List>('compressPhoto',{'bytes':await file.readAsBytes()});
+    if(bytes==null||bytes.length>100000)throw const ApiError(0,'image_invalid');
+    return imageData(bytes);
   } finally {
     // Camera output only; never delete a selected gallery file.
     try { await File(file.path).delete(); } catch (_) {}

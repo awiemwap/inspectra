@@ -124,7 +124,7 @@ class _TaskPageState extends State<TaskPage> {
         final next=string(response['revision']);
         if(!RegExp(r'^[a-f0-9]{64}$').hasMatch(next))throw const ApiError(0,'invalid_response');
         setState((){
-          state={...state!,'revision':next};
+          state={...state!,'revision':next,if(response['photo_available']!=null)'photo_available':response['photo_available']};
           if(kind=='draft')dirty=false;
           if(kind=='evidence'&&question!=null)values[question]=response['evidence'];
         });
@@ -148,6 +148,7 @@ class _TaskPageState extends State<TaskPage> {
   }
   Future<void> evidence(Json q,{bool remove=false}) async{
     if(!editable)return;
+    if(!remove&&q['type']=='photo'&&state?['photo_available']==false&&values[id(q['id'])]==null){report(const ApiError(409,'quota_exceeded'));return;}
     if(remove){
       final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
         title:Text(tr(c,'Hapus bukti tersimpan?','Remove saved evidence?')),
@@ -281,7 +282,7 @@ class _TaskPageState extends State<TaskPage> {
             ]))),
             SectionTitle(tr(context,'Checklist pemeriksaan','Inspection checklist')),
             for(final q in qs)QuestionTile(key:ValueKey('$generation-${q['id']}'),question:q,value:values[id(q['id'])],
-              enabled:editable,onChange:(v)=>setState((){values[id(q['id'])]=v;dirty=true;}),
+              enabled:editable,photoAllowed:state?['photo_available']!=false||values[id(q['id'])]!=null,onChange:(v)=>setState((){values[id(q['id'])]=v;dirty=true;}),
               onEvidence:()=>evidence(q),onRemove:()=>evidence(q,remove:true)),
           ],
         ])),
@@ -292,10 +293,10 @@ class _TaskPageState extends State<TaskPage> {
 class QuestionTile extends StatefulWidget {
   final Json question;
   final dynamic value;
-  final bool enabled;
+  final bool enabled,photoAllowed;
   final ValueChanged<dynamic> onChange;
   final VoidCallback onEvidence,onRemove;
-  const QuestionTile({super.key,required this.question,required this.value,required this.enabled,required this.onChange,required this.onEvidence,required this.onRemove});
+  const QuestionTile({super.key,required this.question,required this.value,required this.enabled,required this.onChange,required this.onEvidence,required this.onRemove,this.photoAllowed=true});
   @override
   State<QuestionTile> createState()=>_QuestionTileState();
 }
@@ -325,7 +326,8 @@ class _QuestionTileState extends State<QuestionTile> {
           if(value is Map)IconButton(onPressed:widget.enabled?widget.onRemove:null,tooltip:tr(context,'Hapus bukti','Remove evidence'),icon:const Icon(Icons.delete_outline,color:Corporate.red)),
         ])),
       const SizedBox(height:8),
-      OutlinedButton.icon(onPressed:widget.enabled?widget.onEvidence:null,
+      if(type=='photo'&&!widget.photoAllowed)Text(tr(context,'Kuota foto paket penuh atau tidak tersedia.','Photo storage quota is full or unavailable.'),style:const TextStyle(color:Corporate.amber)),
+      OutlinedButton.icon(onPressed:widget.enabled&&(type!='photo'||widget.photoAllowed)?widget.onEvidence:null,
         icon:Icon(type=='photo'?Icons.add_a_photo_outlined:Icons.draw_outlined),
         label:Text(type=='photo'?tr(context,'Ambil foto','Take photo'):tr(context,'Buat tanda tangan','Draw signature'))),
     ]);

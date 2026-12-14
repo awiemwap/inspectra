@@ -8,6 +8,7 @@ import 'home.dart';
 import 'field_tools.dart';
 import 'theme.dart';
 import 'server_settings.dart';
+import 'biometric_vault.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +36,7 @@ class _InspectraAppState extends State<InspectraApp> {
   }
   Session bind(Uri base) {
     final api=Api(base);
-    final s=Session(api,SecureVault());
+    final s=Session(api,BiometricVault(SecureVault()));
     api.onUnauthorized=() async {
       if(!identical(session,s))return;
       try{await s.clear();}
@@ -103,7 +104,7 @@ class _InspectraAppState extends State<InspectraApp> {
             ErrorNotice(restoreError==null?tr(c,'Sesi tidak dapat diverifikasi.','Session could not be verified.'):message(c,restoreError!),code:restoreError==null?null:diagnosticCode(restoreError!)),
             if(session!=null)...[
               const SizedBox(height:12),
-              FilledButton.icon(onPressed:restore,icon:const Icon(Icons.refresh),label:Text(tr(c,'Coba lagi','Retry'))),
+              FilledButton.icon(onPressed:() async {final v=session!.vault;if(v is BiometricVault)v.unlockOnce=true;await restore();},icon:Icon(restoreError is ApiError&&(restoreError as ApiError).code=='biometric_required'?Icons.fingerprint:Icons.refresh),label:Text(restoreError is ApiError&&(restoreError as ApiError).code=='biometric_required'?tr(c,'Masuk dengan biometrik','Sign in with biometrics'):tr(c,'Coba lagi','Retry'))),
               OutlinedButton(onPressed:() async{
                 final yes=await showDialog<bool>(context:c,builder:(d)=>AlertDialog(
                   title:Text(tr(d,'Hapus sesi lokal?','Forget local session?')),
@@ -136,6 +137,9 @@ class _LoginPageState extends State<LoginPage> {
   final form=GlobalKey<FormState>();
   final email=TextEditingController(),password=TextEditingController(),device=TextEditingController(text:'INSPECTRA Android'),manualTenant=TextEditingController();
   bool busy=false,obscure=true,testing=false,manualSelection=false;
+  bool remember=true,biometric=false,bioAvailable=false;
+  @override
+  void initState(){super.initState();final v=widget.session.vault;if(v is BiometricVault){v.available().then((available){if(mounted)setState(()=>bioAvailable=available);});}}
   bool? connected;
   Object? error,connectionError;
   List<Json> tenants=[];
@@ -146,6 +150,7 @@ class _LoginPageState extends State<LoginPage> {
     setState((){busy=true;error=null;});
     try{
       final target=manualSelection?id(manualTenant.text.trim()):selection;
+      final v=widget.session.vault;if(v is BiometricVault){v.remember=remember;v.biometric=remember&&biometric;}
       await widget.session.login(email.text.trim(),password.text,device.text.trim(),tenant:target);
       password.clear();
       if(mounted)widget.onLogin();
@@ -236,6 +241,13 @@ class _LoginPageState extends State<LoginPage> {
             TextFormField(controller:device,enabled:!busy,maxLength:80,
               validator:(s)=>s==null||s.trim().isEmpty||s.trim().length>80?tr(context,'Nama perangkat diperlukan.','Device name is required.'):null,
               decoration:InputDecoration(labelText:tr(context,'Nama perangkat','Device name'),prefixIcon:const Icon(Icons.smartphone_outlined),counterText:'')),
+            if(widget.session.vault is BiometricVault)...[
+              SwitchListTile(contentPadding:EdgeInsets.zero,value:remember,onChanged:busy?null:(v)=>setState((){remember=v;if(!v)biometric=false;}),
+                title:Text(tr(context,'Simpan sesi login','Remember session')),subtitle:Text(tr(context,'Token aman, bukan kata sandi','Secure token, not password'))),
+              if(bioAvailable)SwitchListTile(contentPadding:EdgeInsets.zero,value:biometric,onChanged:busy||!remember?null:(v)=>setState(()=>biometric=v),
+                title:Text(tr(context,'Lindungi dengan biometrik','Protect with biometrics')),secondary:const Icon(Icons.fingerprint),
+                subtitle:Text(tr(context,'Sidik jari/wajah kuat untuk membuka sesi berikutnya','Strong biometrics for the next session'))),
+            ],
             if(error!=null)...[const SizedBox(height:14),ErrorNotice(message(context,error!),code:diagnosticCode(error!))],
             const SizedBox(height:18),
             FilledButton.icon(onPressed:busy||testing?null:submit,
@@ -255,7 +267,7 @@ class _LoginPageState extends State<LoginPage> {
             if(widget.onServerSettings!=null)OutlinedButton.icon(onPressed:busy||testing?null:widget.onServerSettings,icon:const Icon(Icons.settings_outlined),label:Text(tr(context,'Pengaturan server','Server settings'))),
           ]))),
         const SizedBox(height:18),
-        Text('INSPECTRA • v0.15.2',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xffd6e5fa),fontSize:12)),
+        Text('INSPECTRA • v0.16.0',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xffd6e5fa),fontSize:12)),
       ]),
     )))));
 }

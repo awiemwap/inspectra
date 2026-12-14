@@ -26,3 +26,7 @@ if (config('inspectra-notifications.demo_schedule') === true && !app()->environm
 // Independent opt-in flags inside each command; no mail from the generator.
 Schedule::command('inspectra:notifications:generate')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('inspectra:notifications:deliver --limit=50')->everyMinute()->withoutOverlapping(30);
+
+// Separate FCM queue; independent from the existing email queue.
+Schedule::command('inspectra:push:deliver --limit=25')->everyMinute()->withoutOverlapping(30);
+Schedule::command('inspectra:photos:purge --limit=250')->hourly()->withoutOverlapping(30);

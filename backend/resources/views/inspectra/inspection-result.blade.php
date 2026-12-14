@@ -16,7 +16,7 @@
  <section class="border-b py-3"><h4 class="font-medium">{{ $q['label'] }}</h4>
  @php($v=$r['answers'][$q['id']]??null)
  @if(in_array($q['type'],['photo','signature'],true) && is_array($v))
- @if(isset($r['images'][$q['id']]))<img alt="{{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.verified_evidence') }}" loading="lazy" style="max-width:100%;max-height:320px" src="data:image/jpeg;base64,{{ $r['images'][$q['id']] }}">@else<p>{{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.historical_image_unavailable_or_hash_mismatch') }}</p>@endif
+ @if(isset($r['images'][$q['id']]))<img alt="{{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.verified_evidence') }}" loading="lazy" style="max-width:100%;max-height:320px" src="data:image/jpeg;base64,{{ $r['images'][$q['id']] }}">@elseif(isset($r['removed'][$q['id']]))<p>{{ __('field.photo_deleted') }}</p>@else<p>{{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.historical_image_unavailable_or_hash_mismatch') }}</p>@endif
  <p class="break-all">SHA-256: {{ $v['sha256']??__('inspection-execution.unavailable') }}</p>
  @else <p>{{ is_array($v)?json_encode($v):($v===null ? __('inspection-execution.not_answered') : (in_array($q['type'], ['pass_fail_na','boolean','severity'],true) ? \App\Support\Ui\InspectionExecutionLabels::state($v) : $v)) }}</p>@endif
  </section>

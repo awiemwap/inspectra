@@ -32,13 +32,14 @@ final class StorageQuota
     public function used(string $tenant, bool $lock = false): int
     {
         $total = 0;
-        foreach (['inspection_answers' => 'value', 'work_order_evidence' => 'bytes', 'tenant_branding_assets' => 'metadata'] as $table => $column) {
+        foreach (['inspection_answers' => 'value', 'work_order_evidence' => 'bytes', 'tenant_branding_assets' => 'metadata', 'safety_patrol_checks' => 'photo_bytes'] as $table => $column) {
             $q = DB::table($table)->where('tenant_id', $tenant);
             if ($lock) $q->lockForUpdate();
             foreach ($q->select($column)->cursor() as $row) {
                 $n = match ($table) {
                     'inspection_answers' => self::imageBytes($row->value),
                     'work_order_evidence' => (int) $row->bytes,
+                    'safety_patrol_checks' => (int) $row->photo_bytes,
                     default => (int) (json_decode($row->metadata ?? 'null', true, 512, JSON_THROW_ON_ERROR)['size'] ?? 0),
                 };
                 if ($n < 0 || $n > SaasRegistry::MAX_LIMIT - $total) throw new \UnexpectedValueException('Invalid storage usage.');

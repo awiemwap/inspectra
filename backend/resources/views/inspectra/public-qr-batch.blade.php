@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="{{ app()->getLocale() }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>{{ __('operations.public_cards') }}</title>
+<style>body{font-family:Arial,sans-serif;background:#eef3f9;color:#102742;margin:0;padding:24px}main{max-width:1100px;margin:auto}h1{font-size:1.5rem}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.qr{background:white;border:1px solid #cddae8;border-radius:16px;padding:18px;text-align:center;overflow-wrap:anywhere;break-inside:avoid}.qr h2{font-size:1.1rem;margin:.4rem 0}.qr p{margin:.4rem 0;color:#425670}.qr img{display:block;width:190px;height:190px;max-width:100%;margin:12px auto}.qr a{display:inline-block;color:#0755a7;font-size:.85rem;margin-top:8px}.company{font-weight:700;color:#134e8c}.note{font-size:.9rem;color:#425670}@media print{body{background:white;padding:0}.cards{grid-template-columns:repeat(3,1fr);gap:5mm}.qr{border-radius:3mm}.qr img{width:36mm;height:36mm}}</style></head>
+<body><main><h1>{{ __('operations.public_cards') }}</h1><p class="note">{{ __('operations.public_card_notice') }}</p>
+<div class="cards">
+@foreach($rows as $r)<article class="qr"><div class="company">{{ $r['company'] }}</div><h2>{{ $r['code'] }}</h2><p>{{ $r['name'] }}</p><p>{{ $r['type'] }}</p><img src="data:image/svg+xml;base64,{{ $r['qr'] }}" alt="{{ __('core.asset_qr') }}"><a href="{{ $r['url'] }}" rel="noreferrer">{{ __('operations.open_public') }}</a></article>@endforeach
+</div></main></body></html>

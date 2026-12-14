@@ -7,6 +7,20 @@ String message(BuildContext c,Object error) {
   if(error is! ApiError) return tr(c,'Terjadi kesalahan perangkat. Coba lagi.','Device error. Try again.');
   final e=error;
   switch(e.code) {
+    case 'biometric_required': return tr(c,'Buka sesi tersimpan menggunakan biometrik, atau lupakan sesi dan login dengan kata sandi.','Unlock the saved session with biometrics, or forget it and sign in with your password.');
+    case 'push_permission': return tr(c,'Izinkan notifikasi melalui pengaturan Android.','Allow notifications in Android settings.');
+    case 'push_unavailable': case 'push_disabled': return tr(c,'Push belum dapat digunakan. Periksa konfigurasi Firebase dan server.','Push is unavailable. Check Firebase and server configuration.');
+    case 'patrol_denied': case 'patrol_unavailable': return tr(c,'Patroli tidak aktif atau paket/geofence/rute belum memenuhi syarat.','Patrol is disabled or plan/geofence/route is not eligible.');
+    case 'patrol_too_fast': return tr(c,'Waktu minimum belum terpenuhi. Tunggu sesuai waktu server.','Minimum time not met. Wait according to server time.');
+    case 'patrol_not_active': return tr(c,'Patroli tidak aktif atau durasinya habis.','Patrol is inactive or expired.');
+    case 'patrol_wrong_checkpoint': return tr(c,'QR bukan checkpoint berikutnya. Ikuti urutan rute.','QR is not the next checkpoint. Follow route order.');
+    case 'patrol_location_invalid': return tr(c,'GPS tidak valid, tidak baru, atau mock location terdeteksi.','Invalid, stale or mocked GPS location.');
+    case 'patrol_outside_geofence': return tr(c,'Posisi belum berada dalam geofence atau akurasi buruk.','Outside geofence or poor location accuracy.');
+    case 'patrol_challenge_expired': return tr(c,'Tantangan checkpoint kedaluwarsa. Pindai ulang.','Checkpoint challenge expired. Scan again.');
+    case 'patrol_photo_required': return tr(c,'Foto kamera wajib.','Camera photo is required.');
+    case 'patrol_photo_reused': return tr(c,'Foto yang sama sudah pernah digunakan. Ambil foto baru.','This exact photo was already used. Capture a new photo.');
+    case 'patrol_incomplete': return tr(c,'Masih ada checkpoint yang belum tercatat.','Some checkpoints are not recorded yet.');
+
     case 'apar_backend_required': return tr(c,'Backend belum mendukung menu APAR. Administrator perlu memasang v0.15.2.','The backend does not support the extinguisher menu. Ask the administrator to deploy v0.15.2.');
     case 'apar_type_required': return tr(c,'Pilih satu hingga 25 jenis APAR.','Choose one to 25 extinguisher types.');
     case 'apar_wrong_type': return tr(c,'QR aset ini bukan jenis APAR yang Anda pilih.','This QR asset is not one of the selected extinguisher types.');

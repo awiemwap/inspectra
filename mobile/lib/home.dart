@@ -6,6 +6,8 @@ import 'field_tools.dart';
 import 'checklist.dart';
 import 'theme.dart';
 import 'apar.dart';
+import 'field_client.dart';
+import 'field_panel.dart';
 
 class HomePage extends StatefulWidget {
   final Session session;
@@ -17,6 +19,12 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage>{
   int selected=0;
   bool scanning=false;
+  late final FieldClient field;
+  @override void initState(){super.initState();field=FieldClient(widget.session,onMessage:(){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Ada pengingat baru INSPECTRA.','New INSPECTRA reminder.')),
+      action:SnackBarAction(label:tr(context,'Buka','Open'),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>FieldInbox(client:field))))));
+  });field.init();}
+  @override void dispose(){field.dispose();super.dispose();}
   Future<void> scanFromHome() async {
     if(scanning)return;
     setState(()=>scanning=true);
@@ -53,7 +61,7 @@ class _HomePageState extends State<HomePage>{
       body:SafeArea(child:switch(selected){
         0=>TaskList(key:const ValueKey('tasks'),session:s,user:string(user['name']),
           onScan:scanning?null:scanFromHome,onAssets:()=>setState(()=>selected=1),
-          onFindings:()=>setState(()=>selected=2),onOrders:orders,onApar:apar),
+          onFindings:()=>setState(()=>selected=2),onOrders:orders,onApar:apar,fieldPanel:FieldPanel(client:field)),
         1=>RecordList(key:const ValueKey('assets'),session:s,kind:'assets'),
         2=>RecordList(key:const ValueKey('findings'),session:s,kind:'findings'),
         _=>ProfilePage(session:s,onLogout:widget.onLogout),
@@ -75,8 +83,9 @@ class TaskList extends StatefulWidget{
   final VoidCallback? onScan;
   final VoidCallback onAssets,onFindings,onOrders;
   final VoidCallback? onApar;
+  final Widget? fieldPanel;
   const TaskList({super.key,required this.session,required this.user,
-    required this.onScan,required this.onAssets,required this.onFindings,required this.onOrders,this.onApar});
+    required this.onScan,required this.onAssets,required this.onFindings,required this.onOrders,this.onApar,this.fieldPanel});
   @override
   State<TaskList> createState()=>_TaskListState();
 }
@@ -123,6 +132,7 @@ class _TaskListState extends State<TaskList>{
         Expanded(child:Text(tr(context,'Inspeksi lapangan','Field inspection'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w600))),
       ]),
     ])),
+    if(widget.fieldPanel!=null)widget.fieldPanel!,
     SectionTitle(tr(context,'Akses cepat','Quick access')),
     if(widget.session.role=='inspector'&&widget.onApar!=null)Card(child:ListTile(
       contentPadding:const EdgeInsets.all(14),leading:const IconTile(Icons.fire_extinguisher,color:Corporate.red,size:50),
