@@ -532,6 +532,10 @@ final class MobileApiTest extends TestCase
                 return $message['notification']['title']==='INSPECTRA'&&!isset($message['data'])&&!str_contains(json_encode($message),$m->tenant_id)&&!str_contains(json_encode($message),$m->user->email);
             });
             $this->assertSame('skipped',$svc->deliver($delivery->id));
+            $this->requestApi('POST',$this->path($m,'/field/push/test'),$token)->assertOk()->assertJsonPath('data.accepted_by_fcm',true);
+            $this->requestApi('POST',$this->path($m,'/field/push/test'),$token)->assertStatus(429);
+            \Illuminate\Support\Facades\Http::assertSent(fn($request)=>str_contains($request->url(),'messages:send')&&($request->data()['message']['notification']['body']??null)==='Uji koneksi push / Push connectivity test');
+
         }finally{@unlink($path);}
     }
 
@@ -555,4 +559,83 @@ final class MobileApiTest extends TestCase
         $this->assertDatabaseHas('safety_patrols',['id'=>$run,'status'=>'active']);
         $this->asMember($m);$this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);$svc->snapshot(1);
     }
+    private function offlinePayload(string $qr,array $answers=[],?string $photo=null): array {
+        return ['started_at'=>now('UTC')->subMinute()->format('Y-m-d\TH:i:s\Z'),'finished_at'=>now('UTC')->format('Y-m-d\TH:i:s\Z'),
+            'checks'=>[['qr'=>$qr,'captured_at'=>now('UTC')->format('Y-m-d\TH:i:s\Z'),'sample'=>null]+($photo?['image'=>$photo]:[])],
+            'answers'=>$answers];
+    }
+    public function test_offline_inspection_prepare_sync_review_and_replay_are_separate_from_online_records(): void {
+        [$m,$owner,$task,$qr,$q]=$this->taskFixture();
+        $token=$this->token($m);$path=$this->path($m,'/field/offline');
+        $d=['request_id'=>(string)Str::uuid(),'kind'=>'inspection','task_id'=>$task->id];
+        $permit=$this->requestApi('POST',$path,$token,$d)->assertOk()->assertJsonPath('data.snapshot.questions.0.id',$q->id)->json('data.id');
+        $this->requestApi('POST',$path,$token,$d)->assertOk()->assertJsonPath('data.id',$permit);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $payload=$this->offlinePayload($qr,[$q->id=>'fail']);
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$payload)->assertOk()->assertJsonPath('data.status','pending_review');
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$payload)->assertOk()->assertJsonPath('data.status','pending_review');
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,array_replace($payload,['answers'=>[$q->id=>'pass']]))->assertStatus(409);
+        $this->assertDatabaseHas('inspection_tasks',['id'=>$task->id,'status'=>'pending']);
+        $this->assertDatabaseCount('inspection_executions',0);
+        $report=json_decode(DB::table('offline_field_reports')->where('id',$permit)->value('report'),true);
+        $this->assertSame('unavailable',$report['checks'][0]['gps_status']);
+        $this->assertTrue($report['answers'][$q->id]['finding']);
+        $this->assertStringNotContainsString($qr,json_encode($report));
+        $this->asMember($owner);app(\App\Services\Field\OfflineReports::class)->review($permit,'accepted','Evidence reviewed, GPS unavailable');
+        $this->requestApi('GET',$path.'/'.$permit,$token)->assertOk()->assertJsonPath('data.status','accepted');
+        $this->assertDatabaseCount('inspection_executions',0);
+    }
+    public function test_offline_patrol_missing_gps_photo_and_retention(): void {
+        [$m,$owner,,$qr,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id],true);
+        $token=$this->token($m);$path=$this->path($m,'/field/offline');
+        $permit=$this->requestApi('POST',$path,$token,['request_id'=>(string)Str::uuid(),'kind'=>'patrol'])->assertOk()->json('data.id');
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $payload=$this->offlinePayload($qr);
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$payload)->assertStatus(422)->assertJsonPath('error.code','patrol_photo_required');
+        $payload=$this->offlinePayload($qr,[],$this->photoFixture());
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$payload)->assertOk()->assertJsonPath('data.status','pending_review');
+        $row=DB::table('offline_field_reports')->where('id',$permit)->first();
+        $this->assertGreaterThan(0,$row->photo_bytes);$this->assertLessThanOrEqual(100000,$row->photo_bytes);
+        $this->assertSame((int)$row->photo_bytes,app(\App\Services\Saas\StorageQuota::class)->used($m->tenant_id));
+        $this->assertDatabaseCount('safety_patrols',0);
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-16 05:01:00','UTC'));
+        $this->artisan('inspectra:photos:purge')->assertExitCode(0);
+        $row=DB::table('offline_field_reports')->where('id',$permit)->first();
+        $this->assertSame(0,(int)$row->photo_bytes);
+        $this->assertArrayNotHasKey('data',json_decode($row->report,true)['checks'][0]['photo']);
+        $this->assertDatabaseCount('offline_field_photo_hashes',1);
+    }
+    public function test_offline_scope_wrong_qr_and_no_unassigned_access(): void {
+        [$m,$owner,$task,$qr,$q]=$this->taskFixture();
+        $token=$this->token($m);$path=$this->path($m,'/field/offline');
+        $another=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'inspector']);$other=$this->token($another);
+        $d=['request_id'=>(string)Str::uuid(),'kind'=>'inspection','task_id'=>$task->id];
+        $this->requestApi('POST',$path,$other,$d)->assertNotFound();
+        $permit=$this->requestApi('POST',$path,$token,$d)->assertOk()->json('data.id');
+        $this->requestApi('GET',$path.'/'.$permit,$other)->assertNotFound();
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $payload=$this->offlinePayload('inspectra:v1:'.str_repeat('a',64),[$q->id=>'pass']);
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$payload)->assertNotFound();
+        $this->assertDatabaseHas('offline_field_reports',['id'=>$permit,'status'=>'prepared']);
+        $this->requestApi('DELETE',$path.'/'.$permit,$token)->assertOk()->assertJsonPath('data.status','cancelled');
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$this->offlinePayload($qr,[$q->id=>'pass']))->assertStatus(409);
+    }
+    public function test_offline_patrol_changed_route_rejects_sync(): void {
+        [$m,$owner,,$qr,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id]);
+        $token=$this->token($m);$path=$this->path($m,'/field/offline');
+        $permit=$this->requestApi('POST',$path,$token,['request_id'=>(string)Str::uuid(),'kind'=>'patrol'])->assertOk()->json('data.id');
+        $this->asMember($owner);$s=app(\App\Services\Field\FieldSettings::class);$d=$s->read($owner->tenant_id);unset($d['revision']);$d['min_gap_seconds']=20;$s->save($d,1);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$this->offlinePayload($qr))->assertStatus(409)->assertJsonPath('error.code','offline_route_changed');
+    }
+    public function test_push_diagnostics_show_incomplete_configuration_and_marquee_settings(): void {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->patrolSettings($owner,[$asset->id]);
+        config(['inspectra-field.push_enabled'=>true,'inspectra-field.firebase_project'=>'inspectra-test','inspectra-field.firebase_service_account'=>'']);
+        $token=$this->token($m);
+        $this->requestApi('GET',$this->path($m,'/field/settings'),$token)->assertOk()
+            ->assertJsonPath('data.push_enabled',true)->assertJsonPath('data.push_configured',false)
+            ->assertJsonPath('data.announcement_enabled',true)->assertJsonPath('data.announcement','Safety briefing');
+        $this->artisan('inspectra:push:diagnose')->expectsOutput('Firebase: credentials_unavailable')->assertExitCode(1);
+    }
+
 }

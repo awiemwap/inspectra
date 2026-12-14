@@ -21,6 +21,17 @@
             <p class="mt-3 text-xs text-gray-500">{{ __('operations.live_help') }}</p>
         </x-filament::section>
 
+        @if($offlinePending !== null)
+            <x-filament::section>
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xl font-bold">{{ $offlinePending }} · {{ __('offline.pending') }}</p>
+                        <p class="text-sm text-gray-500">{{ __('offline.disclaimer') }}</p>
+                    </div>
+                    <x-filament::button tag="a" color="gray" :href="\App\Filament\Tenant\Pages\OfflineReview::getUrl()" icon="heroicon-o-cloud-arrow-up">{{ __('offline.title') }}</x-filament::button>
+                </div>
+            </x-filament::section>
+        @endif
         @if($patrolAllowed)
         <x-filament::section>
             <x-slot name="heading">{{ __('field.patrol') }}</x-slot>

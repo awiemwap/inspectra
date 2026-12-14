@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\{AuthController,InspectionController,FieldController};
+use App\Http\Controllers\Api\{AuthController,InspectionController,FieldController,OfflineController};
 use App\Http\Middleware\MobileBearer;
 use Illuminate\Support\Facades\Route;
 
@@ -14,9 +14,16 @@ Route::prefix('v1')->name('inspectra.api.')->group(function(){
         Route::post('/auth/logout',[AuthController::class,'logout'])->name('logout');
         Route::post('/auth/logout-all',[AuthController::class,'logoutAll'])->name('logout-all');
         Route::prefix('tenants/{tenant}')->where(['tenant'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','asset'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','task'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','execution'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','question'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','finding'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}','order'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}'])->group(function(){
+            Route::post('/field/offline',[OfflineController::class,'prepare'])->name('field.offline.prepare');
+            Route::prefix('/field/offline/{permit}')->where(['permit'=>'[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}'])->group(function(){
+                Route::post('/sync',[OfflineController::class,'sync'])->name('field.offline.sync');
+                Route::get('/',[OfflineController::class,'status'])->name('field.offline.status');
+                Route::delete('/',[OfflineController::class,'cancel'])->name('field.offline.cancel');
+            });
             Route::get('/field/settings',[FieldController::class,'settings'])->name('field.settings');
             Route::get('/field/inbox',[FieldController::class,'inbox'])->name('field.inbox');
             Route::put('/field/push',[FieldController::class,'registerPush'])->name('field.push');
+            Route::post('/field/push/test',[FieldController::class,'testPush'])->name('field.push.test');
             Route::delete('/field/push',[FieldController::class,'unregisterPush'])->name('field.push.remove');
             Route::get('/field/patrols',[FieldController::class,'patrols'])->name('field.patrols');
             Route::post('/field/patrols',[FieldController::class,'start'])->name('field.patrol.start');

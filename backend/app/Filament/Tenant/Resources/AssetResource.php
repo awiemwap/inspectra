@@ -68,18 +68,8 @@ class AssetResource extends AssetBaseResource {
             })->deselectRecordsAfterCompletion(),
             \Filament\Actions\BulkActionGroup::make([
                 ...array_map(fn($mode)=>\Filament\Actions\BulkAction::make('publicBatch_'.$mode)
-                    ->label(match ($mode) {
-    'enable' => __('operations.bulk_enable'),
-    'results' => __('operations.bulk_results'),
-    'disable_results' => __('operations.bulk_disable_results'),
-    'disable' => __('operations.bulk_disable'),
-})->visible($owner)->requiresConfirmation()
-                    ->modalDescription(match ($mode) {
-    'enable' => __('operations.confirm_enable'),
-    'results' => __('operations.confirm_results'),
-    'disable_results' => __('operations.confirm_disable_results'),
-    'disable' => __('operations.confirm_disable'),
-})
+                    ->label(match($mode){'enable'=>__('operations.bulk_enable'),'results'=>__('operations.bulk_results'),'disable_results'=>__('operations.bulk_disable_results'),'disable'=>__('operations.bulk_disable')})->visible($owner)->requiresConfirmation()
+                    ->modalDescription(match($mode){'enable'=>__('operations.confirm_enable'),'results'=>__('operations.confirm_results'),'disable_results'=>__('operations.confirm_disable_results'),'disable'=>__('operations.confirm_disable')})
                     ->action(function(\Illuminate\Database\Eloquent\Collection $records)use($mode){
                         $count=app(\App\Services\BulkPublicQr::class)->change($records->modelKeys(),$mode);
                         \Filament\Notifications\Notification::make()->title(__('operations.batch_saved',['count'=>$count]))->success()->send();

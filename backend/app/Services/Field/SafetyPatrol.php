@@ -104,7 +104,7 @@ final class SafetyPatrol
         if($s['photo_required']){
             if(!is_string($d['image']??null))ApiFailure::fail(422,'patrol_photo_required');
             $photo=app(FieldPhoto::class)->encode($d['image']);
-            if(DB::table('safety_patrol_checks')->where('tenant_id',$t->tenant_id)->where('source_hash',$photo['source_hash'])->exists())ApiFailure::fail(422,'patrol_photo_reused');
+            if(DB::table('safety_patrol_checks')->where('tenant_id',$t->tenant_id)->where('source_hash',$photo['source_hash'])->exists()||DB::table('offline_field_photo_hashes')->where('tenant_id',$t->tenant_id)->where('source_hash',$photo['source_hash'])->exists())ApiFailure::fail(422,'patrol_photo_reused');
             app(StorageQuota::class)->check($t->tenant_id,0,$photo['bytes'],'inspections.execute');
         }elseif(isset($d['image']))ApiFailure::fail(422,'patrol_photo_not_enabled');
         DB::table('safety_patrol_checks')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$t->tenant_id,'patrol_id'=>$id,'asset_id'=>$expected,

@@ -23,12 +23,17 @@ class Session {
   final Api api;
   final Vault vault;
   Json? profile;
+  // A network failure after unlocking the saved vault permits only offline capture.
+  String? offlineBinding;
+  String? offlineTenant;
+  String _binding(String tenant,String user)=>jsonEncode([api.base.toString(),tenant,user]);
   Session(this.api,this.vault);
   String get tenant => id(object(profile!['tenant'])['id']);
   String get tenantPath => '/tenants/$tenant';
   String get role => string(object(profile!['tenant'])['role']);
 
   Future<void> restore() async {
+    offlineBinding=null;offlineTenant=null;
     final stored = await vault.read();
     if (stored == null) { api.token=null; profile=null; return; }
     Json record;
@@ -37,6 +42,10 @@ class Session {
         !RegExp(r'^inspectra_[a-f0-9]{64}$').hasMatch(string(record['token']))) {
       await clear(); return;
     }
+    String tenantId;
+    try{tenantId=id(record['tenant']);}catch(_){await clear();return;}
+    final userId=string(record['user']);
+    if(userId.isEmpty){await clear();return;}
     api.token = string(record['token']);
     try {
       final me = await api.data('GET','/me');
@@ -45,9 +54,12 @@ class Session {
         await clear();
         throw const ApiError(0,'session_mismatch');
       }
-      profile = me;
+      profile = me;offlineTenant=tenantId;offlineBinding=_binding(tenantId,userId);
     } on ApiError catch(e) {
       if (e.status == 401) { await clear(); return; }
+      if(e.status==0&&const ['network','timeout'].contains(e.code)){
+        offlineTenant=tenantId;offlineBinding=_binding(tenantId,userId);
+      }
       rethrow;
     }
   }
@@ -80,7 +92,7 @@ class Session {
       } catch (_) {
         throw const ApiError(0,'secure_storage_failed');
       }
-      profile=me;
+      profile=me;offlineTenant=expected;offlineBinding=_binding(expected,string(object(me['user'])['id']));
     } catch (_) {
       try {
         if(api.token==token) await api.data('POST','/auth/logout',body:{},invalidateOnUnauthorized:false);
@@ -96,7 +108,7 @@ class Session {
   }
 
   Future<void> clear() async {
-    profile=null;
+    profile=null;offlineBinding=null;offlineTenant=null;
     api.token=null;
     await vault.clear();
   }

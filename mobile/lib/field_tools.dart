@@ -11,7 +11,7 @@ import 'api.dart';
 import 'l10n.dart';
 import 'theme.dart';
 
-Future<Json> currentSample() async {
+Future<Json> currentSample({Duration timeout=const Duration(seconds:25)}) async {
   if (!await Geolocator.isLocationServiceEnabled()) {
     throw const ApiError(0,'location_disabled');
   }
@@ -21,7 +21,7 @@ Future<Json> currentSample() async {
     throw const ApiError(0,'location_permission');
   }
   final p=await Geolocator.getCurrentPosition(locationSettings:
-      const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
+      LocationSettings(accuracy:LocationAccuracy.high,timeLimit:timeout));
   return {'latitude':p.latitude,'longitude':p.longitude,'accuracy_meters':p.accuracy,
     'captured_at':p.timestamp.toUtc().toIso8601String(),'is_mock_location':p.isMocked};
 }

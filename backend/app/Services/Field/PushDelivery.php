@@ -26,6 +26,18 @@ final class PushDelivery
         if(!is_string($project)||!preg_match('/\A[a-z][a-z0-9-]{4,62}\z/',$project))throw new \RuntimeException('Invalid Firebase configuration.');
         return $project;
     }
+    public function diagnosis(bool $probe=false): string {
+        if(!$this->enabled())return 'disabled';
+        try{$project=$this->project();}catch(\Throwable){return 'invalid_project';}
+        $path=config('inspectra-field.firebase_service_account');
+        if(!is_string($path)||$path===''||!is_file($path)||!is_readable($path)||filesize($path)>65536)return 'credentials_unavailable';
+        try{$json=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}catch(\Throwable){return 'invalid_credentials_file';}
+        if(($json['type']??null)!=='service_account'||($json['project_id']??null)!==$project||
+            !filter_var($json['client_email']??null,FILTER_VALIDATE_EMAIL)||!is_string($json['private_key']??null))return 'invalid_credentials_file';
+        try{if(!function_exists('openssl_pkey_get_private')||!@openssl_pkey_get_private($json['private_key']))return 'invalid_private_key';}catch(\Throwable){return 'invalid_private_key';}
+        if($probe){try{$this->oauth();}catch(\Throwable){return 'oauth_failed';}}
+        return $probe?'oauth_ok':'configured';
+    }
     private function b64(string $s): string{return rtrim(strtr(base64_encode($s),'+/','-_'),'=');}
     private function oauth(): string {
         if($this->accessToken && $this->accessUntil>time()+60)return $this->accessToken;
@@ -44,6 +56,25 @@ final class PushDelivery
         $access=$r->json('access_token');$expires=$r->json('expires_in');
         if(!$r->successful()||!is_string($access)||strlen($access)>8192||!is_numeric($expires))throw new \RuntimeException('Firebase OAuth failed.');
         $this->accessToken=$access;$this->accessUntil=$now+min(3600,(int)$expires);return $access;
+    }
+    /** Explicit action from the registered current session; no sensitive message or recipient selection. */
+    public function testDevice(object $t): void {
+        if($this->diagnosis()!=='configured')ApiFailure::fail(503,'push_backend_config');
+        $device=DB::table('mobile_push_devices')->where('tenant_id',$t->tenant_id)->where('token_id',$t->id)->first();
+        if(!$device)ApiFailure::fail(409,'push_not_registered');
+        $key='inspectra:push-test:'.$t->tenant_id.':'.$t->user_id;
+        if(\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key,1))ApiFailure::fail(429,'rate_limited');
+        \Illuminate\Support\Facades\RateLimiter::hit($key,60);
+        try{
+            $reg=Crypt::decryptString($device->registration_cipher);
+            if(!hash_equals($device->registration_hash,hash('sha256',$reg)))throw new \RuntimeException('Invalid registration.');
+            $response=Http::withToken($this->oauth())->withOptions(['allow_redirects'=>false])->connectTimeout(5)->timeout(12)
+                ->post('https://fcm.googleapis.com/v1/projects/'.$this->project().'/messages:send',['message'=>[
+                    'token'=>$reg,'notification'=>['title'=>'INSPECTRA','body'=>'Uji koneksi push / Push connectivity test'],
+                    'android'=>['priority'=>'HIGH','ttl'=>'60s','notification'=>['tag'=>'inspectra_test']]
+                ]]);
+            if(!$response->successful()||!is_string($response->json('name')))ApiFailure::fail(503,'push_test_failed');
+        }catch(ApiFailure $e){throw $e;}catch(\Throwable){ApiFailure::fail(503,'push_test_failed');}
     }
     public function enqueue(int $limit): int {
         if(!$this->enabled())return 0;

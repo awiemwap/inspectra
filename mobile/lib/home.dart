@@ -8,6 +8,8 @@ import 'theme.dart';
 import 'apar.dart';
 import 'field_client.dart';
 import 'field_panel.dart';
+import 'offline_client.dart';
+import 'offline_page.dart';
 
 class HomePage extends StatefulWidget {
   final Session session;
@@ -20,11 +22,12 @@ class _HomePageState extends State<HomePage>{
   int selected=0;
   bool scanning=false;
   late final FieldClient field;
-  @override void initState(){super.initState();field=FieldClient(widget.session,onMessage:(){
+  OfflineClient? offline;
+  @override void initState(){super.initState();if(widget.session.role=='inspector'&&widget.session.offlineBinding!=null){offline=OfflineClient(widget.session);offline!.init();}field=FieldClient(widget.session,onMessage:(){
     if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Ada pengingat baru INSPECTRA.','New INSPECTRA reminder.')),
       action:SnackBarAction(label:tr(context,'Buka','Open'),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>FieldInbox(client:field))))));
   });field.init();}
-  @override void dispose(){field.dispose();super.dispose();}
+  @override void dispose(){field.dispose();offline?.dispose();super.dispose();}
   Future<void> scanFromHome() async {
     if(scanning)return;
     setState(()=>scanning=true);
@@ -58,14 +61,28 @@ class _HomePageState extends State<HomePage>{
         ])),
       ]),actions:[TextButton.icon(onPressed:widget.onLanguage,style:TextButton.styleFrom(foregroundColor:Colors.white),
         icon:const Icon(Icons.language,size:17),label:Text(tr(context,'EN','ID')))]),
-      body:SafeArea(child:switch(selected){
+      body:SafeArea(child:Column(children:[
+        ListenableBuilder(listenable:field,builder:(context,_) {
+          final text=string(field.settings['announcement']);
+          if(text.trim().isEmpty)return const SizedBox.shrink();
+          return Padding(padding:const EdgeInsets.fromLTRB(16,8,16,0),child:ScrollingAnnouncement(key:ValueKey(text),text:text));
+        }),
+        Expanded(child:switch(selected){
         0=>TaskList(key:const ValueKey('tasks'),session:s,user:string(user['name']),
           onScan:scanning?null:scanFromHome,onAssets:()=>setState(()=>selected=1),
-          onFindings:()=>setState(()=>selected=2),onOrders:orders,onApar:apar,fieldPanel:FieldPanel(client:field)),
+          onFindings:()=>setState(()=>selected=2),onOrders:orders,onApar:apar,fieldPanel:Column(children:[
+            FieldPanel(client:field),
+            if(offline!=null)ListenableBuilder(listenable:offline!,builder:(context,_)=>Card(child:ListTile(
+                leading:const IconTile(Icons.cloud_off,size:50,color:Corporate.blue),
+                title:Text(tr(context,'Mode offline','Offline mode')),
+                subtitle:Text(offline!.unsynced.toString()+' '+tr(context,'paket belum tersinkron','unsynced packages')),
+                trailing:const Icon(Icons.chevron_right),
+                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>OfflinePage(client:offline!)))))),
+          ])),
         1=>RecordList(key:const ValueKey('assets'),session:s,kind:'assets'),
         2=>RecordList(key:const ValueKey('findings'),session:s,kind:'findings'),
         _=>ProfilePage(session:s,onLogout:widget.onLogout),
-      }),
+      }),])),
       bottomNavigationBar:NavigationBar(selectedIndex:selected,onDestinationSelected:(i)=>setState(()=>selected=i),
         destinations:[
           NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home_rounded),label:names[0]),

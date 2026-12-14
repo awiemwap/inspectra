@@ -9,15 +9,13 @@ class FieldPanel extends StatelessWidget{
   final FieldClient client;
   const FieldPanel({super.key,required this.client});
   @override Widget build(BuildContext context)=>ListenableBuilder(listenable:client,builder:(context,_){
-    final messageText=string(client.settings['announcement']);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      if(messageText.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:ScrollingAnnouncement(text:messageText)),
       if(client.settings['patrol_enabled']==true)Card(child:ListTile(contentPadding:const EdgeInsets.all(14),
         leading:const IconTile(Icons.security,size:50,color:Corporate.blue),
         title:Text(tr(context,'Patroli keselamatan','Safety patrol'),style:const TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text(tr(context,'Rute, QR, GPS dan bukti foto','Route, QR, GPS and photo evidence')),
         trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PatrolPage(session:client.session))))),
-      if(client.settings.isNotEmpty)Card(child:ListTile(
+      Card(child:ListTile(
         leading:const IconTile(Icons.notifications_active_outlined),title:Text(tr(context,'Notifikasi','Notifications')),
         subtitle:Text(client.registered?tr(context,'Push aktif','Push active'):tr(context,'Buka kotak masuk & pengaturan','Open inbox & settings')),
         trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>FieldInbox(client:client))))),
@@ -46,7 +44,8 @@ class _ScrollingAnnouncementState extends State<ScrollingAnnouncement> with Sing
           final width=painter.width+4,height=painter.height+4;painter.dispose();
           if(width<=limits.maxWidth||MediaQuery.disableAnimationsOf(context))return Text(widget.text,maxLines:1,overflow:TextOverflow.ellipsis,style:style);
           return ExcludeSemantics(child:SizedBox(height:height,child:AnimatedBuilder(animation:controller,builder:(_,child)=>Stack(clipBehavior:Clip.hardEdge,children:[
-            Positioned(left:limits.maxWidth-controller.value*(limits.maxWidth+width),top:0,width:width,child:child!),
+            Positioned(left:-controller.value*(width+24),top:0,width:width,child:child!),
+            Positioned(left:width+24-controller.value*(width+24),top:0,width:width,child:Text(widget.text,maxLines:1,style:style)),
           ]),child:Text(widget.text,maxLines:1,style:style))));
         }))]))));
   }
@@ -70,9 +69,17 @@ class _FieldInboxState extends State<FieldInbox>{
         return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(tr(context,'Push notification Android','Android push notifications'),style:Theme.of(context).textTheme.titleMedium),
           Text(c.registered?tr(context,'Terdaftar pada server','Registered with server'):tr(context,'Izinkan perangkat menerima pengingat umum.','Allow this device to receive generic reminders.')),
+          Text(c.settings['announcement_enabled']==true?tr(context,'Marquee aktif untuk tenant ini.','Marquee active for this tenant.'):tr(context,'Marquee belum aktif atau pengaturan belum dimuat.','Marquee disabled or settings not loaded.')),
+          TextButton.icon(onPressed:c.loading?null:c.refresh,icon:const Icon(Icons.sync),label:Text(tr(context,'Muat ulang konfigurasi','Refresh configuration'))),
+          if(c.error!=null)ErrorNotice(message(context,c.error!),code:diagnosticCode(c.error!)),
+          if(c.settings['push_enabled']==true&&c.settings['push_configured']==false)Text(tr(context,'FCM server belum dikonfigurasi dengan benar.','Server FCM configuration is incomplete.')),
           if(c.pushError!=null)ErrorNotice(message(context,c.pushError!),code:diagnosticCode(c.pushError!)),
           if(c.settings['push_enabled']==true)FilledButton.icon(onPressed:c.pushBusy?null:()=>c.activate(),icon:const Icon(Icons.notifications_active),label:Text(tr(context,'Aktifkan / sinkronkan push','Enable / sync push')))
           else Text(tr(context,'Push belum aktif pada backend.','Push is not enabled on the backend.')),
+          if(c.registered)OutlinedButton.icon(onPressed:c.pushBusy?null:()async{
+            final ok=await c.testPush();
+            if(context.mounted&&ok)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'FCM menerima uji kirim. Periksa notifikasi perangkat.','FCM accepted the test. Check your device notifications.'))));
+          },icon:const Icon(Icons.send),label:Text(tr(context,'Kirim notifikasi uji','Send test notification'))),
           if(c.enabled)OutlinedButton(onPressed:c.pushBusy?null:c.deactivate,child:Text(tr(context,'Nonaktifkan push','Disable push'))),
         ])));
       }),

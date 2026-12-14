@@ -8,6 +8,19 @@ String message(BuildContext c,Object error) {
   final e=error;
   switch(e.code) {
     case 'biometric_required': return tr(c,'Buka sesi tersimpan menggunakan biometrik, atau lupakan sesi dan login dengan kata sandi.','Unlock the saved session with biometrics, or forget it and sign in with your password.');
+    case 'push_firebase_init': return tr(c,'Firebase belum terpasang di APK. Periksa google-services.json dan plugin Gradle, lalu build ulang.','Firebase is not initialized. Check google-services.json and Gradle plugin, then rebuild.');
+    case 'push_project_mismatch': return tr(c,'Project Firebase APK berbeda dengan backend.','Firebase project differs between APK and backend.');
+    case 'push_backend_config': return tr(c,'Konfigurasi Firebase server belum valid. Jalankan inspectra:push:diagnose.','Server Firebase configuration is invalid. Run inspectra:push:diagnose.');
+    case 'push_token_failed': return tr(c,'Token FCM gagal diperoleh. Periksa internet, Google Play Services, dan konfigurasi Firebase.','FCM token failed. Check connectivity, Google Play Services and Firebase configuration.');
+    case 'push_test_failed': return tr(c,'FCM menolak uji kirim. Periksa project, IAM, dan akses server ke Google.','FCM rejected the test. Check project, IAM and server access to Google.');
+    case 'push_not_registered': return tr(c,'Perangkat belum terdaftar. Aktifkan push terlebih dahulu.','Device is not registered. Enable push first.');
+    case 'push_register_failed': return tr(c,'Pendaftaran token ke server gagal. Coba sinkronisasi lagi.','Token registration failed. Retry synchronization.');
+    case 'offline_limit': return tr(c,'Batas paket offline tercapai. Sinkronkan atau batalkan paket yang belum digunakan.','Offline package limit reached. Sync or cancel unused packages.');
+    case 'offline_expired': case 'offline_time_invalid': return tr(c,'Waktu paket, jam perangkat, atau durasi tidak valid. Bukti tetap tersimpan lokal.','Package time, device clock or duration is invalid. Evidence remains local.');
+    case 'offline_template_unsupported': return tr(c,'Checklist ini memerlukan alur online (misalnya tanda tangan wajib atau terlalu banyak foto).','This checklist requires the online workflow (such as required signatures or too many photos).');
+    case 'offline_qr_required': return tr(c,'Aset belum memiliki QR aktif.','The asset needs an active QR.');
+    case 'offline_route_changed': case 'offline_task_changed': return tr(c,'Rute atau penugasan berubah. Hubungi supervisor; bukti tidak dihapus otomatis.','Route or assignment changed. Contact your supervisor; evidence is not automatically deleted.');
+    case 'offline_storage_full': return tr(c,'Penyimpanan offline mencapai batas. Sinkronkan paket lain terlebih dahulu.','Offline storage limit reached. Sync another package first.');
     case 'push_permission': return tr(c,'Izinkan notifikasi melalui pengaturan Android.','Allow notifications in Android settings.');
     case 'push_unavailable': case 'push_disabled': return tr(c,'Push belum dapat digunakan. Periksa konfigurasi Firebase dan server.','Push is unavailable. Check Firebase and server configuration.');
     case 'patrol_denied': case 'patrol_unavailable': return tr(c,'Patroli tidak aktif atau paket/geofence/rute belum memenuhi syarat.','Patrol is disabled or plan/geofence/route is not eligible.');
@@ -80,7 +93,7 @@ String diagnosticCode(Object error) {
     'device_limit','api_disabled','invalid_credentials','api_access_denied','tenant_access_denied',
     'email_verification_required','https_required','session_verification_failed','session_mismatch',
     'secure_storage_failed','apar_backend_required','apar_type_required','apar_wrong_type','apar_filter_mismatch','asset_types_limit','unexpected_public_me','invalid_response','unauthenticated',
-    'validation_failed','rate_limited','not_found','server_error','request_failed','forbidden',
+    'push_permission','push_unavailable','push_disabled','push_firebase_init','push_project_mismatch','push_backend_config','push_token_failed','push_register_failed','push_test_failed','push_not_registered','offline_limit','offline_expired','offline_time_invalid','offline_template_unsupported','offline_qr_required','offline_route_changed','offline_task_changed','offline_storage_full','validation_failed','rate_limited','not_found','server_error','request_failed','forbidden',
     'feature_or_lifecycle_denied','stale_revision','operation_conflict','quota_exceeded'};
   return '${error.status==0?'CLIENT':error.status} · ${allowed.contains(error.code)?error.code:'request_failed'}';
 }

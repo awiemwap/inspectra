@@ -13,9 +13,11 @@ final class PurgeMobilePhotos extends Command
         // Avoid starving expired completed rows behind in-progress or returned submissions.
         $inspection=DB::table('inspection_answers as a')->join('inspection_executions as e',fn($j)=>$j->on('e.tenant_id','=','a.tenant_id')->on('e.id','=','a.execution_id'))
             ->where('e.status','completed')->where('a.mobile_photo_expires_at','<=',$now)->orderBy('a.mobile_photo_expires_at')->limit($limit)->get(['a.id','a.tenant_id']);
-        if($this->option('dry-run')){$this->info('Candidates: '.($patrol->count()+$inspection->count()).' (approval/hash rechecked before deletion)');return self::SUCCESS;}
+        $offline=DB::table('offline_field_reports')->where('photo_bytes','>',0)->where('photo_expires_at','<=',$now)->orderBy('photo_expires_at')->limit($limit)->get(['id','tenant_id']);
+        if($this->option('dry-run')){$this->info('Candidates: '.($patrol->count()+$inspection->count()+$offline->count()).' (approval/hash rechecked before deletion)');return self::SUCCESS;}
         foreach([['patrol',$patrol],['inspection',$inspection]] as [$kind,$rows])foreach($rows as $row)
             try{$count+=(int)$svc->$kind($row->tenant_id,$row->id);}catch(\Throwable){$errors++;}
+        foreach($offline as $row)try{$count+=(int)app(\App\Services\Field\OfflineReports::class)->purge($row->tenant_id,$row->id);}catch(\Throwable){$errors++;}
         $this->info("Photo payloads removed: $count; Errors: $errors");return $errors?self::FAILURE:self::SUCCESS;
     }
 }

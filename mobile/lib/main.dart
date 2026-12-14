@@ -9,6 +9,7 @@ import 'field_tools.dart';
 import 'theme.dart';
 import 'server_settings.dart';
 import 'biometric_vault.dart';
+import 'offline_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -105,6 +106,9 @@ class _InspectraAppState extends State<InspectraApp> {
             if(session!=null)...[
               const SizedBox(height:12),
               FilledButton.icon(onPressed:() async {final v=session!.vault;if(v is BiometricVault)v.unlockOnce=true;await restore();},icon:Icon(restoreError is ApiError&&(restoreError as ApiError).code=='biometric_required'?Icons.fingerprint:Icons.refresh),label:Text(restoreError is ApiError&&(restoreError as ApiError).code=='biometric_required'?tr(c,'Masuk dengan biometrik','Sign in with biometrics'):tr(c,'Coba lagi','Retry'))),
+              if(session!.offlineBinding!=null&&session!.profile==null)
+                FilledButton.icon(onPressed:()=>nav.currentState?.push(MaterialPageRoute(builder:(_)=>OfflineRecoveryPage(session:session!))),
+                  icon:const Icon(Icons.cloud_off),label:Text(tr(c,'Buka paket offline tersimpan','Open saved offline packages'))),
               OutlinedButton(onPressed:() async{
                 final yes=await showDialog<bool>(context:c,builder:(d)=>AlertDialog(
                   title:Text(tr(d,'Hapus sesi lokal?','Forget local session?')),
