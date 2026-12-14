@@ -1,3 +1,8 @@
+## v0.12.0 additions (candidate)
+tenant_member_invitations: ULID PK, tenant_id/issued_by/accepted_by restricted FKs, normalized email, allowed role, unique SHA-256 token_hash, state pending/accepted/cancelled, created_at/last_attempt_at/expires_at and accepted/cancelled times UTC, mail_state pending/sent/failed. Live pending expires_at > now counts as reserved without persisted state change. Tenant lock + service check serializes duplicate live email/reservation; accepted membership inserted atomically and audited in tenant_member_events. Historical invitations retained. Raw token is not stored in this table. tenant_notifications: nullable mail_requeued_at (one explicit recovery), tn_inbox_cursor index tenant/user/id. Existing stored rows untouched. No destructive changes; migration acceptance on MariaDB required.
+
+---
+
 ## v0.12.0-alpha.1 addition (candidate)
 tenant_notifications: ULID PK, tenant_id and user_id restricted foreign keys, allowlisted kind, subject_id (inspection task, work order item or subscription ID as string), UTC due/created/read times, SHA-256 dedupe_key unique per tenant+user, mail_state (disabled/pending/sent/failed/cancelled), attempts, next/sent times. Inbox and delivery indexes. Polymorphic reference is checked against tenant-scoped current subject rows and recipient on generation/access/delivery, not an arbitrary URL. No raw email, body, transport exception or credential persisted. In-app acknowledgment is metadata only; no workflow writes. No retention deletion or automatic remapping. See release notes for exact semantics and MariaDB tests; do not blindly roll back history.
 

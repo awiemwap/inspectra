@@ -20,3 +20,11 @@ Route::middleware(['guest', 'throttle:5,1', \App\Http\Middleware\ResolveLocale::
     Route::post('/trial/resend', [\App\Http\Controllers\TrialRegistrationController::class,'resend'])->name('inspectra.trial.resend');
 });
 Route::get('/trial/verify/{user}/{hash}', [\App\Http\Controllers\TrialRegistrationController::class,'verify'])->middleware(['signed','throttle:10,1'])->name('inspectra.trial.verify');
+
+// Fragment is never transmitted in GET; only CSRF-protected POST carries the secret.
+Route::middleware(['throttle:10,1', \App\Http\Middleware\ResolveLocale::class])->group(function () {
+    Route::get('/member-invitations', [\App\Http\Controllers\MemberInvitationController::class,'show'])
+        ->name('inspectra.invitation.show');
+    Route::post('/member-invitations', [\App\Http\Controllers\MemberInvitationController::class,'accept'])
+        ->name('inspectra.invitation.accept');
+});

@@ -19,7 +19,7 @@ final class SaasCutoverCheck extends Command
                 foreach (['users.max'=>'tenant_memberships','locations.max'=>'sites','assets.max'=>'assets','templates.max'=>'inspection_templates','storage.bytes'=>null] as $key=>$table) {
                     $query=$table===null?null:DB::table($table)->where('tenant_id',$tenant->id);
                     if($key==='users.max')$query->where('status','active');
-                    $count=$query?$query->count():$used;$q=$p['quotas'][$key];
+                    $count=$query?$query->count():$used;if($key==='users.max')$count+=app(\App\Services\Saas\SeatCapacity::class)->reserved($tenant->id);$q=$p['quotas'][$key];
                     if($q['mode']==='limited' && $count>$q['limit'])$this->warn($tenant->id.' '.$key.' over quota');
                 }
             } catch(\Throwable $e) {$this->error($tenant->id.' invalid usage or subscription');$blocked++;}

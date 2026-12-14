@@ -27,10 +27,7 @@ final class OwnerMembers
     }
     private function capacity(string $tenant,array $policy): void
     {
-        $quota=$policy['quotas']['users.max'];
-        if ($quota['mode']==='unlimited') return;
-        $used=DB::table('tenant_memberships')->where('tenant_id',$tenant)->where('status','active')->orderBy('id')->limit(max(1,$quota['limit']))->lockForUpdate()->pluck('id')->count();
-        if ($used >= $quota['limit']) throw ValidationException::withMessages(['quota'=>__('inspectra-ui.saas_quota_exceeded',['resource'=>__('inspectra-ui.saas_q_users'),'limit'=>$quota['limit']])]);
+        app(SeatCapacity::class)->assertAvailable($tenant,$policy);
     }
     private function audit(string $tenant,string $id,string $action,?object $before,?object $after): void
     {
@@ -40,7 +37,7 @@ final class OwnerMembers
     {
         $tenant=$this->tenant();
         $policy=app(SubscriptionPolicy::class)->forCurrentTenant();
-        return ['members'=>DB::table('tenant_memberships as m')->join('users as u','u.id','=','m.user_id')->where('m.tenant_id',$tenant)->select('m.id','m.role','m.status','u.name','u.email')->orderBy('u.name')->get(), 'quota'=>$policy['quotas']['users.max'],'used'=>DB::table('tenant_memberships')->where('tenant_id',$tenant)->where('status','active')->count(),'writable'=>$policy['can_write']];
+        return ['members'=>DB::table('tenant_memberships as m')->join('users as u','u.id','=','m.user_id')->where('m.tenant_id',$tenant)->select('m.id','m.role','m.status','u.name','u.email')->orderBy('u.name')->get(), 'quota'=>$policy['quotas']['users.max'],'used'=>DB::table('tenant_memberships')->where('tenant_id',$tenant)->where('status','active')->count(),'reserved'=>app(SeatCapacity::class)->reserved($tenant),'writable'=>$policy['can_write']];
     }
     public function create(array $input): string
     {

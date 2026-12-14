@@ -11,8 +11,10 @@ final class UsageSnapshot
             $q = $table === null ? null : DB::table($table)->where('tenant_id',$tenant);
             if ($key === 'users.max') $q->where('status','active');
             $used = $q ? $q->count() : app(StorageQuota::class)->used($tenant);
+            $reserved = $key==='users.max' ? app(SeatCapacity::class)->reserved($tenant) : 0;
+            $used += $reserved;
             $limit = $policy['quotas'][$key];
-            $rows[] = ['label'=>__(SaasRegistry::QUOTAS[$key]),'used'=>$used,'limit'=>$limit['mode']==='unlimited'?null:$limit['limit']];
+            $rows[] = ['label'=>__(SaasRegistry::QUOTAS[$key]),'used'=>$used,'reserved'=>$reserved,'limit'=>$limit['mode']==='unlimited'?null:$limit['limit']];
         }
         return ['state'=>$policy['state'],'rows'=>$rows];
     }

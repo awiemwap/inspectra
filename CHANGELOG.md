@@ -1,3 +1,9 @@
+## v0.12.0 (development stable candidate, 2026-12-14)
+- Secure verified-owner email invitation: hashed secret, 48-hour seat reservation, role checks, new account or authenticated existing credential acceptance, resend and cancellation, rate limits.
+- Unified seat capacity for owner operations and quota-enforced platform membership; usage/cutover counts reservations.
+- Manager escalation at 24 hours, cursor inbox and one explicit terminal reminder recovery; demo scheduler opt-in for non-production.
+- Two additive migrations, 26 keys per locale, 28 added tests; 549 baseline user-verified, target 577 pending local acceptance. No production go-live approval, no destructive retention or new dependency.
+
 ## v0.12.0-alpha.1 (candidate, 2026-12-14)
 - Private tenant notification inbox, trial ending/expired and overdue inspection/SLA reminders; scoped current role, subject and entitlement checks.
 - Opt-in email outbox with per-recipient deduplication, bounded retries, freshness cancellation, scheduler and read-only status; no new dependencies.

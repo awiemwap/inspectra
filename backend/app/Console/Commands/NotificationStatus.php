@@ -20,7 +20,7 @@ final class NotificationStatus extends Command
             ->where('mail_next_at','<=',CommercialRules::now())->count();
         $invalid = DB::table('tenant_notifications')->where(function ($q) use ($states) {
             $q->whereNotIn('mail_state',$states)
-                ->orWhereNotIn('kind',['trial_ending','trial_expired','inspection_overdue','work_order_overdue'])
+                ->orWhereNotIn('kind',['trial_ending','trial_expired','inspection_overdue','work_order_overdue','inspection_escalated','work_order_escalated'])
                 ->orWhere('mail_attempts','>',4)
                 ->orWhere(fn ($x) => $x->where('mail_state','pending')->where(fn ($y) => $y->whereNull('mail_next_at')->orWhere('mail_attempts','>=',4)))
                 ->orWhere(fn ($x) => $x->where('mail_state','<>','pending')->whereNotNull('mail_next_at'))
@@ -29,6 +29,7 @@ final class NotificationStatus extends Command
                 ->orWhere(fn ($x) => $x->where('mail_state','failed')->where('mail_attempts','<>',4));
         })->count();
         $this->line('Due for delivery: '.$due);
+        $this->line('Requeued once: '.DB::table('tenant_notifications')->whereNotNull('mail_requeued_at')->count());
         $this->line('Invalid outbox rows: '.$invalid);
         return $invalid || ($counts['failed'] ?? 0) ? self::FAILURE : self::SUCCESS;
     }

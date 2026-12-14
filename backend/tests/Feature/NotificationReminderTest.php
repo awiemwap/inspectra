@@ -30,7 +30,7 @@ final class NotificationReminderTest extends TestCase
         DB::statement('PRAGMA foreign_keys = ON');
         if (Artisan::call('migrate', ['--force' => true]) !== 0) throw new \RuntimeException(Artisan::output());
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-13 00:00:00', 'UTC'));
-        config(['inspectra-notifications.generate'=>true, 'inspectra-notifications.email'=>false, 'inspectra-commercial.enforce'=>false, 'inspectra-commercial.quota_enforce'=>false]);
+        config(['inspectra-notifications.generate'=>true, 'inspectra-notifications.escalation'=>false, 'inspectra-notifications.email'=>false, 'inspectra-commercial.enforce'=>false, 'inspectra-commercial.quota_enforce'=>false]);
     }
 
     protected function tearDown(): void
@@ -500,5 +500,84 @@ final class NotificationReminderTest extends TestCase
         DB::table('tenant_notifications')->update(['mail_state'=>'sent']);
         $this->assertSame(1, Artisan::call('inspectra:notifications:status'));
         $this->assertStringContainsString('Invalid outbox rows: 1', Artisan::output());
+    }
+    public function test_escalation_is_once_to_current_managers_after_24_hours(): void
+    {
+        $f=$this->fixture();$this->mappedOperations($f);
+        $supervisor=TenantMembership::factory()->create(['tenant_id'=>$f['tenant'],'role'=>'supervisor']);
+        TenantMembership::factory()->create(['tenant_id'=>$f['tenant'],'role'=>'viewer']);
+        config(['inspectra-notifications.escalation'=>true]);
+        $task=$this->task($f,'2026-12-12 00:00:00');
+        $this->task($f,'2026-12-12 00:00:01');
+        $this->generate();$this->generate();
+        $this->assertSame(2,DB::table('tenant_notifications')->where('kind','inspection_escalated')->count());
+        $this->assertDatabaseHas('tenant_notifications',['kind'=>'inspection_escalated','subject_id'=>$task,'user_id'=>$supervisor->user_id]);
+        $this->assertDatabaseHas('tenant_notifications',['kind'=>'inspection_escalated','subject_id'=>$task,'user_id'=>$f['owner']->user_id]);
+        $this->assertDatabaseMissing('tenant_notifications',['kind'=>'inspection_escalated','user_id'=>$f['inspector']->user_id]);
+        $this->actingAs($supervisor->user);app(TenantContext::class)->activate($supervisor->user,$f['tenant']);
+        $this->assertCount(1,app(ReminderInbox::class)->listing());
+        DB::table('tenant_memberships')->where('id',$supervisor->id)->update(['role'=>'viewer']);
+        $this->assertSame([],app(ReminderInbox::class)->listing());
+    }
+
+    public function test_unassigned_overdue_task_escalates_only_to_manager(): void
+    {
+        $f=$this->fixture();$this->mappedOperations($f);
+        config(['inspectra-notifications.escalation'=>true]);
+        $task=$this->task($f,'2026-12-11 00:00:00');
+        DB::table('inspection_tasks')->where('id',$task)->update(['assigned_user_id'=>null]);
+        $this->generate();
+        $this->assertDatabaseCount('tenant_notifications',1);
+        $this->assertDatabaseHas('tenant_notifications',['kind'=>'inspection_escalated','user_id'=>$f['owner']->user_id]);
+    }
+
+    public function test_work_order_escalation_is_ineligible_after_remediation(): void
+    {
+        $f=$this->fixture();$this->mappedOperations($f);
+        config(['inspectra-notifications.escalation'=>true]);
+        $finding=$this->finding($f,$this->approved($f),'high');
+        $order=$this->order($f);
+        $item=$this->item($f,$order,$finding,['due_at'=>'2026-12-11 12:00:00']);
+        $this->generate();
+        $this->assertDatabaseHas('tenant_notifications',['kind'=>'work_order_escalated','subject_id'=>$item,'user_id'=>$f['owner']->user_id]);
+        $this->actingAs($f['owner']->user);app(TenantContext::class)->activate($f['owner']->user,$f['tenant']);
+        $this->assertCount(1,app(ReminderInbox::class)->listing());
+        DB::table('work_order_items')->where('id',$item)->update(['status'=>'remediated','remediated_at'=>'2026-12-13 00:00:00']);
+        $this->assertSame([],app(ReminderInbox::class)->listing());
+    }
+
+    public function test_cursor_pages_do_not_repeat_rows(): void
+    {
+        $f=$this->fixture();$this->mappedOperations($f);
+        for ($i=1;$i<=5;$i++) $this->task($f,sprintf('2026-12-12 00:%02d:00',$i));
+        $this->generate();
+        $inbox=app(ReminderInbox::class);$one=$inbox->page(null,2);$two=$inbox->page($one['next'],2);$three=$inbox->page($two['next'],2);
+        $this->assertCount(2,$one['items']);$this->assertCount(2,$two['items']);$this->assertCount(1,$three['items']);
+        $this->assertNull($three['next']);
+        $ids=array_column(array_merge($one['items'],$two['items'],$three['items']),'id');
+        $this->assertCount(5,array_unique($ids));
+    }
+
+    public function test_failed_reminder_can_be_explicitly_requeued_once(): void
+    {
+        $this->trial();config(['inspectra-notifications.email'=>true]);
+        $this->generate();$row=$this->reminder();
+        DB::table('tenant_notifications')->where('id',$row->id)->update(['mail_state'=>'failed','mail_attempts'=>4,'mail_next_at'=>null]);
+        $this->assertSame(2,Artisan::call('inspectra:notifications:recover',['id'=>$row->id]));
+        $this->assertSame(0,Artisan::call('inspectra:notifications:recover',['id'=>$row->id,'--confirm'=>true]));
+        $this->assertSame('pending',$this->reminder()->mail_state);$this->assertSame(0,(int)$this->reminder()->mail_attempts);
+        $this->assertNotNull($this->reminder()->mail_requeued_at);
+        DB::table('tenant_notifications')->where('id',$row->id)->update(['mail_state'=>'failed','mail_attempts'=>4,'mail_next_at'=>null]);
+        $this->assertSame(1,Artisan::call('inspectra:notifications:recover',['id'=>$row->id,'--confirm'=>true]));
+    }
+
+    public function test_recovery_denies_resolved_reminder(): void
+    {
+        $this->trial();config(['inspectra-notifications.email'=>true]);
+        $this->generate();$row=$this->reminder();
+        DB::table('tenant_notifications')->where('id',$row->id)->update(['mail_state'=>'failed','mail_attempts'=>4,'mail_next_at'=>null]);
+        $this->at('2026-12-15 00:00:00');
+        $this->assertSame(1,Artisan::call('inspectra:notifications:recover',['id'=>$row->id,'--confirm'=>true]));
+        $this->assertSame('failed',$this->reminder()->mail_state);
     }
 }

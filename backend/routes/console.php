@@ -8,17 +8,20 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command(
-    'inspectra:generate-tasks',
-    [
-        '01m9f4n8554yk8d1ese56a4p4x',
-        'inspector@example.test',
-        '--limit' => 30,
-    ]
-)
-    ->name('inspectra-generate-tasks-demo-a')
-    ->everyMinute()
-    ->withoutOverlapping(10);
+// Historical demonstration only; production must schedule explicit tenant/actor inputs.
+if (config('inspectra-notifications.demo_schedule') === true && !app()->environment('production')) {
+    Schedule::command(
+        'inspectra:generate-tasks',
+        [
+            '01m9f4n8554yk8d1ese56a4p4x',
+            'inspector@example.test',
+            '--limit' => 30,
+        ]
+    )
+        ->name('inspectra-generate-tasks-demo-a')
+        ->everyMinute()
+        ->withoutOverlapping(10);
+}
 
 // Independent opt-in flags inside each command; no mail from the generator.
 Schedule::command('inspectra:notifications:generate')->everyFifteenMinutes()->withoutOverlapping(30);

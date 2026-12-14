@@ -5,6 +5,7 @@
             <x-filament::section>
                 <x-slot name="heading">{{ $row['label'] }}</x-slot>
                 <p>{{ number_format($row['used']) }} / {{ $row['limit'] === null ? __('inspectra-ui.saas_usage_unlimited') : number_format($row['limit']) }}</p>
+                @if($row['reserved']>0)<p>{{ __('inspectra-ui.invite_reserved',['count'=>$row['reserved']]) }}</p>@endif
                 @if($row['limit'] !== null && $row['used'] >= $row['limit'])
                     <p>{{ __('inspectra-ui.saas_usage_full') }}</p>
                 @endif

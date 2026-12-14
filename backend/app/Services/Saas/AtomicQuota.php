@@ -45,6 +45,7 @@ final class AtomicQuota
 
     private function capacity(string $tenant, string $key, string $table, array $policy): void
     {
+        if ($key === 'users.max') { app(SeatCapacity::class)->assertAvailable($tenant,$policy); return; }
         $quota = $policy['quotas'][$key];
         if ($quota['mode'] === 'unlimited') return;
         $limit = $quota['limit'];
