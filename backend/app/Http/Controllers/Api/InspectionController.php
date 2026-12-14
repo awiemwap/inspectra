@@ -47,6 +47,13 @@ final class InspectionController
         $this->api()->authorize('assets.core');app(TenantPermissions::class)->authorize('assets.view');
         return ['data'=>$this->assetData(Asset::query()->where('is_active',true)->findOrFail($asset))];
     }
+    public function assetProfile(Request $r,string $tenant,string $asset): array
+    {
+        $this->api()->authorize('assets.core');app(TenantPermissions::class)->authorize('assets.view');
+        $d=$r->validate(['page'=>'sometimes|integer|min:1|max:'.\App\Services\PublicAssetQr::MAX_PAGE]);
+        $record=Asset::query()->where('is_active',true)->findOrFail($asset);
+        return ['data'=>app(\App\Services\MobileAssetProfile::class)->get($record,(int)($d['page']??1))];
+    }
     public function resolveQr(Request $r): array
     {
         $this->api()->authorize('assets.core');$this->api()->authorize('inspections.qr');

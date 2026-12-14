@@ -1,3 +1,9 @@
+# v0.17.1 candidate
+
+See ../docs/releases/v0.17.1.md for authenticated QR asset details, expiry-date configuration and annual history. Keep local Android Gradle/Firebase/signing and offline queue. No new dependencies.
+
+---
+
 # v0.17.0 candidate
 
 See ../docs/releases/v0.17.0.md for offline capture, restricted recovery, FCM diagnostic/test, marquee configuration, runtime tests and upgrade signing guidance. Keep generated android/ and credentials. Existing online workflow stays strict; offline evidence requires Owner/Supervisor review and does not complete official tasks.

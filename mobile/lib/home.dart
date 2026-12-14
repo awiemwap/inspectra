@@ -6,6 +6,7 @@ import 'field_tools.dart';
 import 'checklist.dart';
 import 'theme.dart';
 import 'apar.dart';
+import 'asset_profile.dart';
 import 'field_client.dart';
 import 'field_panel.dart';
 import 'offline_client.dart';
@@ -36,7 +37,7 @@ class _HomePageState extends State<HomePage>{
       if(qr==null||!mounted||widget.session.profile==null)return;
       final a=await widget.session.api.data('POST','${widget.session.tenantPath}/qr/resolve',body:{'qr':qr});
       if(mounted&&widget.session.profile!=null)await Navigator.push(context,MaterialPageRoute(
-        builder:(_)=>DetailPage(session:widget.session,kind:'assets',recordId:id(a['id']))));
+        builder:(_)=>AssetProfilePage(session:widget.session,assetId:id(a['id']))));
     }catch(e){if(mounted&&widget.session.profile!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message(context,e))));}
     finally{if(mounted)setState(()=>scanning=false);}
   }
@@ -254,7 +255,7 @@ class _RecordListState extends State<RecordList>{
   }
   Future<void> detail(String recordId)async{
     if(!mounted)return;
-    await Navigator.push(context,MaterialPageRoute(builder:(_)=>DetailPage(session:widget.session,kind:widget.kind,recordId:recordId)));
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>assets?AssetProfilePage(session:widget.session,assetId:recordId):DetailPage(session:widget.session,kind:widget.kind,recordId:recordId)));
   }
   Future<void> scan()async{
     final qr=await scanQr(context,widget.session.api.base);

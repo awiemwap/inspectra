@@ -36,6 +36,7 @@ Route::prefix('v1')->name('inspectra.api.')->group(function(){
             Route::get('/asset-types',[InspectionController::class,'assetTypes'])->name('asset-types');
             Route::get('/assets',[InspectionController::class,'assets'])->name('assets');
             Route::get('/assets/{asset}',[InspectionController::class,'asset'])->name('asset');
+            Route::get('/assets/{asset}/inspection-profile',[InspectionController::class,'assetProfile'])->name('asset.profile');
             Route::post('/qr/resolve',[InspectionController::class,'resolveQr'])->name('qr');
             Route::get('/tasks',[InspectionController::class,'tasks'])->name('tasks');
             Route::get('/tasks/{task}',[InspectionController::class,'showTask'])->name('task');

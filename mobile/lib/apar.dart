@@ -6,6 +6,7 @@ import 'checklist.dart';
 import 'field_tools.dart';
 import 'l10n.dart';
 import 'theme.dart';
+import 'asset_profile.dart';
 
 /// Types are tenant-defined. No substring match or assumption that CO2/DCP means APAR.
 class AparRepository {
@@ -133,7 +134,16 @@ class _AparPageState extends State<AparPage> {
       if(mounted){setState((){scannedAsset=a;status=null;rows=[];more=false;});resolved=true;}
     }catch(e){if(mounted)setState(()=>error=e);}
     finally{if(mounted)setState(()=>busy=false);}
-    if(mounted&&resolved&&widget.session.profile!=null)await load();
+    if(mounted&&resolved&&widget.session.profile!=null){
+      await openAsset();
+      if(mounted&&widget.session.profile!=null)await load();
+    }
+  }
+  Future<void> openAsset() async {
+    final a=scannedAsset;
+    if(a==null||widget.session.profile==null||!mounted)return;
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>AssetProfilePage(
+      session:widget.session,assetId:id(a['id']),showTaskReturn:true)));
   }
   Future<void> open(Json row) async {
     if(busy||widget.session.profile==null)return;
@@ -164,8 +174,8 @@ class _AparPageState extends State<AparPage> {
             if(prefFailed)Text(tr(context,'Pilihan jenis tidak dapat disimpan atau dibaca. Pilih kembali bila diperlukan.','Type selection could not be saved or loaded. Choose again if needed.'),style:const TextStyle(color:Corporate.amber)),
             if(selected.isNotEmpty)...[
               const SizedBox(height:10),FilledButton.icon(onPressed:busy?null:scan,icon:const Icon(Icons.qr_code_scanner),label:Text(tr(context,'Pindai QR APAR','Scan extinguisher QR'))),
-              const SizedBox(height:8),Text(tr(context,'Pemindaian ini mencari tugas aset. Verifikasi QR dan GPS saat mulai/kirim tetap berlaku sesuai kebijakan.','This scan finds asset tasks. Required QR and GPS checks still apply when starting/submitting.'),style:const TextStyle(color:Corporate.muted,fontSize:12)),
-              if(scannedAsset!=null)Card(child:ListTile(leading:const IconTile(Icons.fire_extinguisher,color:Corporate.red),title:Text(string(scannedAsset!['name'])),subtitle:Text(string(scannedAsset!['code'])),trailing:IconButton(onPressed:busy?null:(){setState(()=>scannedAsset=null);load();},icon:const Icon(Icons.close),tooltip:tr(context,'Hapus filter aset','Clear asset filter')))),
+              const SizedBox(height:8),Text(tr(context,'Pemindaian menampilkan detail dan mencari tugas aset. Verifikasi QR dan GPS saat mulai/kirim tetap berlaku sesuai kebijakan.','This scan shows details and finds asset tasks. Required QR and GPS checks still apply when starting/submitting.'),style:const TextStyle(color:Corporate.muted,fontSize:12)),
+              if(scannedAsset!=null)Card(child:ListTile(leading:const IconTile(Icons.fire_extinguisher,color:Corporate.red),title:Text(string(scannedAsset!['name'])),subtitle:Text(string(scannedAsset!['code'])),onTap:busy?null:openAsset,trailing:IconButton(onPressed:busy?null:(){setState(()=>scannedAsset=null);load();},icon:const Icon(Icons.close),tooltip:tr(context,'Hapus filter aset','Clear asset filter')))),
               SectionTitle(tr(context,'Tugas APAR saya','My extinguisher tasks'),subtitle:'${tr(context,'Data dimuat','Loaded tasks')}: ${rows.length}'),
               DropdownButtonFormField<String>(key:ValueKey(status??'all'),initialValue:status??'all',decoration:InputDecoration(labelText:tr(context,'Status','Status'),prefixIcon:const Icon(Icons.filter_list)),items:['all','pending','in_progress','submitted','completed','cancelled'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='all'?tr(context,'Semua','All'):statusText(context,v)))).toList(),onChanged:busy?null:(v){setState(()=>status=v=='all'?null:v);load();}),
               const SizedBox(height:12),

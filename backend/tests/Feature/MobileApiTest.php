@@ -193,6 +193,102 @@ final class MobileApiTest extends TestCase
         $this->requestApi('POST',$this->path($m,'/qr/resolve'),$token,['qr'=>$qr])->assertOk()->assertJsonPath('data.id',$task->asset_id);
         $this->requestApi('GET',$this->path($m,'/assets?per_page=1000'),$token)->assertUnprocessable();
     }
+    public function test_asset_profile_details_and_expiry_use_tenant_asset_attributes(): void
+    {
+        [$m,$owner,,,,,$asset]=$this->taskFixture();$this->asMember($owner);
+        $asset->type->update(['attribute_schema'=>[
+            ['key'=>'expiry_date','label'=>'Expiry Date','type'=>'date','required'=>false],
+            ['key'=>'capacity','label'=>'Capacity','type'=>'number','unit'=>'kg','required'=>false],
+        ]]);
+        $asset->update(['serial_number'=>'AP-123','attributes_data'=>['expiry_date'=>'2026-12-20','capacity'=>6,'unknown'=>'PRIVATE']]);
+        $token=$this->token($m);$path=$this->path($m,'/assets/'.$asset->id.'/inspection-profile');
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonPath('data.serial_number','AP-123')
+            ->assertJsonPath('data.type','DCP')->assertJsonPath('data.site','Site')->assertJsonPath('data.building','Building')
+            ->assertJsonPath('data.floor','Floor')->assertJsonPath('data.area','Area')->assertJsonPath('data.expiry_date','2026-12-20')
+            ->assertJsonPath('data.expiry_status','due_soon')->assertJsonCount(2,'data.attributes')->assertJsonCount(0,'data.history')
+            ->assertJsonMissing(['value'=>'PRIVATE']);
+        DB::table('assets')->where('id',$asset->id)->update(['attributes_data'=>json_encode(['expiry_date'=>'2026-12-01'])]);
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonPath('data.expiry_status','expired');
+        DB::table('assets')->where('id',$asset->id)->update(['attributes_data'=>'{}']);
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonPath('data.expiry_date',null)->assertJsonPath('data.expiry_status','unknown');
+    }
+    public function test_asset_profile_tenant_scope_bearer_inactive_and_page_validation(): void
+    {
+        [$m,,$task]=$this->taskFixture();[$other,,$foreignTask]=$this->taskFixture();
+        $token=$this->token($m);$path=$this->path($m,'/assets/'.$task->asset_id.'/inspection-profile');
+        $this->getJson('/api/v1'.$path)->assertUnauthorized();
+        $this->requestApi('GET',$this->path($m,'/assets/'.$foreignTask->asset_id.'/inspection-profile'),$token)->assertNotFound();
+        $this->requestApi('GET',$this->path($other,'/assets/'.$foreignTask->asset_id.'/inspection-profile'),$token)->assertNotFound();
+        $this->requestApi('GET',$path.'?page=1001',$token)->assertUnprocessable();
+        DB::table('assets')->where('id',$task->asset_id)->update(['is_active'=>false]);
+        $this->requestApi('GET',$path,$token)->assertNotFound();
+    }
+    public function test_asset_profile_respects_history_entitlement_without_hiding_asset(): void
+{
+    [$m, , $task] = $this->taskFixture(false, 10000000, [
+        'inspections.execute',
+        'inspections.geofence',
+        'findings.risk',
+        'findings.corrective',
+        'work_orders.core',
+        'work_orders.sla',
+    ]);
+
+    $token = $this->token($m);
+
+    $this->requestApi(
+        'GET',
+        $this->path(
+            $m,
+            '/assets/' . $task->asset_id . '/inspection-profile'
+        ),
+        $token
+    )
+        ->assertOk()
+        ->assertJsonPath('data.history_available', false)
+        ->assertJsonCount(0, 'data.history');
+}
+
+    private function profileArchivedResult($task,$m,$owner,string $date,string $decision='approve',string $status='completed'): string
+    {
+        $tenant=$task->tenant_id;$e=(string)Str::ulid();$s=(string)Str::ulid();
+        DB::table('inspection_tasks')->where('id',$task->id)->update(['status'=>$status]);
+        DB::table('inspection_executions')->insert(['id'=>$e,'tenant_id'=>$tenant,'task_id'=>$task->id,'version_id'=>$task->version_id,'inspector_id'=>$m->user_id,'status'=>$status,'template_snapshot'=>'{"questions":[]}','started_at'=>$date,'submitted_at'=>$date,'created_at'=>$date,'updated_at'=>$date]);
+        DB::table('inspection_submissions')->insert(['id'=>$s,'tenant_id'=>$tenant,'execution_id'=>$e,'revision'=>1,'inspector_id'=>$m->user_id,'summary'=>json_encode(['pass'=>2,'fail'=>1,'na'=>0,'missing'=>0,'total'=>3,'private'=>'PRIVATE SUMMARY']),'answer_manifest'=>'{}','submitted_at'=>$date]);
+        DB::table('inspection_reviews')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$tenant,'submission_id'=>$s,'reviewer_id'=>$owner->user_id,'decision'=>$decision,'notes'=>'PRIVATE HISTORY','reviewed_at'=>$date]);
+        return $s;
+    }
+
+    public function test_asset_profile_year_history_only_latest_approved_and_paginated(): void
+    {
+        [$m,$owner,$task,,,,$asset]=$this->taskFixture();$this->asMember($owner);
+        DB::table('tenants')->where('id',$m->tenant_id)->update(['timezone'=>'Asia/Jakarta']);
+        $assignment=InspectionAssignment::query()->where('asset_type_id',$asset->asset_type_id)->firstOrFail();
+        $make=function(string $day)use($asset,$m,$assignment){
+            return app(\App\Services\ManualInspectionTasks::class)->create(['asset_id'=>$asset->id,'assignment_id'=>$assignment->id,'due_date'=>$day,'priority'=>'normal','assigned_user_id'=>$m->user_id]);
+        };
+        $this->profileArchivedResult($task,$m,$owner,'2025-12-13 17:00:00'); // inclusive local anniversary
+        for($i=1;$i<=25;$i++){
+            $day=sprintf('2026-11-%02d',$i);
+            $this->profileArchivedResult($make($day),$m,$owner,$day.' 06:00:00');
+        }
+        $this->profileArchivedResult($make('2025-12-13'),$m,$owner,'2025-12-13 16:59:59');
+        $this->profileArchivedResult($make('2026-12-15'),$m,$owner,'2026-12-15 06:00:00');
+        $this->profileArchivedResult($make('2026-12-12'),$m,$owner,'2026-12-12 06:00:00','return','in_progress');
+        $old=DB::table('inspection_submissions')->where('id',$this->profileArchivedResult($make('2026-12-11'),$m,$owner,'2026-12-11 06:00:00'))->first();
+        DB::table('inspection_submissions')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$old->tenant_id,'execution_id'=>$old->execution_id,'revision'=>2,'inspector_id'=>$old->inspector_id,'summary'=>$old->summary,'answer_manifest'=>'{}','submitted_at'=>'2026-12-11 07:00:00']);
+        $otherAsset=Asset::create(['asset_type_id'=>$asset->asset_type_id,'area_id'=>$asset->area_id,'code'=>'OTHER','name'=>'Other']);
+        $otherTask=app(\App\Services\ManualInspectionTasks::class)->create(['asset_id'=>$otherAsset->id,'assignment_id'=>$assignment->id,'due_date'=>'2026-12-13','priority'=>'normal','assigned_user_id'=>$m->user_id]);
+        $this->profileArchivedResult($otherTask,$m,$owner,'2026-12-13 06:00:00');
+        $token=$this->token($m);$path=$this->path($m,'/assets/'.$asset->id.'/inspection-profile');
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonPath('data.history_available',true)
+            ->assertJsonPath('data.from','2025-12-14')->assertJsonPath('data.through','2026-12-14')
+            ->assertJsonCount(25,'data.history')->assertJsonPath('data.history.0.date','2026-11-25')
+            ->assertJsonPath('data.history.0.result','attention')->assertJsonPath('data.history.0.fail',1)
+            ->assertJsonPath('data.has_more',true)->assertDontSee('PRIVATE SUMMARY')->assertDontSee('PRIVATE HISTORY');
+        $this->requestApi('GET',$path.'?page=2',$token)->assertOk()->assertJsonCount(1,'data.history')
+            ->assertJsonPath('data.history.0.date','2025-12-14')->assertJsonPath('data.has_more',false);
+    }
     public function test_assigned_tasks_only_and_owner_cannot_start_mobile_inspection(): void
     {
         [$m,$owner,$task,$qr]=$this->taskFixture();$token=$this->token($m);
