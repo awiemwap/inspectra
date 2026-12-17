@@ -1,3 +1,16 @@
+# v0.18.0 candidate — simplified inspection client
+Anomali replaces obsolete Findings/Work Orders. Supervisor/Owner/Admin record repair or assign normal reinspection online subject to plan and role; original result preserved, independent formal approval remains web. Inspector uses existing task/APAR workflow. Server must be upgraded/migrated before new APK. Keep generated Android, Google Services, signing, server setting and unsynced offline queue. Existing Flutter dependencies unchanged. See ../docs/releases/v0.18.0.md and ../docs/api/v1.md.
+
+---
+
+# v0.17.1 — Development accepted
+
+See ../docs/CHECKPOINT.md and ../docs/releases/v0.17.1.md. Owner reports backend tests pass after test-only hotfix; expected 696. Mobile source 0.17.1+171 unchanged. Keep generated android/, Firebase Gradle config, pubspec.lock, signing and pending offline data. Do not bootstrap, reinstall or build solely for docs. Device and signed release UAT remain launch gates. Online asset history excludes evidence-only offline reports.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # v0.17.1 candidate
 
 See ../docs/releases/v0.17.1.md for authenticated QR asset details, expiry-date configuration and annual history. Keep local Android Gradle/Firebase/signing and offline queue. No new dependencies.

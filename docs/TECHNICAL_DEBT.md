@@ -1,3 +1,30 @@
+# Current checkpoint — v0.18.0 Simplified Inspection Workflow candidate (15 December 2026 WIB)
+
+Owner requests removing analysis/risk/work orders, retaining normal inspection, independent approval and simple repair/reinspection. New candidate built on accepted v0.17.1 checkpoint (owner reported all tests PASS, expected 696). One additive migration, existing records preserved, web/Android follow-up and legacy route/reminder retirement. Manager web approval unchanged; manager follow-up online in Android, Inspector normal recheck task. Advanced KPI and its legacy report export retired; basic dashboard, operations monitor and asset recap CSV retained. No secret/native Android/plan snapshot changes. Mobile 0.18.0+180. Target 702 backend tests (not executed here), 2 new Flutter tests. Static verification only; require local runtime and device UAT before tagging. Read docs/releases/v0.18.0.md and docs/NEXT_TASK.md. Historical guidance below is superseded where conflicting.
+
+---
+
+# Current debt register — v0.17.1
+
+| Priority | Open issue | Required resolution |
+|---|---|---|
+| P0 | Deployment commercial flags/mapping unknown, previous unmapped tenants | Explicit mapping, cutover check, quota/lifecycle UAT and approval |
+| P0 | Current MariaDB, security and restore not evidenced | Staging race/load/integration, security checks, verified backup restore |
+| P0 | FCM OAuth/device registration not delivery, actual scheduler/mail | Live delivery/retries, duplicate prevention, retention monitoring |
+| P0 | Signed release physical upgrade not evidenced | Analyzer/test/device UAT, apksigner, preserve pending reports |
+| P0 decision | Offline evidence approval not official completion/KPI | Owner agrees pilot limitation or approves separate reconciliation |
+| P1 | Foreground queue, no offline first login, online-only profile | Verify recovery, no fake data; background sync optional design later |
+| P1 | Polling operations, fixed route, GPS/device trust | Pilot performance, no tamper-proof claim |
+| P1 | Manual payment proof retention and refunds/gateway deferred | Terms and operational process before customer onboarding |
+| P1 | OpenAPI/Postman older than current routes | Reconcile machine-readable docs before external integrations |
+| P2 | Further modules, SSO/iOS/IoT and advanced analytics | Post-release |
+
+See PRODUCTION_READINESS.md. Prior debt below is historical; not all older items remain open.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

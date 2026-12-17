@@ -1,3 +1,10 @@
+# Current accelerated release plan — 15 December 2026 WIB
+Target 31 December 2026 conditional. v0.17.1 development accepted. 15–19 Dec verify Git/deploy, isolated MariaDB, audits/cutover, backups. 20–23 Dec resolve defects and decide official offline reconciliation. 24–29 Dec controlled pilot/RC, signed APK upgrade, mail/FCM and onboarding. 30–31 Dec go/no-go using PRODUCTION_READINESS.md; defer commercial launch if P0 gates not satisfied. Do not add features solely to meet version numbers.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 ## Current checkpoint — v0.16.0 safety patrol, push, photo lifecycle, marquee and biometric session candidate (14 December 2026 WIB)
 
 Product Owner reports v0.15.3 all test PASS (no exact count); new release adds Owner-configurable one ordered QR/geofence route, min/max server duration, minimum checkpoint interval, token-bound one-use challenge, fresh explicit non-mock GPS and same-image replay denial; Inspector assigned own session histories, no continuous tracking/attestation claim. Android camera-only new photos compressed <=100,000 bytes on device and server, server UTC receipt stamp, existing package storage quota shared; prospective configurable 1–3650 day retention, default 90, approved/completed inspection only; no signatures, legacy/web photo or immutable manifest purge. New Owner text marquee, FCM generic existing reminder outbox opt-in (Firebase account setup required, no credentials included), Android API30+ opt-in auth-per-use biometric encrypted saved bearer (no password persisted). Existing API, plan snapshots, QR history and unrelated workflows unchanged; additive schema and new Firebase client dependencies. Eight added Laravel methods and five Flutter tests prepared, no runtime tools present; static source and archive verification only plus SQLite constraint rehearsal. See docs/releases/v0.16.0.md for exact scope, 33 focused UAT, secure backup, native upgrade, FCM setup, test/commit/deployment and rollback. Require actual local full test/build/device acceptance before tagging. Earlier checkpoints historical and superseded where conflicting.

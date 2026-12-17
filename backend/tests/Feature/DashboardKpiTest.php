@@ -20,6 +20,7 @@ final class DashboardKpiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['inspectra-workflow.legacy_test'=>true]);
 
         // Fail closed before any migrations. Never touch inspectra_dev.
         if (!app()->environment('testing') || config('database.default') !== 'sqlite'

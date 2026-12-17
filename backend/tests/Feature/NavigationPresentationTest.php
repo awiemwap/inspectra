@@ -43,7 +43,7 @@ final class NavigationPresentationTest extends TestCase
             'monitoring' => [TenantPages\KpiDashboard::class, TenantPages\NotificationInbox::class],
             'locations' => [TenantResources\SiteResource::class, TenantResources\BuildingResource::class, TenantResources\FloorResource::class, TenantResources\AreaResource::class, TenantResources\LocationGeofenceResource::class],
             'assets' => [TenantResources\AssetResource::class, TenantResources\AssetCategoryResource::class, TenantResources\AssetTypeResource::class],
-            'inspections' => [TenantResources\InspectionTaskResource::class, TenantResources\InspectionScheduleResource::class, TenantResources\InspectionAssignmentResource::class, TenantResources\ScheduleAssetResource::class, TenantResources\InspectionTemplateResource::class, TenantResources\InspectionTemplateVersionResource::class, TenantResources\InspectionQuestionResource::class],
+            'inspections' => [TenantResources\InspectionTaskResource::class, TenantResources\InspectionScheduleResource::class, TenantResources\InspectionAssignmentResource::class, TenantResources\ScheduleAssetResource::class, TenantResources\InspectionTemplateResource::class, TenantResources\InspectionTemplateVersionResource::class, TenantResources\InspectionQuestionResource::class, TenantResources\InspectionFollowUpResource::class],
             'findings' => [TenantResources\CorrectiveFindingResource::class],
             'subscription' => [TenantPages\SubscriptionUsage::class, TenantPages\Billing::class],
             'workspace' => [TenantPages\UserManagement::class, TenantPages\BrandingAppearance::class, TenantPages\PreferencePolicy::class],

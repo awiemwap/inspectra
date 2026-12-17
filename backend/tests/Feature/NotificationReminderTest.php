@@ -434,6 +434,7 @@ final class NotificationReminderTest extends TestCase
 
     public function test_operational_reminders_scope_current_assignee_and_status(): void
     {
+        config(['inspectra-workflow.legacy_test'=>true]);
         $f = $this->fixture();
         $this->mappedOperations($f);
         $task = $this->task($f, '2026-12-12 00:00:00');
@@ -458,6 +459,7 @@ final class NotificationReminderTest extends TestCase
 
     public function test_sla_extension_hides_stale_deadline_and_new_deadline_can_notify(): void
     {
+        config(['inspectra-workflow.legacy_test'=>true]);
         $f = $this->fixture();
         $this->mappedOperations($f);
         $finding = $this->finding($f, $this->approved($f), 'high');
@@ -533,6 +535,7 @@ final class NotificationReminderTest extends TestCase
 
     public function test_work_order_escalation_is_ineligible_after_remediation(): void
     {
+        config(['inspectra-workflow.legacy_test'=>true]);
         $f=$this->fixture();$this->mappedOperations($f);
         config(['inspectra-notifications.escalation'=>true]);
         $finding=$this->finding($f,$this->approved($f),'high');
@@ -579,5 +582,20 @@ final class NotificationReminderTest extends TestCase
         $this->at('2026-12-15 00:00:00');
         $this->assertSame(1,Artisan::call('inspectra:notifications:recover',['id'=>$row->id,'--confirm'=>true]));
         $this->assertSame('failed',$this->reminder()->mail_state);
+    }
+
+    public function test_retired_work_order_reminders_are_not_generated_or_visible(): void
+    {
+        $f=$this->fixture();
+        $this->mappedOperations($f);
+        $finding=$this->finding($f,$this->approved($f),'high');
+        $item=$this->item($f,$this->order($f),$finding);
+        $this->generate();
+        $this->assertDatabaseMissing('tenant_notifications',['subject_id'=>$item]);
+        config(['inspectra-workflow.legacy_test'=>true]);
+        $this->generate();
+        $this->assertDatabaseHas('tenant_notifications',['kind'=>'work_order_overdue','subject_id'=>$item]);
+        config(['inspectra-workflow.legacy_test'=>false]);
+        $this->assertSame([],app(ReminderInbox::class)->listing());
     }
 }

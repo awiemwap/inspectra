@@ -13,6 +13,12 @@ Route::post('/app/{tenant}/report-download', \App\Http\Controllers\ReportDownloa
     ->where('tenant', '[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}')
     ->name('inspectra.reports.download');
 
+// Private inspection reports, separate from retired advanced analytics.
+Route::post('/app/{tenant}/inspection-report', \App\Http\Controllers\InspectionReportController::class)
+    ->middleware(['auth','throttle:10,1',\App\Http\Middleware\ResolveLocale::class])
+    ->where('tenant','[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}')
+    ->name('inspectra.inspection-reports.download');
+
 Route::middleware(['guest', 'throttle:5,1', \App\Http\Middleware\ResolveLocale::class])->group(function () {
     Route::get('/register', [\App\Http\Controllers\TrialRegistrationController::class,'show'])->name('inspectra.trial.register');
     Route::post('/register', [\App\Http\Controllers\TrialRegistrationController::class,'store']);

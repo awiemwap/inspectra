@@ -1,3 +1,16 @@
+# Current checkpoint — v0.18.0 Simplified Inspection Workflow candidate (15 December 2026 WIB)
+
+Owner requests removing analysis/risk/work orders, retaining normal inspection, independent approval and simple repair/reinspection. New candidate built on accepted v0.17.1 checkpoint (owner reported all tests PASS, expected 696). One additive migration, existing records preserved, web/Android follow-up and legacy route/reminder retirement. Manager web approval unchanged; manager follow-up online in Android, Inspector normal recheck task. Advanced KPI and its legacy report export retired; basic dashboard, operations monitor and asset recap CSV retained. No secret/native Android/plan snapshot changes. Mobile 0.18.0+180. Target 702 backend tests (not executed here), 2 new Flutter tests. Static verification only; require local runtime and device UAT before tagging. Read docs/releases/v0.18.0.md and docs/NEXT_TASK.md. Historical guidance below is superseded where conflicting.
+
+---
+
+# Current progress — v0.17.1 accepted
+Owner confirms all tests pass after test-fixture hotfix; 696 expected. Before fix 695 pass / 1 fail (3871 assertions), app audit 1325 keys, no errors, API audit no errors, FCM oauth_ok and 1 registered device. Exact final assertions/time and device UAT not supplied. Development acceptance only. Approx. feature progress 85%, production readiness 70% (qualitative estimates). CHECKPOINT.md is authoritative for feature status and remaining work.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 ## Current checkpoint — v0.16.1 operations monitoring, asset recap and bulk public QR candidate (14 December 2026 WIB)
 
 User reported v0.16.0 route group bootstrap TypeError then one Windows OpenSSL RSA fake transport test error (43 pass, 1 fail), Gradle artifact timeout followed by successful APK build; install outcome unverified. This backend-only candidate includes both fixes (nested where array, portable test-only OpenSSL configuration), two Owner-only pages (10s visible Livewire polling, pause, patrol detail/stats, current and latest inspection activity with category filter; category/date-filtered asset preview and inventory, approved per-asset recap and detailed CSV), native asset category filter and consent-confirmed/audited atomic public QR batch actions, HTML public cards, link CSV and public-result CSV. Enforces tenant, role, current plan and existing public projections; no raw tokens, internal data or new migrations, no Android/dependency modifications. Seven new feature tests prepared; static and modeled SQLite query checks, OpenSSL CLI and ZIP integrity only; actual PHP/Blade/browser/MariaDB/Android runtime not executed. See docs/releases/v0.16.1.md for limits, 20 UAT, Firebase/install guidance, backup/test/commit/rollback and verification file. Earlier checkpoints historical and superseded where conflicting.

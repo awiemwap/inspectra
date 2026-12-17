@@ -1,3 +1,25 @@
+# Current checkpoint — v0.18.1 Inspection reports & offline review candidate (16 December 2026 WIB)
+
+Built from packaged v0.18.0 (actual user-local SHA/test totals not supplied). All inspections retain independent final approval. New tenant management report page separates pending anomalous submissions from latest-approved unique active-asset status, category filter, annual print/XLSX/PDF from immutable snapshots, explicit approved QR badge and offline Livewire selected-ID/data alias fix. Repair history immutable; only approved passing reinspection changes result. Offline evidence acceptance still NOT official inspection completion. No schema/dependency changes; Android v0.18.0+180 is byte-identical. New export reuses existing plan flags and dependencies, no plan changes. Six new feature tests; actual PHP/Flutter/MariaDB/browser not run here. See docs/releases/v0.18.1.md for UAT, limits, apply/verify/commit. Restore/compare local source rather than replacing credentials/data. User reported production offline 500 and wants direct reports; no independent PASS claim.
+
+---
+
+# Current checkpoint — v0.18.0 Simplified Inspection Workflow candidate (15 December 2026 WIB)
+
+Owner requests removing analysis/risk/work orders, retaining normal inspection, independent approval and simple repair/reinspection. New candidate built on accepted v0.17.1 checkpoint (owner reported all tests PASS, expected 696). One additive migration, existing records preserved, web/Android follow-up and legacy route/reminder retirement. Manager web approval unchanged; manager follow-up online in Android, Inspector normal recheck task. Advanced KPI and its legacy report export retired; basic dashboard, operations monitor and asset recap CSV retained. No secret/native Android/plan snapshot changes. Mobile 0.18.0+180. Target 702 backend tests (not executed here), 2 new Flutter tests. Static verification only; require local runtime and device UAT before tagging. Read docs/releases/v0.18.0.md and docs/NEXT_TASK.md. Historical guidance below is superseded where conflicting.
+
+---
+
+# v0.17.1 — Development Accepted (2026-12-15 WIB)
+
+- Mobile authenticated QR asset details, dynamic expiry status, annual independently approved inspection history and APAR task-return UX.
+- Test-only hotfix disables six dependent flags with literal array. No production validation bypass. After initial 695/696 run and undefined-variable intermediate edit, owner confirmed all tests successful; expected 696, no final assertion count.
+- Authoritative checkpoint, handover prompt, readiness gates, release plan and current API/architecture docs. No production code, migration, dependency or app-version change in checkpoint. No independent production certification or verified Git push/tag. Next proposed v0.18.0.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 ## Current checkpoint — v0.17.1 mobile QR asset details candidate (15 December 2026 WIB)
 
 User reports v0.17.0 692 tests / 3831 assertions PASS and Firebase setup successful. Additive authenticated asset detail after QR resolution in Home, asset list and APAR workflow, explicit dynamic date-field expiry status, tenant-local annual latest-approved inspection history with 25-row pagination. Existing public QR, online and offline execution, roles, SaaS plans, push, marquee, signing/native Android project unchanged. Four backend and three Flutter test cases prepared. No migration or new dependency. PHP/Flutter runtime not available here; local full test and device checks required. See docs/releases/v0.17.1.md.

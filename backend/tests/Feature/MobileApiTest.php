@@ -224,30 +224,20 @@ final class MobileApiTest extends TestCase
         $this->requestApi('GET',$path,$token)->assertNotFound();
     }
     public function test_asset_profile_respects_history_entitlement_without_hiding_asset(): void
-{
-    [$m, , $task] = $this->taskFixture(false, 10000000, [
-        'inspections.execute',
-        'inspections.geofence',
-        'findings.risk',
-        'findings.corrective',
-        'work_orders.core',
-        'work_orders.sla',
-    ]);
-
-    $token = $this->token($m);
-
-    $this->requestApi(
-        'GET',
-        $this->path(
-            $m,
-            '/assets/' . $task->asset_id . '/inspection-profile'
-        ),
-        $token
-    )
-        ->assertOk()
-        ->assertJsonPath('data.history_available', false)
-        ->assertJsonCount(0, 'data.history');
-}
+    {
+        [$m, , $task] = $this->taskFixture(false, 10000000, [
+            'inspections.execute',
+            'inspections.geofence',
+            'findings.risk',
+            'findings.corrective',
+            'work_orders.core',
+            'work_orders.sla',
+        ]);
+        $token=$this->token($m);
+        $this->requestApi('GET',$this->path($m,'/assets/'.$task->asset_id.'/inspection-profile'),$token)
+            ->assertOk()->assertJsonPath('data.history_available',false)->assertJsonCount(0,'data.history');
+        $this->requestApi('GET',$this->path($m,'/follow-ups'),$token)->assertForbidden();
+    }
 
     private function profileArchivedResult($task,$m,$owner,string $date,string $decision='approve',string $status='completed'): string
     {
@@ -422,11 +412,12 @@ final class MobileApiTest extends TestCase
         $this->assertSame(0,Artisan::call('inspectra:api:revoke',['token-id'=>$r->json('data.token_id'),'--confirm'=>true]));
         $this->requestApi('GET','/me',$r->json('data.access_token'))->assertUnauthorized();
     }
-    public function test_findings_and_work_order_read_routes_are_available(): void
+    public function test_legacy_findings_and_work_order_routes_are_retired(): void
     {
         [, $m]=$this->fixture();$token=$this->token($m);
-        $this->requestApi('GET',$this->path($m,'/findings'),$token)->assertOk()->assertJsonCount(0,'data');
-        $this->requestApi('GET',$this->path($m,'/work-orders'),$token)->assertOk()->assertJsonCount(0,'data');
+        $this->requestApi('GET',$this->path($m,'/findings'),$token)->assertNotFound();
+        $this->requestApi('GET',$this->path($m,'/work-orders'),$token)->assertNotFound();
+        $this->requestApi('GET',$this->path($m,'/follow-ups'),$token)->assertOk()->assertJsonCount(0,'data');
     }
     public function test_logout_all_revokes_both_devices(): void
     {
@@ -734,4 +725,199 @@ final class MobileApiTest extends TestCase
         $this->artisan('inspectra:push:diagnose')->expectsOutput('Firebase: credentials_unavailable')->assertExitCode(1);
     }
 
+
+    private function approvedAnomaly(): array
+    {
+        [$m,$owner,$task,$qr,$q,,$token,$e,$path,$rev]=$this->started();
+        $rev=$this->requestApi('PUT',$path.'/draft',$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'answers'=>[$q->id=>'fail']])->assertOk()->json('data.revision');
+        $sid=$this->requestApi('POST',$path.'/submit',$token,$this->startPayload($qr,['revision'=>$rev]))->assertOk()->json('data.submission_id');
+        $this->assertDatabaseCount('corrective_findings',0);
+        $this->asMember($owner);
+        app(\App\Services\InspectionSubmission::class)->review($task->id,$sid,'approve',null);
+        $finding=DB::table('corrective_findings')->where('tenant_id',$m->tenant_id)->where('submission_id',$sid)->value('id');
+        $this->assertNotNull($finding);
+        return [$m,$owner,$task,$qr,$q,$token,$sid,$finding];
+    }
+
+    public function test_followup_manual_repair_preserves_original_and_is_idempotent(): void
+    {
+        [$m,$owner,,,,$token,$sid,$finding]=$this->approvedAnomaly();
+        $ownerToken=$this->token($owner);$path=$this->path($owner,'/follow-ups/'.$finding);
+        $original=DB::table('inspection_submissions')->where('id',$sid)->value('answer_manifest');
+        $this->requestApi('GET',$path,$token)->assertOk()->assertJsonPath('data.can_repair',false);
+        $payload=['operation_id'=>(string)Str::uuid(),'note'=>'Replaced damaged component'];
+        $this->requestApi('POST',$path.'/repair',$token,$payload)->assertForbidden();
+        $this->requestApi('GET',$path,$ownerToken)->assertOk()->assertJsonPath('data.can_repair',true);
+        $this->requestApi('POST',$path.'/repair',$ownerToken,$payload)->assertOk()->assertJsonPath('data.status','closed')->assertJsonPath('data.resolution_method','manual');
+        $this->requestApi('POST',$path.'/repair',$ownerToken,$payload)->assertOk()->assertJsonPath('replayed',true);
+        $payload['operation_id']=(string)Str::uuid();
+        $this->requestApi('POST',$path.'/repair',$ownerToken,$payload)->assertStatus(409);
+        $this->assertSame($original,DB::table('inspection_submissions')->where('id',$sid)->value('answer_manifest'));
+        $this->assertDatabaseCount('inspection_finding_resolutions',1);
+        $this->assertDatabaseHas('inspection_finding_resolutions',['finding_id'=>$finding,'actor_id'=>$owner->user_id,'method'=>'manual']);
+        $this->assertSame(0,Artisan::call('inspectra:audit-api'));
+    }
+
+    public function test_followup_reinspection_closes_only_after_approved_matching_pass(): void
+    {
+        [$m,$owner,$task,$qr,$q,$token,$sid,$finding]=$this->approvedAnomaly();
+        $ownerToken=$this->token($owner);$path=$this->path($owner,'/follow-ups/'.$finding);
+        $payload=['operation_id'=>(string)Str::uuid(),'inspector_id'=>$m->user_id,'note'=>'Recheck repaired item'];
+        $recheck=$this->requestApi('POST',$path.'/reinspect',$ownerToken,$payload)->assertOk()->assertJsonPath('data.status','open')->json('data.recheck_task_id');
+        $this->assertNotSame($task->id,$recheck);
+        $this->requestApi('POST',$path.'/reinspect',$ownerToken,$payload)->assertOk()->assertJsonPath('replayed',true);
+        $payload['operation_id']=(string)Str::uuid();
+        $this->requestApi('POST',$path.'/reinspect',$ownerToken,$payload)->assertStatus(409);
+        $this->requestApi('GET',$this->path($m,'/tasks/'.$recheck),$token)->assertOk()->assertJsonPath('data.status','pending');
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $e=$this->requestApi('POST',$this->path($m,'/tasks/'.$recheck.'/start'),$token,$this->startPayload($qr))->assertOk()->json('data.execution_id');
+        $exec=$this->path($m,'/executions/'.$e);
+        $rev=$this->requestApi('GET',$exec,$token)->assertOk()->json('data.revision');
+        $rev=$this->requestApi('PUT',$exec.'/draft',$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'answers'=>[$q->id=>'pass']])->assertOk()->json('data.revision');
+        $new=$this->requestApi('POST',$exec.'/submit',$token,$this->startPayload($qr,['revision'=>$rev]))->assertOk()->json('data.submission_id');
+        $this->assertDatabaseHas('corrective_findings',['id'=>$finding,'status'=>'open']);
+        $this->asMember($owner);
+        app(\App\Services\InspectionSubmission::class)->review($recheck,$new,'approve',null);
+        $this->assertDatabaseHas('inspection_finding_resolutions',['finding_id'=>$finding,'method'=>'reinspection','recheck_submission_id'=>$new]);
+        $this->assertDatabaseHas('corrective_findings',['id'=>$finding,'status'=>'closed']);
+        $this->assertDatabaseCount('inspection_submissions',2);
+        $this->assertSame(0,app(\App\Services\InspectionReports::class)->fitness()['stats']['attention']);
+        $this->assertSame(1,app(\App\Services\InspectionReports::class)->fitness()['stats']['no_failed']);
+    }
+
+    public function test_followup_tenant_and_inspector_scope_and_inactive_assignment_denied(): void
+    {
+        [$m,$owner,,,,$token,,$finding]=$this->approvedAnomaly();
+        $other=TenantMembership::factory()->create(['tenant_id'=>$m->tenant_id,'role'=>'inspector']);
+        $otherToken=$this->token($other);$ownerToken=$this->token($owner);
+        $path=$this->path($owner,'/follow-ups/'.$finding);
+        $this->requestApi('GET',$path,$otherToken)->assertNotFound();
+        $this->requestApi('GET',$this->path($m,'/follow-ups/inspectors'),$token)->assertForbidden();
+        [, $outside]=$this->fixture();
+        $outsideToken=$this->token($outside);
+        $this->requestApi('GET',$this->path($outside,'/follow-ups/'.$finding),$outsideToken)->assertNotFound();
+        $this->requestApi('POST',$path.'/reinspect',$ownerToken,['operation_id'=>(string)Str::uuid(),'inspector_id'=>$outside->user_id,'note'=>'Invalid assignment'])->assertUnprocessable();
+        $this->assertDatabaseCount('inspection_rechecks',0);
+    }
+
+    public function test_followup_na_reinspection_keeps_anomaly_open(): void
+    {
+        [$m,$owner,,$qr,$q,$token,,$finding]=$this->approvedAnomaly();
+        $ownerToken=$this->token($owner);$path=$this->path($owner,'/follow-ups/'.$finding);
+        $recheck=$this->requestApi('POST',$path.'/reinspect',$ownerToken,['operation_id'=>(string)Str::uuid(),'inspector_id'=>$m->user_id,'note'=>'Check again'])->assertOk()->json('data.recheck_task_id');
+        $e=$this->requestApi('POST',$this->path($m,'/tasks/'.$recheck.'/start'),$token,$this->startPayload($qr))->assertOk()->json('data.execution_id');
+        $exec=$this->path($m,'/executions/'.$e);
+        $rev=$this->requestApi('GET',$exec,$token)->assertOk()->json('data.revision');
+        $rev=$this->requestApi('PUT',$exec.'/draft',$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'answers'=>[$q->id=>'na']])->assertOk()->json('data.revision');
+        $new=$this->requestApi('POST',$exec.'/submit',$token,$this->startPayload($qr,['revision'=>$rev]))->assertOk()->json('data.submission_id');
+        $this->asMember($owner);app(\App\Services\InspectionSubmission::class)->review($recheck,$new,'approve',null);
+        $this->assertDatabaseHas('corrective_findings',['id'=>$finding,'status'=>'open']);
+        $this->assertDatabaseCount('inspection_finding_resolutions',0);
+    }
+
+    public function test_followup_web_page_and_retired_navigation_are_not_accessible_as_legacy(): void
+    {
+        [$m,$owner,,,,,,$finding]=$this->approvedAnomaly();
+        $this->asMember($owner);
+        $this->get('/app/'.$owner->tenant_id.'/inspection-follow-ups')->assertOk()->assertSee('Condition');
+        $this->assertContains($this->get('/app/'.$owner->tenant_id.'/corrective-findings')->getStatusCode(),[403,404]);
+        $this->get('/app/'.$owner->tenant_id.'/kpi-dashboard')->assertForbidden();
+    }
+
+    public function test_inspection_report_pending_anomaly_only_enters_history_after_supervisor_approval(): void
+    {
+        [$m,$owner,$task,$qr,$q,,$token,$e,$path,$rev]=$this->started();
+        $rev=$this->requestApi('PUT',$path.'/draft',$token,['operation_id'=>(string)Str::uuid(),'revision'=>$rev,'answers'=>[$q->id=>'fail']])->assertOk()->json('data.revision');
+        $sid=$this->requestApi('POST',$path.'/submit',$token,$this->startPayload($qr,['revision'=>$rev]))->assertOk()->json('data.submission_id');
+        $this->asMember($owner);
+        $svc=app(\App\Services\InspectionReports::class);$asset=Asset::query()->findOrFail($task->asset_id);
+        config(['inspectra-public-qr.enabled'=>true]);
+        $qrSvc=app(AssetQrService::class);$qrSvc->setPublic($asset,true);$qrSvc->setPublicResults($asset,true);
+        $identity=\App\Models\AssetQrIdentity::query()->where('asset_id',$asset->id)->firstOrFail();
+        $proof=\App\Services\AssetQrPayload::proof($identity->id,$identity->token);
+        $stats=$svc->fitness();$this->assertSame(1,$stats['stats']['never']);$this->assertSame(0,$stats['stats']['attention']);
+        $this->assertSame(1,$stats['pending']['count']);$this->assertSame([],$svc->annualDocument('','',2026)['sections']);
+        $this->assertSame([],app(\App\Services\PublicAssetQr::class)->lookup($identity->id,$proof)['history']);
+        $supervisor=TenantMembership::factory()->create(['tenant_id'=>$owner->tenant_id,'role'=>'supervisor']);
+        $this->asMember($supervisor);app(\App\Services\InspectionSubmission::class)->review($task->id,$sid,'approve','Checked failed component');
+        $stats=$svc->fitness();$this->assertSame(1,$stats['stats']['attention']);$this->assertSame(0,$stats['pending']['count']);
+        $this->assertSame(1,$stats['rows'][0]['fail']);$this->assertSame(1,$stats['rows'][0]['open_findings']);
+        $this->assertSame('attention',app(\App\Services\PublicAssetQr::class)->lookup($identity->id,$proof)['history'][0]['result']);
+        $this->requestApi('GET',$this->path($m,'/assets/'.$asset->id.'/inspection-profile'),$token)
+            ->assertOk()->assertJsonPath('data.history.0.result','attention');
+    }
+
+    public function test_inspection_report_counts_unique_assets_and_keeps_repair_distinct_from_approved_result(): void
+    {
+        [$m,$owner,$task, , , ,$sid,$finding]=$this->approvedAnomaly();
+        $this->asMember($owner);$svc=app(\App\Services\InspectionReports::class);
+        $a=Asset::query()->findOrFail($task->asset_id);
+        Asset::create(['asset_type_id'=>$a->asset_type_id,'area_id'=>$a->area_id,'code'=>'SECOND','name'=>'Not inspected']);
+        $data=$svc->fitness($a->type->asset_category_id);
+        $this->assertSame(2,$data['stats']['total']);$this->assertSame(1,$data['stats']['attention']);$this->assertSame(1,$data['stats']['never']);
+        app(\App\Services\InspectionFollowUp::class)->markRepaired($finding,'Component replaced');
+        $data=$svc->fitness();$this->assertSame(1,$data['stats']['attention']);$this->assertSame(0,$data['rows'][0]['open_findings']);
+        $this->assertSame($sid,$data['rows'][0]['submission_id']);
+        $this->assertSame(1,array_column(app(\App\Services\HomeDashboard::class)->tenant()['metrics'],'value','key')['assets_attention']);
+    }
+
+    public function test_inspection_report_annual_grouped_print_and_real_excel_pdf(): void
+    {
+        [$m,$owner,$task, ,$question]=$this->approvedAnomaly();
+        $this->asMember($owner);$svc=app(\App\Services\InspectionReports::class);$asset=Asset::query()->findOrFail($task->asset_id);
+        $d=$svc->annualDocument('',$asset->code,2026);$this->assertCount(1,$d['sections']);
+        $s=$d['sections'][0];$this->assertContains($question->label,$s['headers']);
+        $this->assertStringContainsString($asset->code,$s['heading']);$this->assertSame('14/12/2026',$s['rows'][0][0]);
+        $this->assertSame(\App\Support\Ui\InspectionExecutionLabels::state('fail'),$s['rows'][0][1]);
+        $this->assertSame([], $svc->annualDocument('',$asset->code,2025)['sections']);
+        $this->get('/app/'.$owner->tenant_id.'/inspection-reports?asset='.$asset->id)->assertOk()->assertSee($asset->code);
+        $url='/app/'.$owner->tenant_id.'/inspection-report';$payload=['mode'=>'annual','asset_code'=>$asset->code,'year'=>2026,'category'=>''];
+        $this->post($url,$payload+['format'=>'print'])->assertOk()->assertSee($question->label)->assertSee($asset->code)->assertSee('14/12/2026')->assertHeader('Referrer-Policy','no-referrer');
+        $xlsx=$this->post($url,$payload+['format'=>'xlsx'])->assertOk()->assertHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringStartsWith("PK\x03\x04",$xlsx->getContent());$this->assertStringContainsString('inlineStr',$xlsx->getContent());
+        $pdf=$this->post($url,['mode'=>'unfit','format'=>'pdf','category'=>''])->assertOk()->assertHeader('Content-Type','application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4',$pdf->getContent());$this->assertStringContainsString('/MediaBox [0 0 842 595]',$pdf->getContent());
+        $this->assertStringContainsString('%%EOF',$pdf->getContent());
+    }
+
+    public function test_inspection_reports_deny_foreign_tenant_viewer_and_missing_export_entitlement(): void
+    {
+        [$m,$owner]=$this->taskFixture(false,10000000,['reports.xlsx']);
+        config(['inspectra-commercial.enforce'=>true]);
+        $this->asMember($owner);$url='/app/'.$owner->tenant_id.'/inspection-report';
+        $this->post($url,['mode'=>'unfit','format'=>'xlsx'])->assertForbidden();
+        $this->asMember($m);$this->post($url,['mode'=>'unfit','format'=>'pdf'])->assertForbidden();
+        $viewer=TenantMembership::factory()->create(['tenant_id'=>$owner->tenant_id,'role'=>'viewer']);
+        $this->asMember($viewer);$this->post($url,['mode'=>'unfit','format'=>'pdf'])->assertForbidden();
+        [, $outside]=$this->fixture('owner');$this->asMember($outside);
+        $this->post($url,['mode'=>'unfit','format'=>'pdf'])->assertForbidden();
+    }
+
+    public function test_offline_review_livewire_open_and_complete_without_selected_property_collision(): void
+    {
+        [$m,$owner,$task,$qr,$q]=$this->taskFixture();
+        $token=$this->token($m);$path=$this->path($m,'/field/offline');
+        $permit=$this->requestApi('POST',$path,$token,['request_id'=>(string)Str::uuid(),'kind'=>'inspection','task_id'=>$task->id])->assertOk()->json('data.id');
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 05:01:00','UTC'));
+        $this->requestApi('POST',$path.'/'.$permit.'/sync',$token,$this->offlinePayload($qr,[$q->id=>'fail']))->assertOk();
+        $this->asMember($owner);
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('app'));
+        \Filament\Facades\Filament::setTenant($owner->tenant);
+        \Livewire\Livewire::test(\App\Filament\Tenant\Pages\OfflineReview::class)
+            ->call('open',$permit)->assertSet('selected',$permit)->assertSee($q->label)
+            ->set('note','Evidence reviewed')->call('decide','accepted')->assertSee('Evidence reviewed');
+        $this->assertDatabaseHas('offline_field_reports',['id'=>$permit,'status'=>'accepted']);
+        $this->assertDatabaseCount('inspection_submissions',0);
+    }
+
+    public function test_inspection_table_writer_escapes_user_data_and_builds_paginated_documents(): void
+    {
+        $writer=app(\App\Services\InspectionTableWriter::class);
+        $doc=['title'=>'Report','company'=>'Example','period'=>'2026','summary'=>'One','disclaimer'=>'Approved record only',
+            'sections'=>[['heading'=>'APAR (A)','headers'=>['Date','Notes'],'rows'=>[['01/01/2026','=SUM(1,2) <tag>'],['02/01/2026',str_repeat('Long note (private) ',250)]]]]];
+        $xlsx=$writer->encode($doc,'xlsx');$this->assertStringContainsString('=SUM(1,2) &lt;tag&gt;',$xlsx);
+        $this->assertStringNotContainsString('<f>',$xlsx);
+        $pdf=$writer->encode($doc,'pdf');$this->assertStringContainsString('APAR \\(A\\)',$pdf);
+        $this->assertStringContainsString('xref',$pdf);
+    }
 }

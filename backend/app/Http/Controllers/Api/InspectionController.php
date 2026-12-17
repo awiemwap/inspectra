@@ -198,11 +198,13 @@ final class InspectionController
     }
     public function findings(Request $r): array
     {
+        \App\Services\LegacyInspectionModules::guard();
         $this->api()->authorize('findings.corrective');
         return $this->page($r,app(\App\Services\CorrectiveFindingRegistry::class)->query()->orderBy('corrective_findings.id'),fn($f)=>$this->findingData($f));
     }
     public function finding(string $tenant,string $finding): array
     {
+        \App\Services\LegacyInspectionModules::guard();
         $this->api()->authorize('findings.corrective');
         $data=app(\App\Services\CorrectiveFindingRegistry::class)->detail($finding);
         return ['data'=>$this->findingData($data['finding'])];
@@ -213,12 +215,14 @@ final class InspectionController
     }
     public function workOrders(): array
     {
+        \App\Services\LegacyInspectionModules::guard();
         $this->api()->authorize('work_orders.core');$this->api()->authorize('inspections.execute');
         $orders=app(\App\Services\GroupedWorkOrders::class)->listing();
         return ['data'=>array_map(fn($o)=>$this->workOrderData($o),$orders),'meta'=>['limit'=>100]];
     }
     public function workOrder(string $tenant,string $order): array
     {
+        \App\Services\LegacyInspectionModules::guard();
         $this->api()->authorize('work_orders.core');$this->api()->authorize('inspections.execute');
         $data=app(\App\Services\GroupedWorkOrders::class)->detail($order);
         return ['data'=>$this->workOrderData($data['order'])+['items'=>array_map(fn($i)=>['id'=>$i->id,'finding_id'=>$i->finding_id,'status'=>$i->status,'sla_state'=>$i->sla_state],$data['items'])]];

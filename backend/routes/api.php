@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\{AuthController,InspectionController,FieldController,OfflineController};
+use App\Http\Controllers\Api\{AuthController,InspectionController,FieldController,OfflineController,FollowUpController};
 use App\Http\Middleware\MobileBearer;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +44,11 @@ Route::prefix('v1')->name('inspectra.api.')->group(function(){
             Route::get('/executions/{execution}',[InspectionController::class,'showExecution'])->name('execution');
             Route::put('/executions/{execution}/draft',[InspectionController::class,'draft'])->name('draft');
             Route::put('/executions/{execution}/evidence/{question}',[InspectionController::class,'evidence'])->name('evidence');
+            Route::get('/follow-ups',[FollowUpController::class,'index'])->name('follow-ups');
+            Route::get('/follow-ups/inspectors',[FollowUpController::class,'inspectors'])->name('follow-ups.inspectors');
+            Route::get('/follow-ups/{finding}',[FollowUpController::class,'show'])->name('follow-ups.show');
+            Route::post('/follow-ups/{finding}/repair',[FollowUpController::class,'repair'])->name('follow-ups.repair');
+            Route::post('/follow-ups/{finding}/reinspect',[FollowUpController::class,'reinspect'])->name('follow-ups.reinspect');
             Route::get('/findings',[InspectionController::class,'findings'])->name('findings');
             Route::get('/findings/{finding}',[InspectionController::class,'finding'])->name('finding');
             Route::get('/work-orders',[InspectionController::class,'workOrders'])->name('work-orders');

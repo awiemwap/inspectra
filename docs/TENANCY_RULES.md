@@ -1,3 +1,10 @@
+# Current tenant rules — v0.17.1
+Fresh membership, active tenant, role and commercial plan lifecycle for scoped queries/writes; plan does not replace RBAC. API token bound one tenant. Basic mobile profile assets.core + assets.view, history additionally inspections.execute. Public QR separate consent. Offline permits and evidence bound to tenant/user/membership, check again at sync and review; CSV/bulk public QR scoped. Do not auto-map/enable commercial enforcement. Historical tenant counts stale until audited.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # Tenancy — new commercial design
 Existing TenantContext, TenantScope and BelongsToTenant; TenantPermissions checks authenticated user, fresh active membership/tenant. Separate /admin and /app/{tenant}; admin manages commercial metadata, no default operational data access. Tenant status separate from subscription.
 - Provision verified session user only; unique slug, atomic owner membership/trial, idempotency and DB uniqueness; no client-selected tenant or role. Do not auto-attach existing account/tenant without verified authorization.

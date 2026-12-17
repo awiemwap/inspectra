@@ -1,6 +1,12 @@
 <x-filament-panels::page>
  <h2>{{ $snapshot['title'] }} — {{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.revision') }} {{ \App\Support\Ui\LocaleFormat::numeric($submission->revision,0) }}</h2>
  <p>{{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.score') }} {{ ($summary['score'] ?? null) === null ? __('inspection-execution.not_scored') : \App\Support\Ui\LocaleFormat::percent($summary['score']) }} · {{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.pass') }}: {{ \App\Support\Ui\LocaleFormat::numeric($summary['pass'],0) }} · {{ \App\Support\Ui\TranslationMonitor::translate('inspection-execution.fail') }}: {{ \App\Support\Ui\LocaleFormat::numeric($summary['fail'],0) }} · N/A: {{ \App\Support\Ui\LocaleFormat::numeric($summary['na'],0) }}</p>
+ @if(($summary['fail'] ?? 0)>0)
+ <div class="rounded-lg border border-danger-400 bg-danger-50 p-4 dark:bg-gray-900">
+   <p class="font-semibold text-danger-700 dark:text-danger-400">{{ __('asset-report.review_anomaly') }}</p>
+   <p class="text-sm">{{ __('asset-report.review_help') }}</p>
+ </div>
+ @endif
  @foreach($snapshot['questions'] as $q)
  <section class="rounded border p-3"><h3>{{ $q['label'] }}</h3>
  @php($v=$answers[$q['id']]??null)

@@ -22,7 +22,7 @@ final class BulkFindingPage extends Page
     public array $plan=[];
     public bool $confirmed=false;
     public function mount(): void
-    {
+    {\App\Services\LegacyInspectionModules::guard();
         app(TenantPermissions::class)->authorize('inspections.verify');
         $ids=request()->query('ids','');
         abort_unless(is_string($ids)&&strlen($ids)<=2700,422);
@@ -50,4 +50,6 @@ final class BulkFindingPage extends Page
         app(BulkFindingPlanning::class)->preview(array_column($this->rows,'id'));
         return [];
     }
+
+ public function hydrate(): void {\App\Services\LegacyInspectionModules::guard();}
 }

@@ -72,6 +72,10 @@ final class HomeDashboard
                         ])->all();
                 }
             }
+            if (app(InspectionReports::class)->canView()) {
+                $fitness=app(InspectionReports::class)->fitness('',1,false,true);
+                $metrics[]=$this->metric('assets_attention',__('asset-report.attention'),$fitness['stats']['attention'],'heroicon-o-exclamation-triangle','danger');
+            }
             if (app(\App\Services\Saas\OwnerMembers::class)->canAccess()) {
                 $metrics[]=$this->metric('members',__('dashboard.active_members'),TenantMembership::query()->where('tenant_id',$tenant)->where('status','active')->count(),'heroicon-o-users');
             }

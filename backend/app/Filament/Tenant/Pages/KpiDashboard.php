@@ -37,7 +37,7 @@ final class KpiDashboard extends Page
 
     public static function canAccess(): bool
     {
-        return app(DashboardKpi::class)->canView();
+        return \App\Services\LegacyInspectionModules::available() && app(DashboardKpi::class)->canView();
     }
 
     public static function getNavigationLabel(): string
@@ -52,6 +52,7 @@ final class KpiDashboard extends Page
 
     private function identity(): string
     {
+        abort_unless(\App\Services\LegacyInspectionModules::available(),403);
         return auth()->id().':'.app(DashboardKpi::class)->authorize();
     }
 

@@ -1,3 +1,10 @@
+# Current product — v0.17.1
+Multi-tenant safety asset inspection/patrol SaaS with Laravel 13/Filament 5 web and Flutter Android. Includes corrective findings/work order, role dashboards/exports, SaaS plan/trial and quota, user invites, outbox, manual billing, QR public history and mobile signed-in profile, biometrics, patrol, FCM/marquee and offline evidence review. Development accepted, not commercial-certified. See CHECKPOINT.md for verified status and limits.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # Product overview — active commercial plan
 INSPECTRA: Integrated Safety Inspection & Corrective Action Management; scalable, secure, configurable, modular B2B recurring-revenue SaaS with minimal manual administration. Offices, factories, hotels, hospitals, warehouses. Shared database, separate platform/tenant panels, future one mobile app for authorized memberships. Safety categories APAR, hydrant, sprinkler, fire alarm, patrol; configurable asset templates support safety categories, not a claim that every dedicated module exists. Maintenance/incidents and broader life safety future scope.
 Existing: tenancy, locations (site/building/floor/area), assets/dynamic attributes, QR identity, immutable published templates, recurring/manual scheduling, assigned execution, draft/evidence/GPS/QR, independent review, risk/action planning, WO/SLA/verification, limited Finding Analytics/CSV, v0.8.1 themes/branding/preferences/localization.

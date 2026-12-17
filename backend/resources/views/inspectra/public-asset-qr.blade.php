@@ -62,7 +62,7 @@
                                         default => __('core.public_qr_result_unavailable'),
                                     };
                                     @endphp
-                                    <span class="qr-public-state qr-public-result-{{ $row['result'] }}">{{ $resultLabel }}</span>
+                                    <span class="qr-public-state qr-public-result-{{ $row['result'] }}">{{ __('core.public_qr_approved') }} · {{ $resultLabel }}</span>
                                 @else
                                     <span class="qr-public-state">{{ __('core.public_qr_approved') }}</span>
                                 @endif

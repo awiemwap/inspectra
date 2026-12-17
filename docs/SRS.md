@@ -1,3 +1,10 @@
+# Current requirements status — v0.17.1
+Core web, corrective work, reporting, SaaS entitlements/quotas, self-registration/trial/invites, notifications/manual billing, API/mobile APAR/patrol/push/offline evidence and online asset profile implemented. See CHECKPOINT.md. Historical proposed requirements below may now be implemented; actual source authoritative. Official offline reconciliation, automatic payment gateway/recurring debit, iOS and advanced modules not claimed delivered. Release gates PRODUCTION_READINESS.md.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # Commercial software requirements — planned additions
 Original FR01–FR10 retained historically; additional acceptance contracts below. New functionality planned, not implemented.
 

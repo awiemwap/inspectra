@@ -22,13 +22,13 @@ final class CorrectiveFindingResource extends Resource {
  public static function getModelLabel(): string{return __('work-orders.finding');}
  public static function getPluralModelLabel(): string{return __('findings.finding_registry');}
  public static function canAccess(): bool{return static::canViewAny();}
- public static function canViewAny(): bool{return app(TenantPermissions::class)->allows('templates.view');}
+ public static function canViewAny(): bool{return \App\Services\LegacyInspectionModules::available()&&app(TenantPermissions::class)->allows('templates.view');}
  public static function canView(Model $record): bool{return static::canViewAny()&&static::getEloquentQuery()->where('corrective_findings.id',$record->id)->exists();}
  public static function canCreate(): bool{return false;}
  public static function canEdit(Model $record): bool{return false;}
  public static function canDelete(Model $record): bool{return false;}
  public static function canDeleteAny(): bool{return false;}
- public static function getEloquentQuery(): Builder{return app(CorrectiveFindingRegistry::class)->query();}
+ public static function getEloquentQuery(): Builder{\App\Services\LegacyInspectionModules::guard();return app(CorrectiveFindingRegistry::class)->query();}
  public static function table(Table $table): Table{return $table->columns([
  TextColumn::make('asset_code')->label(__('findings.asset_code'))->searchable(query:fn(Builder $query,string $search)=>$query->where('a.code','like','%'.$search.'%')),
  TextColumn::make('asset_name')->label(__('findings.asset_name'))->searchable(query:fn(Builder $query,string $search)=>$query->where('a.name','like','%'.$search.'%')),

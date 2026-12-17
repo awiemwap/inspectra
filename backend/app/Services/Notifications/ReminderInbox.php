@@ -76,6 +76,7 @@ final class ReminderInbox
                 ->when($escalated, fn ($q) => $q->where(fn ($x) => $x->whereNull('t.assigned_user_id')->orWhere('t.assigned_user_id','<>',$row->user_id)), fn ($q) => $q->where('t.assigned_user_id',$row->user_id))
                 ->where('t.due_at', $row->due_at)->select('a.code as reference');
         } elseif (in_array($row->kind,['work_order_overdue','work_order_escalated'],true)) {
+            if (!\App\Services\LegacyInspectionModules::available()) return null;
             if (!$policy['features']['work_orders.sla'] || !$policy['features']['inspections.execute']) return null;
             $q = DB::table('work_order_items as i')->join('work_orders as o', function ($j) {
                 $j->on('o.tenant_id', '=', 'i.tenant_id')->on('o.id', '=', 'i.work_order_id');
@@ -150,7 +151,7 @@ final class ReminderInbox
                     $count += $this->escalate($tenant,'inspection_escalated',$task->id,$task->due_at,$task->assigned_user_id===null?null:(int)$task->assigned_user_id,$policy,$now);
                 }
             }
-            if ($policy['features']['work_orders.sla'] && $policy['features']['inspections.execute']) {
+            if (\App\Services\LegacyInspectionModules::available() && $policy['features']['work_orders.sla'] && $policy['features']['inspections.execute']) {
                 $query = DB::table('work_order_items as i')->join('work_orders as o', function ($j) {
                     $j->on('o.tenant_id', '=', 'i.tenant_id')->on('o.id', '=', 'i.work_order_id');
                 })->where('i.tenant_id', $tenant)->whereIn('o.status', ['assigned', 'in_progress'])

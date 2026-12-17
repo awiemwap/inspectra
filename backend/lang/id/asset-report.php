@@ -1,0 +1,23 @@
+<?php
+return [
+    'title'=>'Kelayakan aset & laporan inspeksi',
+    'scope_help'=>'Pilih kategori APAR untuk statistik khusus APAR. Satu aset dihitung sekali berdasarkan pemeriksaan terakhir yang disetujui.',
+    'active_total'=>'Total aset aktif','attention'=>'Tidak layak / perlu perhatian','no_failed'=>'Tidak ada butir gagal',
+    'unknown'=>'Belum dapat dinilai','never'=>'Belum ada inspeksi disetujui','not_scored'=>'Tidak dinilai','unavailable'=>'Hasil tidak tersedia',
+    'pending_title'=>'Anomali menunggu persetujuan','pending_help'=>'Belum masuk riwayat resmi atau statistik hasil disetujui. Supervisor atau Owner meninjau hasil pemeriksaan.',
+    'pending_limit'=>'Menampilkan 50 tugas pertama; buka tugas inspeksi untuk daftar lengkap.',
+    'unfit_title'=>'LAPORAN ASET TIDAK LAYAK / PERLU PERHATIAN','annual_title'=>'LAPORAN INSPEKSI TAHUNAN',
+    'code'=>'Kode aset','asset'=>'Aset','type'=>'Jenis aset','location'=>'Lokasi','date'=>'Tanggal pemeriksaan',
+    'failed_items'=>'Butir gagal','open_findings'=>'Temuan terbuka','notes'=>'Catatan / Temuan','result'=>'Hasil disetujui',
+    'detail'=>'Detail','year'=>'Tahun kalender','asset_code_optional'=>'Kode aset (kosong = semua aset kategori)',
+    'annual_help'=>'Pilih tahun dan masukkan kode APAR untuk mencetak satu aset, atau kosongkan untuk mencetak seluruh kategori. Kolom mengikuti checklist asli.',
+    'history_count'=>':count inspeksi disetujui','year_period'=>'Periode Januari – Desember :year',
+    'export_summary'=>'Total aset aktif: :total | Perlu perhatian: :attention | Belum dapat dinilai: :unknown',
+    'disclaimer'=>'Status berdasarkan hasil inspeksi terakhir yang disetujui, bukan sertifikat kelayakan atau kondisi aktual. Anomali yang masih menunggu review dihitung terpisah.',
+    'history_disclaimer'=>'Hanya inspeksi resmi yang sudah disetujui. Lokasi mengikuti data master saat laporan dibuat. Bukti offline yang belum direkonsiliasi, foto dan tanda tangan tidak dicetak.',
+    'repair_help'=>'Pencatatan perbaikan tidak mengganti hasil pemeriksaan terakhir. Lakukan inspeksi ulang yang sesuai dan disetujui untuk memperbarui hasil.',
+    'review_anomaly'=>'Ditemukan ketidaksesuaian pada hasil inspeksi.',
+    'review_help'=>'Persetujuan berarti hasil pemeriksaan diterima sebagai catatan resmi, bukan menyatakan aset layak. Temuan akan masuk tindak lanjut dan riwayat yang disetujui.',
+    'print'=>'Pratinjau / cetak','excel'=>'Excel (.xlsx)','pdf'=>'PDF','empty'=>'Tidak ada data dalam cakupan ini.',
+    'page'=>'Halaman :page','limit'=>'Laporan terlalu besar. Persempit kategori atau pilih satu aset.',
+];

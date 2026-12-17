@@ -66,7 +66,7 @@ final class InspectionSubmission {
    $task=InspectionTask::query()->lockForUpdate()->findOrFail($taskId);$e=InspectionExecution::query()->where('task_id',$taskId)->lockForUpdate()->firstOrFail();$data=$this->reviewData($taskId);abort_unless($data['submission']->id===$submissionId,409);
    DB::table('inspection_reviews')->insert(['id'=>(string)Str::ulid(),'tenant_id'=>$e->tenant_id,'submission_id'=>$submissionId,'reviewer_id'=>auth()->id(),'decision'=>$decision,'notes'=>$notes?:null,'reviewed_at'=>now('UTC')]);
    $this->transition($task,$e,'submitted',$decision==='approve'?'completed':'in_progress',$decision==='return'?['submitted_at'=>null]:[]);
-   if($decision==='approve')app(CorrectiveFindingFoundation::class)->synchronize($taskId);
+   if($decision==='approve'){app(CorrectiveFindingFoundation::class)->synchronize($taskId);app(InspectionFollowUp::class)->afterApproval($taskId,$submissionId);}
   },3);
  }
 }

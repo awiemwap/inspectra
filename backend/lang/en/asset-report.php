@@ -1,0 +1,23 @@
+<?php
+return [
+    'title'=>'Asset condition & inspection reports',
+    'scope_help'=>'Select the extinguisher category for extinguisher statistics. Each asset is counted once based on its latest approved inspection.',
+    'active_total'=>'Active assets','attention'=>'Unsatisfactory / needs attention','no_failed'=>'No failed items',
+    'unknown'=>'Not yet assessable','never'=>'No approved inspection','not_scored'=>'Not scored','unavailable'=>'Result unavailable',
+    'pending_title'=>'Anomalies awaiting approval','pending_help'=>'Not yet included in official history or approved statistics. Supervisor or Owner reviews the inspection result.',
+    'pending_limit'=>'Showing the first 50 tasks; open inspection tasks for the complete list.',
+    'unfit_title'=>'UNSATISFACTORY ASSET REPORT','annual_title'=>'ANNUAL INSPECTION REPORT',
+    'code'=>'Asset code','asset'=>'Asset','type'=>'Asset type','location'=>'Location','date'=>'Inspection date',
+    'failed_items'=>'Failed items','open_findings'=>'Open findings','notes'=>'Notes / Findings','result'=>'Approved result',
+    'detail'=>'Details','year'=>'Calendar year','asset_code_optional'=>'Asset code (blank = all assets in category)',
+    'annual_help'=>'Select a year and enter an extinguisher code for one asset, or leave blank for the entire category. Columns follow the original checklist.',
+    'history_count'=>':count approved inspections','year_period'=>'Period January – December :year',
+    'export_summary'=>'Active assets: :total | Needs attention: :attention | Not assessable: :unknown',
+    'disclaimer'=>'Status reflects the latest approved inspection, not a fitness certificate or current physical condition. Pending anomalous reviews are counted separately.',
+    'history_disclaimer'=>'Official approved inspections only. Location follows current master data. Unreconciled offline evidence, photos and signatures are not printed.',
+    'repair_help'=>'Repair records do not replace the last inspection result. A conforming approved reinspection updates the result.',
+    'review_anomaly'=>'Nonconformities were found in this inspection.',
+    'review_help'=>'Approval accepts the inspection as an official record, not a finding of fitness. Anomalies enter follow-up and approved history.',
+    'print'=>'Preview / print','excel'=>'Excel (.xlsx)','pdf'=>'PDF','empty'=>'No records in this scope.',
+    'page'=>'Page :page','limit'=>'The report is too large. Narrow the category or select one asset.',
+];

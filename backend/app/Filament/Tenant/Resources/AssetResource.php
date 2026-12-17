@@ -22,6 +22,9 @@ class AssetResource extends AssetBaseResource {
             \Filament\Tables\Columns\TextColumn::make('qr_status')->label(__('core.qr_status'))->state(fn ($record) => \App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->first()?->revoked_at ? __('core.revoked') : (\App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->exists() ? __('core.generated') : __('core.not_generated'))),
         ])->recordActions([\Filament\Actions\ActionGroup::make([
             \Filament\Actions\EditAction::make(),
+            \Filament\Actions\Action::make('annualInspectionReport')->label(__('asset-report.annual_title'))->icon('heroicon-o-document-text')
+                ->visible(fn()=>\App\Filament\Tenant\Pages\InspectionReportsPage::canAccess())
+                ->url(fn($record)=>\App\Filament\Tenant\Pages\InspectionReportsPage::getUrl(['asset'=>$record->id])),
             \Filament\Actions\Action::make('generateQr')->label(__('core.generate_qr'))->icon('heroicon-o-qr-code')->visible(fn ($record) => $manage() && $record->is_active && !\App\Models\AssetQrIdentity::query()->where('asset_id',$record->id)->whereNotNull('revoked_at')->exists())->action(function ($record) {
                 app(\App\Services\AssetQrService::class)->issue($record);
                 \Filament\Notifications\Notification::make()->title(__('core.qr_ready'))->success()->send();

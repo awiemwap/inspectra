@@ -1,3 +1,10 @@
+# Current status — v0.17.1
+Self-service email verification and trial provisioning implemented v0.11; secure invitations added v0.12. Actual switches and mail/plan settings must be verified. Historical planned requirements below do not reflect current status.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

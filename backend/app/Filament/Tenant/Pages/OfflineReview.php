@@ -37,8 +37,8 @@ final class OfflineReview extends Page {
         $rows=$this->rows()->join('users','users.id','=','offline_field_reports.user_id')
             ->orderByRaw("CASE WHEN offline_field_reports.status = 'pending_review' THEN 0 ELSE 1 END")->orderByDesc('received_at')->limit(100)
             ->get(['offline_field_reports.id','offline_field_reports.kind','offline_field_reports.status','offline_field_reports.received_at','users.name']);
-        $selected=$this->selected?$this->rows()->where('offline_field_reports.id',$this->selected)->first():null;
-        $report=$selected?json_decode($selected->report,true,64,JSON_THROW_ON_ERROR):null;
-        return compact('rows','selected','report','pending');
+        $selectedReport=$this->selected?$this->rows()->where('offline_field_reports.id',$this->selected)->first():null;
+        $report=$selectedReport?json_decode($selectedReport->report,true,64,JSON_THROW_ON_ERROR):null;
+        return compact('rows','selectedReport','report','pending');
     }
 }

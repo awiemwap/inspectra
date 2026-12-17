@@ -1,3 +1,10 @@
+# Source inventory — v0.17.1 checkpoint
+Cumulative retained 824-file candidate plus final test-only hotfix and refreshed docs. Current release manifests v0.17.1-checkpoint-files.sha256 and v0.17.1-checkpoint-full.sha256 record exact bytes; former for minimal overlay, latter archive excludes itself. Older candidate checksums historical. Actual local generated native config, Git and secrets omitted; preserve verified local changes. See CHECKPOINT.md.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # INSPECTRA — active v0.10.0-alpha.2 checkpoint (13 December 2026 WIB)
 
 **Alpha.1 local acceptance:** Product Owner reported 466 automated tests, 24/24 UAT and all audits PASS. User-reported evidence, no exact assertion count, logs, MariaDB race timings or Git state provided. Prior 437-test v0.9.0 corrected baseline remains required. Verify accepted alpha.1 Git checkpoint before applying alpha.2.

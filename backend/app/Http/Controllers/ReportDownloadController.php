@@ -17,6 +17,7 @@ final class ReportDownloadController
 {
     public function __invoke(Request $request, string $tenant): Response
     {
+        \App\Services\LegacyInspectionModules::guard();
         $context = app(TenantContext::class);
         $context->clear();
 

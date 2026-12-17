@@ -11,6 +11,7 @@ import 'field_client.dart';
 import 'field_panel.dart';
 import 'offline_client.dart';
 import 'offline_page.dart';
+import 'follow_up.dart';
 
 class HomePage extends StatefulWidget {
   final Session session;
@@ -44,15 +45,10 @@ class _HomePageState extends State<HomePage>{
   void apar() {
     Navigator.push(context,MaterialPageRoute(builder:(_)=>AparPage(session:widget.session)));
   }
-  void orders() {
-    Navigator.push(context,MaterialPageRoute(builder:(c)=>Scaffold(
-      appBar:AppBar(title:Text(tr(c,'Perintah kerja','Work orders'))),
-      body:RecordList(session:widget.session,kind:'work-orders'))));
-  }
   @override
   Widget build(BuildContext context){
     final s=widget.session,tenant=object(s.profile!['tenant']),user=object(s.profile!['user']);
-    final names=[tr(context,'Beranda','Home'),tr(context,'Aset','Assets'),tr(context,'Temuan','Findings'),tr(context,'Profil','Profile')];
+    final names=[tr(context,'Beranda','Home'),tr(context,'Aset','Assets'),tr(context,'Anomali','Anomalies'),tr(context,'Profil','Profile')];
     return Scaffold(
       appBar:AppBar(toolbarHeight:66,title:Row(children:[
         const BrandMark(size:37,inverse:true),const SizedBox(width:10),
@@ -71,7 +67,7 @@ class _HomePageState extends State<HomePage>{
         Expanded(child:switch(selected){
         0=>TaskList(key:const ValueKey('tasks'),session:s,user:string(user['name']),
           onScan:scanning?null:scanFromHome,onAssets:()=>setState(()=>selected=1),
-          onFindings:()=>setState(()=>selected=2),onOrders:orders,onApar:apar,fieldPanel:Column(children:[
+          onFindings:()=>setState(()=>selected=2),onApar:apar,fieldPanel:Column(children:[
             FieldPanel(client:field),
             if(offline!=null)ListenableBuilder(listenable:offline!,builder:(context,_)=>Card(child:ListTile(
                 leading:const IconTile(Icons.cloud_off,size:50,color:Corporate.blue),
@@ -80,8 +76,8 @@ class _HomePageState extends State<HomePage>{
                 trailing:const Icon(Icons.chevron_right),
                 onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>OfflinePage(client:offline!)))))),
           ])),
-        1=>RecordList(key:const ValueKey('assets'),session:s,kind:'assets'),
-        2=>RecordList(key:const ValueKey('findings'),session:s,kind:'findings'),
+        1=>RecordList(key:const ValueKey('assets'),session:s),
+        2=>FollowUpPage(key:const ValueKey('follow-ups'),session:s),
         _=>ProfilePage(session:s,onLogout:widget.onLogout),
       }),])),
       bottomNavigationBar:NavigationBar(selectedIndex:selected,onDestinationSelected:(i)=>setState(()=>selected=i),
@@ -99,11 +95,11 @@ class TaskList extends StatefulWidget{
   final Session session;
   final String user;
   final VoidCallback? onScan;
-  final VoidCallback onAssets,onFindings,onOrders;
+  final VoidCallback onAssets,onFindings;
   final VoidCallback? onApar;
   final Widget? fieldPanel;
   const TaskList({super.key,required this.session,required this.user,
-    required this.onScan,required this.onAssets,required this.onFindings,required this.onOrders,this.onApar,this.fieldPanel});
+    required this.onScan,required this.onAssets,required this.onFindings,this.onApar,this.fieldPanel});
   @override
   State<TaskList> createState()=>_TaskListState();
 }
@@ -162,8 +158,7 @@ class _TaskListState extends State<TaskList>{
       return Wrap(spacing:10,runSpacing:10,children:[
         SizedBox(width:width,child:ActionTile(icon:Icons.qr_code_scanner,label:tr(context,'Pindai QR','Scan QR'),onTap:widget.onScan)),
         SizedBox(width:width,child:ActionTile(icon:Icons.inventory_2_outlined,label:tr(context,'Manajemen aset','Asset registry'),onTap:widget.onAssets)),
-        SizedBox(width:width,child:ActionTile(icon:Icons.flag_outlined,label:tr(context,'Temuan','Findings'),color:Corporate.amber,onTap:widget.onFindings)),
-        SizedBox(width:width,child:ActionTile(icon:Icons.build_circle_outlined,label:tr(context,'Perintah kerja','Work orders'),color:Corporate.green,onTap:widget.onOrders)),
+        SizedBox(width:width,child:ActionTile(icon:Icons.flag_outlined,label:tr(context,'Anomali','Anomalies'),color:Corporate.amber,onTap:widget.onFindings)),
       ]);
     }),
     SectionTitle(tr(context,'Tugas saya','My tasks')),
@@ -224,8 +219,8 @@ class ErrorBox extends StatelessWidget{
 }
 
 class RecordList extends StatefulWidget {
-  final Session session;final String kind;
-  const RecordList({super.key,required this.session,required this.kind});
+  final Session session;
+  const RecordList({super.key,required this.session});
   @override
   State<RecordList> createState()=>_RecordListState();
 }
@@ -234,13 +229,11 @@ class _RecordListState extends State<RecordList>{
   bool busy=false,more=false;
   int page=1;
   Object? error;
-  String get path=>'${widget.session.tenantPath}/${widget.kind}';
-  bool get assets=>widget.kind=='assets';
-  bool get orders=>widget.kind=='work-orders';
+  String get path=>'${widget.session.tenantPath}/assets';
   String search='';
-  IconData get listIcon=>assets?Icons.inventory_2_outlined:orders?Icons.build_outlined:Icons.flag_outlined;
-  String titleOf(Json r)=>string(assets?r['name']:orders?r['title']:r['asset_name']);
-  String codeOf(Json r)=>string(assets?r['code']:orders?r['number']:r['asset_code']);
+  IconData get listIcon=>Icons.inventory_2_outlined;
+  String titleOf(Json r)=>string(r['name']);
+  String codeOf(Json r)=>string(r['code']);
   List<Json> get visibleRows=>rows.where((r)=>'${titleOf(r)} ${codeOf(r)}'.toLowerCase().contains(search.trim().toLowerCase())).toList();
   @override
   void initState(){super.initState();load();}
@@ -249,13 +242,13 @@ class _RecordListState extends State<RecordList>{
     setState((){busy=true;error=null;if(!append){rows=[];page=1;more=false;}});
     try{
       final next=append?page+1:1;
-      final r=await widget.session.api.request('GET',path,query:orders?null:{'page':'$next','per_page':'25'});
-      if(mounted)setState((){rows=[...rows,...objects(r['data'])];page=next;more=!orders&&object(r['meta'])['has_more']==true;});
+      final r=await widget.session.api.request('GET',path,query:{'page':'$next','per_page':'25'});
+      if(mounted)setState((){rows=[...rows,...objects(r['data'])];page=next;more=object(r['meta'])['has_more']==true;});
     }catch(e){if(mounted)setState(()=>error=e);}finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> detail(String recordId)async{
     if(!mounted)return;
-    await Navigator.push(context,MaterialPageRoute(builder:(_)=>assets?AssetProfilePage(session:widget.session,assetId:recordId):DetailPage(session:widget.session,kind:widget.kind,recordId:recordId)));
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>AssetProfilePage(session:widget.session,assetId:recordId)));
   }
   Future<void> scan()async{
     final qr=await scanQr(context,widget.session.api.base);
@@ -271,20 +264,20 @@ class _RecordListState extends State<RecordList>{
     physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),children:[
     BluePanel(child:Row(children:[
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(assets?tr(context,'Manajemen aset','Asset registry'):orders?tr(context,'Perintah kerja','Work orders'):tr(context,'Temuan pemeriksaan','Inspection findings'),
+        Text(tr(context,'Manajemen aset','Asset registry'),
           style:const TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:Colors.white)),
-        const SizedBox(height:6),Text(orders?tr(context,'Hanya baca • maksimal 100','Read only • up to 100'):tr(context,'Data organisasi Anda','Your organization records'),
+        const SizedBox(height:6),Text(tr(context,'Data organisasi Anda','Your organization records'),
           style:const TextStyle(color:Color(0xffdbe9ff))),
       ])),
       const SizedBox(width:10),
       Container(width:58,height:58,decoration:BoxDecoration(color:Colors.white.withAlpha(30),borderRadius:BorderRadius.circular(16)),
         child:Icon(listIcon,size:30,color:Colors.white)),
     ])),
-    if(assets)...[
+    ...[
       const SizedBox(height:12),
       FilledButton.icon(onPressed:busy?null:scan,icon:const Icon(Icons.qr_code_scanner),label:Text(tr(context,'Pindai QR aset','Scan asset QR'))),
     ],
-    SectionTitle(assets?tr(context,'Daftar aset','Assets'):orders?tr(context,'Daftar perintah kerja','Work orders'):tr(context,'Daftar temuan','Findings'),
+    SectionTitle(tr(context,'Daftar aset','Assets'),
       subtitle:'${tr(context,'Data dimuat','Loaded records')}: ${rows.length}'),
     TextField(onChanged:(v)=>setState(()=>search=v),decoration:InputDecoration(
       labelText:tr(context,'Cari data yang dimuat','Search loaded records'),prefixIcon:const Icon(Icons.search))),
@@ -295,72 +288,13 @@ class _RecordListState extends State<RecordList>{
       rows.isEmpty?tr(context,'Belum ada data.','No records.'):tr(context,'Tidak ada hasil pada data yang dimuat.','No matches in loaded records.')),
     for(final r in visibleRows)Card(child:ListTile(
       contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:8),
-      leading:IconTile(listIcon,color:orders?Corporate.green:assets?Corporate.blue:Corporate.amber,size:46),
+      leading:IconTile(listIcon,color:Corporate.blue,size:46),
       title:Text(titleOf(r),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700)),
       subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const SizedBox(height:3),Text(codeOf(r),style:const TextStyle(color:Corporate.muted)),
-        if(!assets&&r['status']!=null)...[const SizedBox(height:7),StatusPill.code(context,string(r['status']))],
       ]),trailing:const Icon(Icons.chevron_right,color:Corporate.muted),onTap:()=>detail(id(r['id'])))),
     if(more)OutlinedButton.icon(onPressed:busy?null:()=>load(append:true),icon:const Icon(Icons.expand_more),label:Text(tr(context,'Muat lagi','Load more'))),
   ]));
-}
-
-class DetailPage extends StatefulWidget{
-  final Session session;final String kind,recordId;
-  const DetailPage({super.key,required this.session,required this.kind,required this.recordId});
-  @override
-  State<DetailPage> createState()=>_DetailPageState();
-}
-class _DetailPageState extends State<DetailPage>{
-  Json? data;Object? error;bool busy=false;
-  @override
-  void initState(){super.initState();load();}
-  Future<void> load()async{
-    setState((){busy=true;error=null;});
-    try{final r=await widget.session.api.data('GET','${widget.session.tenantPath}/${widget.kind}/${id(widget.recordId)}');if(mounted)setState(()=>data=r);}
-    catch(e){if(mounted)setState(()=>error=e);}finally{if(mounted)setState(()=>busy=false);}
-  }
-  @override
-  Widget build(BuildContext context){
-    final r=data??{};
-    final fields=<String,dynamic>{
-      tr(context,'Kode','Code'):r['code']??r['asset_code']??r['number'],
-      tr(context,'Nama','Name'):r['name']??r['asset_name']??r['title'],
-      tr(context,'Status','Status'):r['status']==null?null:statusText(context,string(r['status'])),
-      tr(context,'Prioritas','Priority'):r['priority']==null?null:statusText(context,string(r['priority'])),
-      tr(context,'Keparahan','Severity'):r['severity']==null?null:statusText(context,string(r['severity'])),
-      tr(context,'Dibuka (UTC)','Opened (UTC)'):r['opened_at'],
-      tr(context,'Aktif','Active'):r['active']==null?null:(r['active']==true?tr(context,'Ya','Yes'):tr(context,'Tidak','No'))
-    };
-    final icons=[Icons.tag,Icons.label_outline,Icons.info_outline,Icons.bolt_outlined,Icons.flag_outlined,Icons.calendar_today_outlined,Icons.toggle_on_outlined];
-    return Scaffold(appBar:AppBar(title:Text(tr(context,'Rincian','Details'))),
-      body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      if(busy)const LinearProgressIndicator(),
-      if(error!=null)ErrorBox(error:error!,onRetry:load),
-      if(data!=null)...[
-        BluePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const BrandMark(size:50,inverse:true),const SizedBox(height:12),
-          Text(string(r['name']??r['asset_name']??r['title']),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w800,color:Colors.white)),
-          const SizedBox(height:6),Text(string(r['code']??r['asset_code']??r['number']),style:const TextStyle(color:Color(0xffdce9ff),fontWeight:FontWeight.w600)),
-        ])),
-        SectionTitle(tr(context,'Informasi','Information')),
-        Card(child:Column(children:[
-          for(final (i,field) in fields.entries.indexed)if(field.value!=null)...[
-            ListTile(leading:IconTile(icons[i],size:38),
-              title:Text(field.key,style:const TextStyle(fontSize:12,color:Corporate.muted)),
-              subtitle:Text(string(field.value),style:const TextStyle(fontWeight:FontWeight.w700,color:Corporate.ink))),
-            if(i!=fields.length-1)const Divider(indent:16,endIndent:16),
-          ],
-        ])),
-      ],
-      if(r['items'] is List)...[
-        SectionTitle(tr(context,'Item pekerjaan','Work items')),
-        for(final item in objects(r['items']))Card(child:ListTile(leading:const IconTile(Icons.task_alt),
-          title:Text(statusText(context,string(item['status']))),subtitle:Text(string(item['sla_state'])))),
-      ],
-    ])));
-
-  }
 }
 
 class ProfilePage extends StatefulWidget{
@@ -407,8 +341,6 @@ class _ProfilePageState extends State<ProfilePage>{
       Card(child:Column(children:[
         ListTile(leading:const IconTile(Icons.devices),title:Text(tr(context,'Perangkat aktif','Active devices')),trailing:const Icon(Icons.chevron_right),
           onTap:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DevicePage(session:widget.session)))),
-        ListTile(leading:const IconTile(Icons.build_outlined),title:Text(tr(context,'Perintah kerja','Work orders')),trailing:const Icon(Icons.chevron_right),
-          onTap:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(c)=>Scaffold(appBar:AppBar(title:Text(tr(c,'Perintah kerja','Work orders'))),body:RecordList(session:widget.session,kind:'work-orders'))))),
         ListTile(leading:const IconTile(Icons.dns_outlined),title:Text(tr(context,'Alamat server','Server address')),subtitle:Text('${widget.session.api.base.origin}\n${tr(context,'Keluar untuk mengganti server','Sign out to change server')}'),trailing:const Icon(Icons.chevron_right),onTap:busy?null:()=>logout()),
         ListTile(leading:const IconTile(Icons.logout,color:Corporate.red),title:Text(tr(context,'Keluar','Sign out')),onTap:busy?null:()=>logout()),
         ListTile(leading:const IconTile(Icons.phonelink_erase,color:Corporate.red),title:Text(tr(context,'Keluar semua perangkat tenant','Sign out all tenant devices')),onTap:busy?null:()=>logout(all:true)),

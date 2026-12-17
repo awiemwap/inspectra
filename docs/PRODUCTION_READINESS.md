@@ -1,3 +1,60 @@
+# Current checkpoint — v0.18.0 Simplified Inspection Workflow candidate (15 December 2026 WIB)
+
+Owner requests removing analysis/risk/work orders, retaining normal inspection, independent approval and simple repair/reinspection. New candidate built on accepted v0.17.1 checkpoint (owner reported all tests PASS, expected 696). One additive migration, existing records preserved, web/Android follow-up and legacy route/reminder retirement. Manager web approval unchanged; manager follow-up online in Android, Inspector normal recheck task. Advanced KPI and its legacy report export retired; basic dashboard, operations monitor and asset recap CSV retained. No secret/native Android/plan snapshot changes. Mobile 0.18.0+180. Target 702 backend tests (not executed here), 2 new Flutter tests. Static verification only; require local runtime and device UAT before tagging. Read docs/releases/v0.18.0.md and docs/NEXT_TASK.md. Historical guidance below is superseded where conflicting.
+
+---
+
+# Production readiness — v0.17.1 (15 December 2026 WIB)
+
+Development accepted: 696 expected tests, owner confirms all passed. Production readiness NOT yet certified. This checklist is current; historical gates below provide context only. Target 31 December 2026 conditional.
+
+## P0 launch gates (all require evidence and owner sign-off)
+
+| Gate | Current evidence | Acceptance before v1.0 |
+|---|---|---|
+| Git/source | Full release archive and user-reported PASS | Compare deployed commit/tag, clean verified backup, no secrets |
+| Database | SQLite automated regression accepted, older MariaDB checks passed historically | Current migrations on disposable MariaDB clone, tenant isolation, duplicate/idempotency and quota races, profiles at realistic volume |
+| Commercial | Plans/quotas/usage/cutover command implemented; historical unmapped tenants | All active serving/pilot tenants mapped explicitly; users/locations/assets/templates/storage limits, trial/grace/read-only/suspended; Owner reviews over-quota; all three switches enabled only after dry-run/backup and approval |
+| Self-service and billing | Trial + manual billing implemented | Verify actual email, invitation seats, replays and expiry, payment verification with dummy data, pricing/terms/refund process agreed, no automated billing promise |
+| Infra/security | Live HTTPS over Cloudflare reported working, OAuth OK | APP_ENV production/debug off, restricted proxy trust/headers, TLS CA validation, service users/private storage, secrets/rotation, dependency and tenant API/public access assessment, rate limits/shared cache, log hygiene; fix high-risk findings |
+| Backup & recovery | Not evidenced | Encrypted scheduled backup (DB, private evidence, secure config), restore on isolated clone including links/QR, documented RPO/RTO and rollback rehearsal |
+| Scheduler & delivery | Audit/schedule historically passed, FCM registered device | Actual one scheduler runs generation/delivery/purge, controlled SMTP and FCM delivery foreground/background, retry/failure/duplicate visibility, retention and quotas |
+| Mobile | Android Debug successful, code candidate accepted | flutter analyze/test, real-device offline/online/GPS assertions, signed release verify with apksigner, upgrade existing applicationId/cert without uninstall, preserve pending reports, test Android 16 and supported devices |
+| Offline policy | Offline evidence-only review implemented | Confirm evidence-only accepted for pilot or approved explicit reconciliation; data not falsely presented as official. Test restart/time mismatch/not available GPS, QR revoked, no signal, retry/conflict, expiry and storage |
+| UX/customer | Corporate theme and operational screens built | Full role-based acceptance of workflows (including CSV/bulk QR, APAR detail, expiry conflict and year boundaries), onboarding docs, help/privacy/retention/operating terms, pilot feedback |
+| Monitoring/support | Operations page and audits implemented | Actual alarms on scheduler/DB/storage/FCM/email, error tracking with redaction, named operational owner, triage/runbook |
+
+## Non-destructive local / staging checks (Git Bash)
+
+    cd /c/Projects/inspectra/backend
+    php artisan optimize:clear
+    php artisan test
+    php artisan inspectra:audit-localization --strict
+    php artisan inspectra:audit-vendor-localization --strict
+    php artisan inspectra:audit-ui-integrity
+    php artisan inspectra:audit-saas-catalog
+    php artisan inspectra:audit-saas-subscriptions
+    php artisan inspectra:check-saas-cutover
+    php artisan inspectra:notifications:status
+    php artisan inspectra:invitations:status
+    php artisan inspectra:audit-billing
+    php artisan inspectra:audit-api
+    php artisan inspectra:audit-field
+    php artisan inspectra:push:diagnose --probe
+    php artisan inspectra:photos:purge --dry-run
+    php artisan schedule:list
+    php artisan migrate:status
+    php artisan view:cache
+    php artisan optimize:clear
+
+Check real exit codes. A passing cutover command can still emit over-quota warnings; read output and resolve or document Owner-approved action. Never use migrate:fresh, db:wipe, production seed, automatic rollback/down or purge --apply against live data. The photo purge dry-run is a status check; actual retention policy requires consent and scheduler monitoring. On production only run authorized read-only checks as appropriate; tests belong to isolated environment. --probe contacts Google OAuth but does not deliver push. Production scheduler writes are not triggered in this checklist.
+
+Mobile: keep existing android/, plugin, client config and signing; from mobile, flutter pub get, flutter analyze, flutter test, flutter devices, flutter run on connected device; controlled release build with existing signing followed by apksigner verify and adb install -r only after signature verification. Do not uninstall or clear app data before offline reports synchronized.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 ## Current checkpoint — v0.16.0 safety patrol, push, photo lifecycle, marquee and biometric session candidate (14 December 2026 WIB)
 
 Product Owner reports v0.15.3 all test PASS (no exact count); new release adds Owner-configurable one ordered QR/geofence route, min/max server duration, minimum checkpoint interval, token-bound one-use challenge, fresh explicit non-mock GPS and same-image replay denial; Inspector assigned own session histories, no continuous tracking/attestation claim. Android camera-only new photos compressed <=100,000 bytes on device and server, server UTC receipt stamp, existing package storage quota shared; prospective configurable 1–3650 day retention, default 90, approved/completed inspection only; no signatures, legacy/web photo or immutable manifest purge. New Owner text marquee, FCM generic existing reminder outbox opt-in (Firebase account setup required, no credentials included), Android API30+ opt-in auth-per-use biometric encrypted saved bearer (no password persisted). Existing API, plan snapshots, QR history and unrelated workflows unchanged; additive schema and new Firebase client dependencies. Eight added Laravel methods and five Flutter tests prepared, no runtime tools present; static source and archive verification only plus SQLite constraint rehearsal. See docs/releases/v0.16.0.md for exact scope, 33 focused UAT, secure backup, native upgrade, FCM setup, test/commit/deployment and rollback. Require actual local full test/build/device acceptance before tagging. Earlier checkpoints historical and superseded where conflicting.

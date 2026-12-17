@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "INSPECTRA Mobile API",
-    "version": "0.16.0-candidate"
+    "version": "0.18.0-candidate"
   },
   "servers": [
     {
@@ -340,11 +340,8 @@
       "get": {
         "summary": "Authorized findings",
         "responses": {
-          "200": {
-            "description": "Successful data envelope"
-          },
-          "default": {
-            "description": "Structured API error; see v1.md"
+          "404": {
+            "description": "Retired module"
           }
         },
         "parameters": [
@@ -374,18 +371,17 @@
               "maximum": 100
             }
           }
-        ]
+        ],
+        "deprecated": true,
+        "description": "Retired in v0.18.0; returns 404. Use inspection follow-ups."
       }
     },
     "/tenants/{tenant}/findings/{finding}": {
       "get": {
         "summary": "Finding summary",
         "responses": {
-          "200": {
-            "description": "Successful data envelope"
-          },
-          "default": {
-            "description": "Structured API error; see v1.md"
+          "404": {
+            "description": "Retired module"
           }
         },
         "parameters": [
@@ -405,18 +401,17 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "deprecated": true,
+        "description": "Retired in v0.18.0; returns 404. Use inspection follow-ups."
       }
     },
     "/tenants/{tenant}/work-orders": {
       "get": {
         "summary": "Authorized work orders (limit 100)",
         "responses": {
-          "200": {
-            "description": "Successful data envelope"
-          },
-          "default": {
-            "description": "Structured API error; see v1.md"
+          "404": {
+            "description": "Retired module"
           }
         },
         "parameters": [
@@ -428,18 +423,17 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "deprecated": true,
+        "description": "Retired in v0.18.0; returns 404. Use inspection follow-ups."
       }
     },
     "/tenants/{tenant}/work-orders/{order}": {
       "get": {
         "summary": "Work order and item status",
         "responses": {
-          "200": {
-            "description": "Successful data envelope"
-          },
-          "default": {
-            "description": "Structured API error; see v1.md"
+          "404": {
+            "description": "Retired module"
           }
         },
         "parameters": [
@@ -459,7 +453,9 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "deprecated": true,
+        "description": "Retired in v0.18.0; returns 404. Use inspection follow-ups."
       }
     },
     "/tenants/{tenant}/qr/resolve": {
@@ -1292,6 +1288,273 @@
           },
           "422": {
             "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/follow-ups": {
+      "get": {
+        "summary": "List anomalies from approved inspections",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped data envelope"
+          },
+          "403": {
+            "description": "Role, entitlement or lifecycle denied"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Conflict or already resolved"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/follow-ups/inspectors": {
+      "get": {
+        "summary": "Active inspectors available for assignment",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped data envelope"
+          },
+          "403": {
+            "description": "Role, entitlement or lifecycle denied"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Conflict or already resolved"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/follow-ups/{finding}": {
+      "get": {
+        "summary": "Read anomaly and follow-up status",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "finding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped data envelope"
+          },
+          "403": {
+            "description": "Role, entitlement or lifecycle denied"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Conflict or already resolved"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/follow-ups/{finding}/repair": {
+      "post": {
+        "summary": "Record completed repair without changing original inspection",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "finding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped data envelope"
+          },
+          "403": {
+            "description": "Role, entitlement or lifecycle denied"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Conflict or already resolved"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation_id",
+                  "note"
+                ],
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenants/{tenant}/follow-ups/{finding}/reinspect": {
+      "post": {
+        "summary": "Assign linked reinspection task",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "finding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped data envelope"
+          },
+          "403": {
+            "description": "Role, entitlement or lifecycle denied"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Conflict or already resolved"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation_id",
+                  "note",
+                  "inspector_id"
+                ],
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "inspector_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
           }
         }
       }

@@ -1,3 +1,38 @@
+# Current checkpoint — v0.18.1 Inspection reports & offline review candidate (16 December 2026 WIB)
+
+Built from packaged v0.18.0 (actual user-local SHA/test totals not supplied). All inspections retain independent final approval. New tenant management report page separates pending anomalous submissions from latest-approved unique active-asset status, category filter, annual print/XLSX/PDF from immutable snapshots, explicit approved QR badge and offline Livewire selected-ID/data alias fix. Repair history immutable; only approved passing reinspection changes result. Offline evidence acceptance still NOT official inspection completion. No schema/dependency changes; Android v0.18.0+180 is byte-identical. New export reuses existing plan flags and dependencies, no plan changes. Six new feature tests; actual PHP/Flutter/MariaDB/browser not run here. See docs/releases/v0.18.1.md for UAT, limits, apply/verify/commit. Restore/compare local source rather than replacing credentials/data. User reported production offline 500 and wants direct reports; no independent PASS claim.
+
+---
+
+# Next task after v0.18.0 candidate
+1. Apply package after v0.17.1 backup. Run migration and all targeted/full tests, strict audits and Blade cache. Run Flutter analyze/test and debug on connected device. Verify live FCM and signed APK.
+2. Capture exact regression logs, MariaDB concurrent repair/recheck and rollback UAT, acceptance of retirement and old open/closed findings; never declare PASS from static checks.
+3. Update CHECKPOINT and tag only after user acceptance. Resolve bugs before new features.
+4. Next planned release: v0.18.x pilot and production hardening (billing/entitlements mapping, data backup restoration, scheduler, observability, privacy and offline reconciliation design). Do not reintroduce risk analysis, work orders or advanced KPI without explicit product approval. Stable 1.0 requires actual production and UAT evidence.
+Read docs/releases/v0.18.0.md for authoritative instructions. Actual local accepted Git tree takes precedence over reconstructed package.
+
+---
+
+# Next task — proposed v0.18.0 Production Readiness & Commercial Cutover
+
+**Baseline: v0.17.1 development accepted, 696 tests expected and owner reports all pass. Commit/tag/push v0.17.1 first.** No production code changes in this checkpoint beyond test fixture hotfix. Do not advance the version before examining the current Git state and test evidence.
+
+## First actions
+
+1. Read CHECKPOINT.md, PROJECT_HANDOFF.md, PRODUCTION_READINESS.md and TECHNICAL_DEBT.md. Confirm actual repo working tree, release tag and native mobile configuration. Use user-approved test database only; SQLite memory regression; staging MariaDB restore/test distinct from live DB.
+2. Inventory production configuration using sanitized statuses only: actual HTTPS route/tunnel, PHP extensions, DB, cache/session, scheduler/queue, mail, FCM OAuth/applicationId/signing, trial and billing switches, SaaS mapping, storage and retention. Never request passwords, private keys, real billing or tenant data.
+3. Run audits and cutover check from PRODUCTION_READINESS.md. For any active unmapped/invalid/over-quota or read-only tenant, report and get Owner's plan mapping/terms before altering. Never automatically enable flags. Determine plan fixtures for active/trial/grace/read-only and blocked, downgrade/upgrade and quotas under concurrent requests on MariaDB.
+4. Backup DB + private evidence + application config and verified signed APK; restore on separate staging environment. No data loss during migrations; rehearse rollback via previous source + verified backup, avoid down migrations/destructive commands on live DB.
+5. Run full web/API/software and actual Android UAT (QR, GPS, APAR, photos, offline queue, push, marquee, exports, billing, roles), test customer email delivery and schedule, collect evidence and timings. Verify signed release APK via apksigner then upgrade without uninstall preserving offline evidence. 
+6. Only implement changes needed to close proven P0 defects. Keep existing scope and contracts. Add focused tests for each defect, retain 696 baseline. Update docs and deliver one cumulative ZIP plus safe overlay manifest; label candidate until local tests/UAT accepted.
+7. Ask Owner whether approved offline evidence must complete standard inspection/patrol in v1.0. Current choice was review offline/GPS-less evidence, not automatic certification; design explicit reconciliation in separate milestone if approved. Do not silently alter metrics/history.
+
+**Exit gate:** actual staging/audit/security/backup/P0 UAT accepted by Owner; no unresolved critical defect or unmapped active production pilot tenant. Next v0.18.1 only if needed, otherwise v0.19.0 RC. Never mark v1.0 due to date or test count alone.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 ## Current checkpoint — v0.16.1 operations monitoring, asset recap and bulk public QR candidate (14 December 2026 WIB)
 
 User reported v0.16.0 route group bootstrap TypeError then one Windows OpenSSL RSA fake transport test error (43 pass, 1 fail), Gradle artifact timeout followed by successful APK build; install outcome unverified. This backend-only candidate includes both fixes (nested where array, portable test-only OpenSSL configuration), two Owner-only pages (10s visible Livewire polling, pause, patrol detail/stats, current and latest inspection activity with category filter; category/date-filtered asset preview and inventory, approved per-asset recap and detailed CSV), native asset category filter and consent-confirmed/audited atomic public QR batch actions, HTML public cards, link CSV and public-result CSV. Enforces tenant, role, current plan and existing public projections; no raw tokens, internal data or new migrations, no Android/dependency modifications. Seven new feature tests prepared; static and modeled SQLite query checks, OpenSSL CLI and ZIP integrity only; actual PHP/Blade/browser/MariaDB/Android runtime not executed. See docs/releases/v0.16.1.md for limits, 20 UAT, Firebase/install guidance, backup/test/commit/rollback and verification file. Earlier checkpoints historical and superseded where conflicting.

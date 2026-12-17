@@ -4,7 +4,7 @@
             <p class="font-semibold">{{ __('offline.disclaimer') }}</p>
             <p class="mt-2">{{ __('offline.pending') }}: {{ $pending }}</p>
         </div>
-        @if(!$selected)
+        @if(!$selectedReport)
             <div wire:poll.15s class="space-y-2">
                 @forelse($rows as $row)
                     <button type="button" wire:click="open('{{ $row->id }}')" class="w-full text-start rounded-xl border border-gray-300 dark:border-gray-700 p-4 hover:bg-gray-100 dark:hover:bg-gray-800">
@@ -21,9 +21,9 @@
         @else
             <x-filament::button color="gray" wire:click="close">{{ __('offline.back') }}</x-filament::button>
             <div class="rounded-xl border border-gray-300 dark:border-gray-700 p-4 space-y-3">
-                <p class="font-semibold">{{ $selected->id }} · {{ $selected->kind === 'patrol' ? __('offline.patrol') : __('offline.inspection') }}</p>
+                <p class="font-semibold">{{ $selectedReport->id }} · {{ $selectedReport->kind === 'patrol' ? __('offline.patrol') : __('offline.inspection') }}</p>
                 <p>{{ __('offline.capture') }}: {{ $report['started_at'] }} → {{ $report['finished_at'] }}</p>
-                <p>{{ __('offline.receipt') }}: {{ $selected->received_at }} UTC</p>
+                <p>{{ __('offline.receipt') }}: {{ $selectedReport->received_at }} UTC</p>
                 @foreach($report['checks'] as $check)
                     <div class="rounded-lg border p-3 space-y-2">
                         <p class="font-semibold">{{ $check['asset']['code'] }} · {{ $check['asset']['name'] }}</p>
@@ -51,7 +51,7 @@
                         @endif
                     </div>
                 @endforeach
-                @if($selected->status === 'pending_review' && app(\App\Services\Field\OfflineReports::class)->canReview('write'))
+                @if($selectedReport->status === 'pending_review' && app(\App\Services\Field\OfflineReports::class)->canReview('write'))
                     <label class="block">{{ __('offline.note') }}
                         <textarea wire:model="note" maxlength="1000" rows="3" class="block w-full rounded-lg border border-gray-300 dark:bg-gray-900"></textarea>
                     </label>
@@ -61,7 +61,7 @@
                         <x-filament::button color="danger" wire:click="decide('rejected')" wire:confirm="{{ __('offline.confirm') }}">{{ __('offline.reject') }}</x-filament::button>
                     </div>
                 @else
-                    <p>{{ $selected->status === 'accepted' ? __('offline.accepted') : ($selected->status === 'rejected' ? __('offline.rejected') : __('offline.pending')) }} · {{ $selected->review_note }}</p>
+                    <p>{{ $selectedReport->status === 'accepted' ? __('offline.accepted') : ($selectedReport->status === 'rejected' ? __('offline.rejected') : __('offline.pending')) }} · {{ $selectedReport->review_note }}</p>
                 @endif
             </div>
         @endif

@@ -118,6 +118,9 @@
                             <label class="flex items-center gap-2 text-sm font-medium">
                                 <x-filament::input.checkbox wire:model="draft.features.{{ $idx }}.enabled" :disabled="$readonly" />
                                 <span>{{ __($definition['label']) }}</span>
+                                @if(in_array($entry['key'], ['findings.risk','findings.corrective','work_orders.core','work_orders.sla','dashboard.advanced'], true))
+                                    <span class="text-xs text-gray-500">{{ __('followup.legacy_flag') }}</span>
+                                @endif
                             </label>
                             <p class="text-xs text-gray-500 mt-1">{{ $entry['key'] }}</p>
                             @if($definition['depends'] !== [])

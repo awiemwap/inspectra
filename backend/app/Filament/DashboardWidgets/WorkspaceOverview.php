@@ -23,6 +23,8 @@ final class WorkspaceOverview extends Widget
         $this->hydrate();$overview=app(HomeDashboard::class)->tenant();$links=[];
         if (Resources\AssetResource::canAccess()) $links[]=['label'=>__('dashboard.assets_link'),'url'=>Resources\AssetResource::getUrl('index'),'icon'=>'heroicon-o-cube'];
         if (Resources\InspectionTaskResource::canAccess()) $links[]=['label'=>__('dashboard.tasks_link'),'url'=>Resources\InspectionTaskResource::getUrl('index'),'icon'=>'heroicon-o-clipboard-document-check'];
+        if (Resources\InspectionFollowUpResource::canAccess()) $links[]=['label'=>__('followup.title'),'url'=>Resources\InspectionFollowUpResource::getUrl('index'),'icon'=>'heroicon-o-clipboard-document-check'];
+        if (Pages\InspectionReportsPage::canAccess()) $links[]=['label'=>__('asset-report.title'),'url'=>Pages\InspectionReportsPage::getUrl(),'icon'=>'heroicon-o-document-chart-bar'];
         if (Pages\KpiDashboard::canAccess()) $links[]=['label'=>__('inspectra-ui.kpi_dashboard'),'url'=>Pages\KpiDashboard::getUrl(),'icon'=>'heroicon-o-chart-bar-square'];
         if (Pages\NotificationInbox::canAccess()) $links[]=['label'=>__('inspectra-ui.reminder_title'),'url'=>Pages\NotificationInbox::getUrl(),'icon'=>'heroicon-o-bell-alert'];
         if (Pages\UserManagement::canAccess()) $links[]=['label'=>__('inspectra-ui.members_title'),'url'=>Pages\UserManagement::getUrl(),'icon'=>'heroicon-o-users'];

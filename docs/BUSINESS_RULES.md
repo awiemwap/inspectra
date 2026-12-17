@@ -1,3 +1,16 @@
+# Current checkpoint — v0.18.0 Simplified Inspection Workflow candidate (15 December 2026 WIB)
+
+Owner requests removing analysis/risk/work orders, retaining normal inspection, independent approval and simple repair/reinspection. New candidate built on accepted v0.17.1 checkpoint (owner reported all tests PASS, expected 696). One additive migration, existing records preserved, web/Android follow-up and legacy route/reminder retirement. Manager web approval unchanged; manager follow-up online in Android, Inspector normal recheck task. Advanced KPI and its legacy report export retired; basic dashboard, operations monitor and asset recap CSV retained. No secret/native Android/plan snapshot changes. Mobile 0.18.0+180. Target 702 backend tests (not executed here), 2 new Flutter tests. Static verification only; require local runtime and device UAT before tagging. Read docs/releases/v0.18.0.md and docs/NEXT_TASK.md. Historical guidance below is superseded where conflicting.
+
+---
+
+# Current additions — v0.17.1
+Independent latest approved revision is official history, not safety certification. Mobile asset profile role+plan, history needs inspections.execute; public QR separately consented. Offline evidence acceptance not automatic completion or verified KPI; GPS/time unverified. Online patrol ordered duration/challenge checks, no tamper-proof guarantee. New mobile photos max 100,000 bytes, server receipt stamp, plan quota/retention. Manual billing independent external bank verification. Commercial lifecycle and dependency/quotas intact. Any official offline reconciliation requires Owner decision.
+
+---
+
+# Historical reference — earlier snapshots; superseded where conflicting
+
 # Commercial business rules — active planning
 Actual source: corrective_findings open/closed; WO items assigned/in_progress/remediated/verified; return reassigns and increments attempt; independent verify closes finding. Inspection approval sets task/execution completed; return resumes in_progress. QR identifies, never authorizes. Do not use historical conceptual state names as implemented codes.
 - KPI definitions in ROADMAP_v0.9.0: approve reviewed_at for inspection completion; SLA remediation ≠ verification; preserve original/current deadline, recorded breach. No safety certification.
